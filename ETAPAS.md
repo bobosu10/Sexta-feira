@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.1.1`  
+> **Versão atual:** `0.1.2`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -16,9 +16,9 @@
 - [x] Configurar sistema de continuidade entre chats com custo mínimo de créditos (`CONTEXTO.md` + regra de leitura enxuta em `AGENTS.md`)
 
 ## Etapa 1 — Preparação do Ambiente no Windows (`v0.1.2`)
-- [ ] Instalar e validar Node.js (LTS) e `pnpm`
-- [ ] Instalar e validar Rust (`rustup` / `cargo`) e Visual Studio C++ Build Tools (para Tauri v2)
-- [ ] Validar runtime Microsoft Edge WebView2 no Windows
+- [x] Instalar e validar Node.js (LTS `v26.15.0`) e `pnpm` (`v12.29.0`)
+- [x] Instalar e validar Rust (`rustc`/`cargo 1.100.1`) e Visual Studio C++ Build Tools (`17.14.37930.15`)
+- [x] Validar runtime Microsoft Edge WebView2 no Windows (`158.0.4370.61`)
 
 ## Etapa 2 — Esqueleto do Aplicativo Tauri v2 + Frontend (`v0.2.0`)
 - [ ] Criar base do frontend com React 19 + TypeScript + Vite + Tailwind CSS v4 + Motion + Zustand

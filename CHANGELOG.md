@@ -8,6 +8,14 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.1.2] - 2026-12-11
+
+### Alterado
+- Concluída a **Etapa 1** (preparação do ambiente Windows para Tauri v2): instalados e validados Node.js LTS (`v26.15.0`), `pnpm` (`v12.29.0`), Rust/Cargo (`1.100.1`), Visual Studio 2022 C++ Build Tools (`17.14.37930.15`) e WebView2 (`158.0.4370.61`).
+- Atualizados [`ETAPAS.md`](ETAPAS.md) e [`CONTEXTO.md`](CONTEXTO.md) para iniciar a Etapa 2.
+
+---
+
 ## [0.1.1] - 2026-12-11
 
 ### Adicionado
