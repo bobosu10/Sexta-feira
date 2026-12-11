@@ -62,11 +62,11 @@ export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
 }
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauriRuntime()) return "0.9.3";
+  if (!isTauriRuntime()) return "0.9.4";
   try {
     return await invoke<string>("get_app_version");
   } catch {
-    return "0.9.3";
+    return "0.9.4";
   }
 }
 
@@ -79,11 +79,15 @@ export async function getActiveShortcut(): Promise<string> {
   }
 }
 
-export async function triggerWindowsVoiceTyping(): Promise<void> {
-  if (!isTauriRuntime()) {
-    throw new Error("Digitação por Voz nativa disponível apenas no aplicativo desktop Windows.");
+export async function onIslandSummon(handler: (open: boolean) => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen<boolean>("island:summon", (event) => {
+      handler(Boolean(event.payload));
+    });
+  } catch {
+    return null;
   }
-  await invoke("trigger_windows_voice_typing");
 }
 
 export async function onIslandShortcutToggle(handler: () => void): Promise<UnlistenFn | null> {

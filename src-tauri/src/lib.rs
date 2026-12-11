@@ -1,7 +1,5 @@
-mod voice;
-
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -9,6 +7,7 @@ use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, Position, State, Theme, WebviewUrl,
     WebviewWindow, WebviewWindowBuilder,
 };
+#[cfg(not(windows))]
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_sql::{Migration, MigrationKind};
 
@@ -16,10 +15,18 @@ use tauri_plugin_sql::{Migration, MigrationKind};
 use windows::Win32::{
     Foundation::HWND,
     System::Threading::{AttachThreadInput, GetCurrentThreadId},
-    UI::WindowsAndMessaging::{
-        BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, SetForegroundWindow,
-        SetWindowPos, HWND_BOTTOM, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE,
-        SWP_NOSIZE, SWP_SHOWWINDOW,
+    UI::{
+        Input::KeyboardAndMouse::{
+            RegisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT,
+            VK_SPACE,
+        },
+        WindowsAndMessaging::{
+            AllowSetForegroundWindow, BringWindowToTop, GetForegroundWindow, GetMessageW,
+            GetWindowLongW, GetWindowThreadProcessId, SetForegroundWindow, SetWindowPos,
+            ShowWindow, ASFW_ANY, GWL_EXSTYLE, HWND_BOTTOM, HWND_NOTOPMOST, HWND_TOPMOST, MSG,
+            SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_SHOW, WM_HOTKEY,
+            WS_EX_TOPMOST,
+        },
     },
 };
 
@@ -57,10 +64,32 @@ impl Default for IslandHitbox {
 
 struct HitboxState(Arc<Mutex<IslandHitbox>>);
 
-struct IslandLayerState(Arc<AtomicBool>);
+struct ClickThroughState(Arc<AtomicBool>);
 
 struct ActiveShortcutState(Arc<Mutex<String>>);
 
+#[cfg(windows)]
+fn windows_hotkey_candidates() -> Vec<(HOT_KEY_MODIFIERS, u32, &'static str)> {
+    vec![
+        (
+            MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT,
+            VK_SPACE.0 as u32,
+            "Ctrl+Shift+Espaço",
+        ),
+        (
+            MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
+            VK_SPACE.0 as u32,
+            "Ctrl+Alt+Espaço",
+        ),
+        (
+            MOD_ALT | MOD_SHIFT | MOD_NOREPEAT,
+            VK_SPACE.0 as u32,
+            "Alt+Shift+Espaço",
+        ),
+    ]
+}
+
+#[cfg(not(windows))]
 fn shortcut_candidates() -> Vec<(Shortcut, &'static str)> {
     vec![
         (
@@ -130,16 +159,45 @@ fn get_active_shortcut(state: State<'_, ActiveShortcutState>) -> String {
 }
 
 #[cfg(windows)]
-fn apply_island_layer_native(window: &WebviewWindow, on_top: bool, focus: bool) -> Result<(), String> {
+fn is_island_front_and_focused(window: &WebviewWindow) -> bool {
+    let Ok(raw_hwnd) = window.hwnd() else {
+        return false;
+    };
+    let hwnd = HWND(raw_hwnd.0);
+    unsafe {
+        let fg = GetForegroundWindow();
+        let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
+        let is_topmost = (ex_style & (WS_EX_TOPMOST.0 as i32)) != 0;
+        fg == hwnd && is_topmost
+    }
+}
+
+#[cfg(not(windows))]
+fn is_island_front_and_focused(window: &WebviewWindow) -> bool {
+    window.is_focused().unwrap_or(false)
+}
+
+#[cfg(windows)]
+fn apply_island_layer_native(
+    window: &WebviewWindow,
+    click_through_flag: &Arc<AtomicBool>,
+    on_top: bool,
+    focus: bool,
+) -> Result<(), String> {
     let raw_hwnd = window.hwnd().map_err(|err| err.to_string())?;
     let hwnd = HWND(raw_hwnd.0);
 
     if on_top {
-        let _ = window.set_ignore_cursor_events(false);
+        if window.set_ignore_cursor_events(false).is_ok() {
+            click_through_flag.store(false, Ordering::SeqCst);
+        }
         let _ = window.unminimize();
         let _ = window.show();
+        let _ = window.set_always_on_top(true);
 
         unsafe {
+            let _ = AllowSetForegroundWindow(ASFW_ANY);
+            let _ = ShowWindow(hwnd, SW_SHOW);
             let _ = SetWindowPos(
                 hwnd,
                 Some(HWND_TOPMOST),
@@ -202,9 +260,17 @@ fn apply_island_layer_native(window: &WebviewWindow, on_top: bool, focus: bool) 
 }
 
 #[cfg(not(windows))]
-fn apply_island_layer_native(window: &WebviewWindow, on_top: bool, focus: bool) -> Result<(), String> {
+fn apply_island_layer_native(
+    window: &WebviewWindow,
+    click_through_flag: &Arc<AtomicBool>,
+    on_top: bool,
+    focus: bool,
+) -> Result<(), String> {
     let (always_on_top, always_on_bottom) = resolve_island_layer_flags(on_top);
     if always_on_top {
+        if window.set_ignore_cursor_events(false).is_ok() {
+            click_through_flag.store(false, Ordering::SeqCst);
+        }
         let _ = window.set_always_on_bottom(false);
         window
             .set_always_on_top(true)
@@ -222,16 +288,32 @@ fn apply_island_layer_native(window: &WebviewWindow, on_top: bool, focus: bool) 
     Ok(())
 }
 
+fn summon_or_dismiss_island(app: &AppHandle, click_through_flag: &Arc<AtomicBool>) {
+    let app_for_main = app.clone();
+    let click_flag = Arc::clone(click_through_flag);
+    let _ = app.run_on_main_thread(move || {
+        if let Some(island) = app_for_main.get_webview_window("main") {
+            let already_front = is_island_front_and_focused(&island);
+            if already_front {
+                let _ = app_for_main.emit("island:summon", false);
+                let _ = apply_island_layer_native(&island, &click_flag, false, false);
+            } else {
+                let _ = apply_island_layer_native(&island, &click_flag, true, true);
+                let _ = app_for_main.emit("island:summon", true);
+            }
+        }
+    });
+}
+
 #[tauri::command]
 fn set_island_layer(
     window: WebviewWindow,
-    layer_state: State<'_, IslandLayerState>,
+    click_state: State<'_, ClickThroughState>,
     on_top: bool,
     focus: bool,
 ) -> Result<(), String> {
     let (always_on_top, _) = resolve_island_layer_flags(on_top);
-    layer_state.0.store(always_on_top, Ordering::SeqCst);
-    apply_island_layer_native(&window, always_on_top, focus)
+    apply_island_layer_native(&window, &click_state.0, always_on_top, focus)
 }
 
 #[tauri::command]
@@ -324,10 +406,12 @@ fn position_island_top_center(window: &WebviewWindow) {
     }
 }
 
-fn spawn_click_through_watcher(window: WebviewWindow, hitbox: Arc<Mutex<IslandHitbox>>) {
+fn spawn_click_through_watcher(
+    window: WebviewWindow,
+    hitbox: Arc<Mutex<IslandHitbox>>,
+    click_through_flag: Arc<AtomicBool>,
+) {
     std::thread::spawn(move || {
-        let mut last_ignored = false;
-
         loop {
             std::thread::sleep(Duration::from_millis(35));
 
@@ -351,13 +435,52 @@ fn spawn_click_through_watcher(window: WebviewWindow, hitbox: Arc<Mutex<IslandHi
             );
 
             let should_ignore = !inside;
-            if should_ignore != last_ignored {
+            let current_ignored = click_through_flag.load(Ordering::SeqCst);
+            if should_ignore != current_ignored {
                 if window.set_ignore_cursor_events(should_ignore).is_ok() {
-                    last_ignored = should_ignore;
+                    click_through_flag.store(should_ignore, Ordering::SeqCst);
                 }
             }
         }
     });
+}
+
+#[cfg(windows)]
+fn spawn_windows_hotkey_listener(
+    app: AppHandle,
+    click_through_flag: Arc<AtomicBool>,
+) -> String {
+    let (tx, rx) = mpsc::sync_channel::<String>(1);
+
+    std::thread::spawn(move || {
+        const HOTKEY_ID: i32 = 0x5E7A;
+        let mut chosen = "Ctrl+Shift+Espaço".to_string();
+        let mut registered = false;
+
+        for (mods, vk, label) in windows_hotkey_candidates() {
+            let ok = unsafe { RegisterHotKey(None, HOTKEY_ID, mods, vk).is_ok() };
+            if ok {
+                chosen = label.to_string();
+                registered = true;
+                break;
+            }
+        }
+
+        let _ = tx.send(chosen);
+        if !registered {
+            return;
+        }
+
+        let mut msg = MSG::default();
+        while unsafe { GetMessageW(&mut msg, None, 0, 0).as_bool() } {
+            if msg.message == WM_HOTKEY && msg.wParam.0 as i32 == HOTKEY_ID {
+                summon_or_dismiss_island(&app, &click_through_flag);
+            }
+        }
+    });
+
+    rx.recv_timeout(Duration::from_millis(500))
+        .unwrap_or_else(|_| "Ctrl+Shift+Espaço".to_string())
 }
 
 fn build_migrations() -> Vec<Migration> {
@@ -512,7 +635,11 @@ fn spawn_open_hub(app: &AppHandle, tab: &'static str) {
     });
 }
 
-fn setup_system_tray(app: &tauri::App, shortcut_label: &str) -> tauri::Result<()> {
+fn setup_system_tray(
+    app: &tauri::App,
+    shortcut_label: &str,
+    click_through_flag: Arc<AtomicBool>,
+) -> tauri::Result<()> {
     let toggle_label = format!("Chamar Sexta-Feira ({shortcut_label})");
     let toggle_island = MenuItem::with_id(
         app,
@@ -558,14 +685,14 @@ fn setup_system_tray(app: &tauri::App, shortcut_label: &str) -> tauri::Result<()
         ],
     )?;
 
+    let click_for_menu = Arc::clone(&click_through_flag);
+    let click_for_tray = Arc::clone(&click_through_flag);
     let mut builder = TrayIconBuilder::with_id("sexta_feira_tray")
         .menu(&menu)
         .tooltip("Sexta-Feira — Assistente Pessoal")
         .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id.as_ref() {
-            "tray_toggle_island" => {
-                let _ = app.emit("island:toggle", ());
-            }
+        .on_menu_event(move |app, event| match event.id.as_ref() {
+            "tray_toggle_island" => summon_or_dismiss_island(app, &click_for_menu),
             "tray_open_hub" => spawn_open_hub(app, "inicio"),
             "tray_tab_treinos" => spawn_open_hub(app, "treinos"),
             "tray_tab_agenda" => spawn_open_hub(app, "agenda"),
@@ -576,14 +703,14 @@ fn setup_system_tray(app: &tauri::App, shortcut_label: &str) -> tauri::Result<()
             }
             _ => {}
         })
-        .on_tray_icon_event(|tray, event| {
+        .on_tray_icon_event(move |tray, event| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
                 ..
             } = event
             {
-                let _ = tray.app_handle().emit("island:toggle", ());
+                summon_or_dismiss_island(tray.app_handle(), &click_for_tray);
             }
         });
 
@@ -599,14 +726,16 @@ fn setup_system_tray(app: &tauri::App, shortcut_label: &str) -> tauri::Result<()
 pub fn run() {
     let hitbox_arc = Arc::new(Mutex::new(IslandHitbox::default()));
     let watcher_hitbox = Arc::clone(&hitbox_arc);
-    let layer_arc = Arc::new(AtomicBool::new(false));
-    let shortcut_layer = Arc::clone(&layer_arc);
+    let click_through_arc = Arc::new(AtomicBool::new(false));
+    let watcher_click = Arc::clone(&click_through_arc);
+    let hotkey_click = Arc::clone(&click_through_arc);
+    let tray_click = Arc::clone(&click_through_arc);
     let active_shortcut_arc = Arc::new(Mutex::new("Ctrl+Shift+Espaço".to_string()));
     let setup_shortcut_arc = Arc::clone(&active_shortcut_arc);
 
     tauri::Builder::default()
         .manage(HitboxState(hitbox_arc))
-        .manage(IslandLayerState(layer_arc))
+        .manage(ClickThroughState(click_through_arc))
         .manage(ActiveShortcutState(active_shortcut_arc))
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -632,44 +761,39 @@ pub fn run() {
                     }
                 });
 
-                spawn_click_through_watcher(island, watcher_hitbox);
+                spawn_click_through_watcher(island, watcher_hitbox, watcher_click);
             }
 
-            // Registra atalho global confiavel no Windows 11 e despacha na thread principal
-            // (nunca bloqueia a thread do global-hotkey nem usa set_always_on_bottom pegajoso do tao)
-            let mut registered_label = "Ctrl+Shift+Espaço".to_string();
-            for (candidate, label) in shortcut_candidates() {
-                let handle_summon = app.handle().clone();
-                let layer_flag = Arc::clone(&shortcut_layer);
-                let result =
-                    app.global_shortcut()
-                        .on_shortcut(candidate, move |_app, _shortcut, event| {
-                            if event.state == ShortcutState::Pressed {
-                                let app_for_main = handle_summon.clone();
-                                let layer_for_main = Arc::clone(&layer_flag);
-                                let _ = handle_summon.run_on_main_thread(move || {
-                                    if !layer_for_main.load(Ordering::SeqCst) {
-                                        if let Some(island) = app_for_main.get_webview_window("main") {
-                                            let _ = apply_island_layer_native(&island, true, true);
-                                            layer_for_main.store(true, Ordering::SeqCst);
-                                        }
-                                    }
-                                    let _ = app_for_main.emit("island:toggle", ());
-                                });
-                            }
-                        });
+            // No Windows usa thread dedicada Win32 RegisterHotKey + GetMessageW (imune a bloqueios/desync)
+            #[cfg(windows)]
+            let registered_label = spawn_windows_hotkey_listener(app.handle().clone(), hotkey_click);
 
-                if result.is_ok() {
-                    registered_label = label.to_string();
-                    break;
+            #[cfg(not(windows))]
+            let registered_label = {
+                let mut label_chosen = "Ctrl+Shift+Espaço".to_string();
+                for (candidate, label) in shortcut_candidates() {
+                    let handle_summon = app.handle().clone();
+                    let click_flag = Arc::clone(&hotkey_click);
+                    let result =
+                        app.global_shortcut()
+                            .on_shortcut(candidate, move |_app, _shortcut, event| {
+                                if event.state == ShortcutState::Pressed {
+                                    summon_or_dismiss_island(&handle_summon, &click_flag);
+                                }
+                            });
+                    if result.is_ok() {
+                        label_chosen = label.to_string();
+                        break;
+                    }
                 }
-            }
+                label_chosen
+            };
 
             if let Ok(mut guard) = setup_shortcut_arc.lock() {
                 *guard = registered_label.clone();
             }
 
-            let _ = setup_system_tray(app, &registered_label);
+            let _ = setup_system_tray(app, &registered_label, tray_click);
 
             Ok(())
         })
@@ -679,8 +803,7 @@ pub fn run() {
             set_click_through,
             set_island_layer,
             update_island_hitbox,
-            open_hub_window,
-            voice::trigger_windows_voice_typing
+            open_hub_window
         ])
         .run(tauri::generate_context!())
         .expect("erro ao executar o aplicativo Sexta-Feira");
@@ -740,11 +863,20 @@ mod tests {
 
     #[test]
     fn shortcut_candidates_prioritize_non_win_key_combos() {
-        let candidates = shortcut_candidates();
-        assert_eq!(candidates.len(), 3);
-        assert_eq!(candidates[0].1, "Ctrl+Shift+Espaço");
-        assert_eq!(candidates[1].1, "Ctrl+Alt+Espaço");
-        assert_eq!(candidates[2].1, "Alt+Shift+Espaço");
+        #[cfg(windows)]
+        {
+            let candidates = windows_hotkey_candidates();
+            assert_eq!(candidates.len(), 3);
+            assert_eq!(candidates[0].2, "Ctrl+Shift+Espaço");
+            assert_eq!(candidates[1].2, "Ctrl+Alt+Espaço");
+            assert_eq!(candidates[2].2, "Alt+Shift+Espaço");
+        }
+        #[cfg(not(windows))]
+        {
+            let candidates = shortcut_candidates();
+            assert_eq!(candidates.len(), 3);
+            assert_eq!(candidates[0].1, "Ctrl+Shift+Espaço");
+        }
     }
 
     #[test]

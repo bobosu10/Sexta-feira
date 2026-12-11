@@ -14,6 +14,7 @@ const mockSetIslandLayer = vi.fn().mockResolvedValue(undefined);
 const mockSetSetting = vi.fn().mockResolvedValue(undefined);
 
 let hubReturnedCallback: (() => void) | null = null;
+let summonCallback: ((open: boolean) => void) | null = null;
 
 vi.mock("@/lib/tauriBridge", () => ({
   isTauriRuntime: () => false,
@@ -24,7 +25,12 @@ vi.mock("@/lib/tauriBridge", () => ({
   broadcastSettings: (...args: unknown[]) => mockBroadcastSettings(...args),
   broadcastWorkoutTimer: (...args: unknown[]) => mockBroadcastWorkoutTimer(...args),
   sendDesktopNotification: vi.fn().mockResolvedValue(true),
-  triggerWindowsVoiceTyping: vi.fn().mockResolvedValue(undefined),
+  onIslandSummon: vi.fn().mockImplementation((cb: (open: boolean) => void) => {
+    summonCallback = cb;
+    return Promise.resolve(() => {
+      summonCallback = null;
+    });
+  }),
   onIslandShortcutToggle: vi.fn().mockResolvedValue(null),
   onIslandBlur: vi.fn().mockResolvedValue(null),
   onIslandHubReturned: vi.fn().mockImplementation((cb: () => void) => {
@@ -57,6 +63,7 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
   beforeEach(() => {
     vi.clearAllMocks();
     hubReturnedCallback = null;
+    summonCallback = null;
     useAssistantStore.setState({
       mascotState: "idle",
       isExpanded: false,
@@ -357,5 +364,27 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       "data-surface",
       "resting"
     );
+  });
+
+  it("responde a múltiplos ciclos seguidos do atalho global island:summon (abrir/fechar/abrir)", async () => {
+    render(<DynamicIsland />);
+    await waitFor(() => expect(summonCallback).not.toBeNull());
+
+    // 1ª chamada: abre e sobe à frente
+    act(() => summonCallback?.(true));
+    expect(screen.getByPlaceholderText(/Pergunte as horas/i)).toBeInTheDocument();
+    expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, true);
+
+    // Recolhe
+    act(() => summonCallback?.(false));
+    await waitFor(() => {
+      expect(screen.queryByPlaceholderText(/Pergunte as horas/i)).not.toBeInTheDocument();
+    });
+    expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
+
+    // 2ª chamada consecutiva: abre novamente e sobe à frente sem travar
+    act(() => summonCallback?.(true));
+    expect(screen.getByPlaceholderText(/Pergunte as horas/i)).toBeInTheDocument();
+    expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, true);
   });
 });

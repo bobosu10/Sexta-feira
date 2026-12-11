@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.9.4] - 2026-12-11
+
+### Adicionado e Corrigido
+- **Sistema nativo integrado de voz da Sexta-Feira (sem janela `Win + H` do Windows)** (`src/lib/voiceEngine.ts`, `src/lib/voiceWorker.ts`, `DynamicIsland.tsx`):
+  - Captura direta do microfone dentro da própria Ilha (`getUserMedia` + `AudioContext` + detector automático de atividade de voz/silêncio que encerra após `1,5s` de silêncio ou ao clicar no microfone).
+  - Transcrição híbrida 100% integrada: usa **Whisper local offline (`onnx-community/whisper-tiny` via `@huggingface/transformers` em Web Worker)** sem chave de API e com cache persistente no WebView2 (carregado sob demanda para zero impacto em RAM), ou transcrição direta via **Gemini / OpenAI / Groq** quando configurado em Modo IA Nuvem.
+- **Atalho global `Ctrl + Shift + Espaço` com thread Win32 `RegisterHotKey` dedicada** (`src-tauri/src/lib.rs`, `src/lib/tauriBridge.ts`, `DynamicIsland.tsx`):
+  - Substituído o registro do plugin por thread Win32 dedicada (`RegisterHotKey` + `GetMessageW`) que inspeciona o estado real do kernel (`GetForegroundWindow` + `WS_EX_TOPMOST`) em vez de flags em cache, emite `island:summon` explícito (`true`/`false`), sincroniza `ClickThroughState` com o watcher e aplica `AllowSetForegroundWindow` + `AttachThreadInput` + `SetWindowPos(HWND_TOPMOST)` + `SetForegroundWindow` em todas as chamadas repetidas.
+- **Cobertura de testes ampliada:** 33 testes automatizados Vitest + 6 testes unitários Rust.
+
+---
+
 ## [0.9.3] - 2026-12-11
 
 ### Corrigido

@@ -44,6 +44,7 @@ import {
   onIslandBlur,
   onIslandHubReturned,
   onIslandShortcutToggle,
+  onIslandSummon,
   onSettingsUpdated,
   openHubWindow,
   sendDesktopNotification,
@@ -93,7 +94,6 @@ export function DynamicIsland() {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
   const responseTimeoutRef = useRef<number | null>(null);
-  const voiceAutoSubmitRef = useRef<number | null>(null);
   const hubReturnTimeoutRef = useRef<number | null>(null);
   const expandedAtRef = useRef<number>(0);
 
@@ -299,15 +299,17 @@ export function DynamicIsland() {
     soundEngine.play("close", useAssistantStore.getState().muted);
   }, [clearTransientAlert, setExpanded]);
 
-  // Escuta atalho global ativo no Windows para chamar a Sexta-Feira à frente naquele momento
+  // Escuta atalho global nativo (island:summon explícito ou island:toggle)
   useEffect(() => {
-    let cleanup: (() => void) | null = null;
-    void onIslandShortcutToggle(() => {
+    let unlistenSummon: (() => void) | null = null;
+    let unlistenToggle: (() => void) | null = null;
+
+    const applySummonState = (open: boolean) => {
       setIsIntroPlaying(false);
       setIsHubReturning(false);
       const curr = useAssistantStore.getState();
-      const next = !curr.isExpanded;
-      if (next) {
+      if (open) {
+        expandedAtRef.current = Date.now();
         if (curr.mascotState === "waving") {
           setMascotState("idle", null);
         } else {
@@ -316,14 +318,22 @@ export function DynamicIsland() {
       } else {
         clearTransientAlert();
       }
-      setExpanded(next);
-      soundEngine.play(next ? "open" : "close", curr.muted);
-    }).then((unlisten) => {
-      cleanup = unlisten;
+      setExpanded(open);
+      soundEngine.play(open ? "open" : "close", curr.muted);
+    };
+
+    void onIslandSummon((open) => applySummonState(open)).then((fn) => {
+      unlistenSummon = fn;
+    });
+    void onIslandShortcutToggle(() => {
+      applySummonState(!useAssistantStore.getState().isExpanded);
+    }).then((fn) => {
+      unlistenToggle = fn;
     });
 
     return () => {
-      if (cleanup) cleanup();
+      if (unlistenSummon) unlistenSummon();
+      if (unlistenToggle) unlistenToggle();
     };
   }, [clearTransientAlert, setExpanded, setMascotState]);
 
@@ -408,8 +418,7 @@ export function DynamicIsland() {
     return () => {
       if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
       if (responseTimeoutRef.current) window.clearTimeout(responseTimeoutRef.current);
-      if (voiceAutoSubmitRef.current) window.clearTimeout(voiceAutoSubmitRef.current);
-      voiceEngine.stopListening();
+      voiceEngine.stopListening(true);
       voiceEngine.stopSpeaking();
     };
   }, []);
@@ -475,22 +484,6 @@ export function DynamicIsland() {
 
   const handleInputChange = (value: string) => {
     setCommandText(value);
-
-    // Se estiver ouvindo via Digitação por Voz do Windows (Win+H), acompanha a fala e envia após breve pausa
-    if (mascotState === "listening") {
-      if (voiceAutoSubmitRef.current) window.clearTimeout(voiceAutoSubmitRef.current);
-      const clean = value.trim();
-      if (clean.length > 0) {
-        setMascotState("listening", `Ouvindo: "${clean}"`);
-        voiceAutoSubmitRef.current = window.setTimeout(() => {
-          if (useAssistantStore.getState().mascotState === "listening") {
-            void executePrompt(clean);
-          }
-        }, 1800);
-      }
-      return;
-    }
-
     if (value.trim().length > 0) {
       if (mascotState !== "typing") {
         setMascotState("typing", null);
@@ -512,7 +505,6 @@ export function DynamicIsland() {
 
     if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
     if (responseTimeoutRef.current) window.clearTimeout(responseTimeoutRef.current);
-    if (voiceAutoSubmitRef.current) window.clearTimeout(voiceAutoSubmitRef.current);
 
     setCommandText("");
     setQueryBusy(true);
@@ -563,35 +555,50 @@ export function DynamicIsland() {
 
   const handleMicToggle = () => {
     if (mascotState === "listening") {
-      if (voiceAutoSubmitRef.current) window.clearTimeout(voiceAutoSubmitRef.current);
-      voiceEngine.stopListening();
-      setMascotState("idle", null);
-      soundEngine.play("close", muted);
+      if (voiceEngine.isRecording()) {
+        // Encerra captura atual e transcreve imediatamente o que foi falado
+        voiceEngine.finishCaptureAndTranscribe();
+        setMascotState("thinking", "Transcrevendo sua voz...");
+        soundEngine.play("tick", muted);
+      } else {
+        voiceEngine.stopListening(true);
+        setMascotState("idle", null);
+        soundEngine.play("close", muted);
+      }
       return;
     }
 
     setMascotState("listening", "Ouvindo... fale seu comando agora.");
     soundEngine.play("open", muted);
-    inputRef.current?.focus();
 
     if (!isSpeechInputSupported()) {
-      setMascotState(
-        "listening",
-        "Ouvindo (digitação por voz nativa disponível no app desktop Windows)."
-      );
+      setMascotState("listening", "Ouvindo (microfone indisponível neste ambiente de prévia).");
       return;
     }
 
     voiceEngine.startListening({
-      onInterim: (transcript) => {
-        setCommandText(transcript);
-        setMascotState("listening", `Ouvindo: "${transcript}"`);
+      aiConfig: {
+        ...aiConfig,
+        assistantMode,
+      },
+      onStatus: (status) => {
+        const curr = useAssistantStore.getState().mascotState;
+        if (curr === "listening" || curr === "thinking") {
+          setMascotState(
+            status.toLowerCase().includes("transcrev") || status.toLowerCase().includes("preparando")
+              ? "thinking"
+              : "listening",
+            status
+          );
+        }
       },
       onFinal: (finalText) => {
+        setCommandText(finalText);
         void executePrompt(finalText);
       },
       onEnd: () => {
-        if (useAssistantStore.getState().mascotState === "listening") {
+        const curr = useAssistantStore.getState().mascotState;
+        if (curr === "listening" || curr === "thinking") {
           setMascotState("idle", null);
         }
       },
