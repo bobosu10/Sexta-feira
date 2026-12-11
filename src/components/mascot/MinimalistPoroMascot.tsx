@@ -104,6 +104,7 @@ export function MinimalistPoroMascot({
 
   const showHappyEyes = state === "waving" || state === "celebrating";
   const showClosedEyes = state === "focus" || isBlinking;
+  const showHands = state !== "idle" && state !== "focus";
 
   return (
     <div
@@ -270,58 +271,83 @@ export function MinimalistPoroMascot({
           transition={bodyTransition}
           style={{ transformOrigin: "60px 55px" }}
         >
-          {/* Maozinha esquerda flutuante */}
-          <motion.circle
-            cx="19"
-            cy="66"
-            r="8.5"
-            fill={`url(#hand-${uid})`}
-            filter={`url(#soft-glow-${uid})`}
-            animate={
-              state === "typing"
-                ? { y: [0, -6, 0], x: [0, 3, 0] }
-                : state === "celebrating"
-                  ? { y: [-14, -20, -14], x: [0, -2, 0] }
-                  : state === "waving"
-                    ? { y: [0, 1.5, 0] }
-                    : { y: [0, -2, 0] }
-            }
-            transition={{
-              duration: state === "typing" ? 0.28 : 2.2,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-          />
+          {/* Maozinhas flutuantes: ocultas no modo repouso (idle/focus) e visiveis apenas em acoes ativas */}
+          {showHands && (
+            <g data-testid="mascot-hands">
+              {/* Maozinha esquerda flutuante */}
+              <motion.circle
+                cx="19"
+                cy="66"
+                r="8.5"
+                fill={`url(#hand-${uid})`}
+                filter={`url(#soft-glow-${uid})`}
+                initial={{ opacity: 0, scale: 0.7 }}
+                animate={
+                  state === "typing"
+                    ? { opacity: 1, scale: 1, y: [0, -6, 0], x: [0, 3, 0] }
+                    : state === "celebrating"
+                      ? { opacity: 1, scale: 1, y: [-14, -20, -14], x: [0, -2, 0] }
+                      : state === "waving"
+                        ? { opacity: 1, scale: 1, y: [0, 1.5, 0] }
+                        : { opacity: 1, scale: 1, y: [0, -2, 0] }
+                }
+                transition={{
+                  opacity: { duration: 0.16 },
+                  scale: { duration: 0.18 },
+                  y: {
+                    duration: state === "typing" ? 0.28 : 2.2,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  },
+                }}
+              />
 
-          {/* Maozinha direita flutuante (acena no estado waving!) */}
-          <motion.circle
-            cx="101"
-            cy={state === "waving" ? "39" : "64"}
-            r="8.5"
-            fill={`url(#hand-${uid})`}
-            filter={`url(#soft-glow-${uid})`}
-            animate={
-              state === "waving"
-                ? { x: [0, 4, -3, 4, 0], y: [0, -6, -2, -6, 0] }
-                : state === "typing"
-                  ? { y: [-6, 0, -6], x: [0, -3, 0] }
-                  : state === "celebrating"
-                    ? { y: [-18, -24, -18], x: [0, 2, 0] }
-                    : state === "thinking"
-                      ? { x: [-12, -12], y: [-6, -8, -6] }
-                      : { y: [0, -2.2, 0] }
-            }
-            transition={{
-              duration:
-                state === "waving"
-                  ? 0.75
-                  : state === "typing"
-                    ? 0.28
-                    : 2.3,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-          />
+              {/* Maozinha direita flutuante (acena no estado waving!) */}
+              <motion.circle
+                cx="101"
+                cy={state === "waving" ? "39" : "64"}
+                r="8.5"
+                fill={`url(#hand-${uid})`}
+                filter={`url(#soft-glow-${uid})`}
+                initial={{ opacity: 0, scale: 0.7 }}
+                animate={
+                  state === "waving"
+                    ? { opacity: 1, scale: 1, x: [0, 4, -3, 4, 0], y: [0, -6, -2, -6, 0] }
+                    : state === "typing"
+                      ? { opacity: 1, scale: 1, y: [-6, 0, -6], x: [0, -3, 0] }
+                      : state === "celebrating"
+                        ? { opacity: 1, scale: 1, y: [-18, -24, -18], x: [0, 2, 0] }
+                        : state === "thinking"
+                          ? { opacity: 1, scale: 1, x: [-12, -12], y: [-6, -8, -6] }
+                          : { opacity: 1, scale: 1, y: [0, -2.2, 0] }
+                }
+                transition={{
+                  opacity: { duration: 0.16 },
+                  scale: { duration: 0.18 },
+                  x: {
+                    duration:
+                      state === "waving"
+                        ? 0.75
+                        : state === "typing"
+                          ? 0.28
+                          : 2.3,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  },
+                  y: {
+                    duration:
+                      state === "waving"
+                        ? 0.75
+                        : state === "typing"
+                          ? 0.28
+                          : 2.3,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  },
+                }}
+              />
+            </g>
+          )}
 
           {/* Corpo squircle fofo inspirado no Poro + referencias minimalistas */}
           <g filter={`url(#soft-glow-${uid})`}>

@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.9.1] - 2026-12-11
+
+### Alterado e Corrigido
+- **Sempre não intrusiva + Atalho único `Win + Alt + Espaço` + Fechar clicando fora** (`src-tauri/src/lib.rs`, `DynamicIsland.tsx`, `assistantStore.ts`): removido o modo/botão de fixar (`Pin`) e o botão `X` da barra superior do chat; a Ilha permanece sempre atrás das janelas, sobe apenas quando chamada pelo atalho único **`Win + Alt + Espaço`** (ou alertas) e volta automaticamente ao modo compacto ao clicar fora dela (`island:blur` nativo + `mousedown` externo + `Esc`).
+- **Fundo preto puro no repouso com realce roxo apenas no hover** (`DynamicIsland.tsx`): no modo compacto em repouso a pílula exibe fundo preto limpo (`#040406`) sem halo/borda roxa (mantendo apenas o brilho do próprio mascote), iluminando o fundo em roxo suavemente ao passar o mouse por cima.
+- **Mini-mascotes 2×2 e mascotes sem mãozinhas em repouso** (`MiniMascotSquad.tsx`, `MinimalistPoroMascot.tsx`): os 4 mini-mascotes agora ficam dispostos em grade **`2×2`** (2 em cima, 2 embaixo) dentro da pílula compacta `264×48`, e tanto o mascote principal quanto os mini-mascotes ocultam as mãozinhas em repouso (`idle`/`focus`), exibindo-as apenas em estados ativos.
+- **Animação fluida ao fechar o Hub** (`src-tauri/src/lib.rs`, `HubApp.tsx`, `DynamicIsland.tsx`): ao fechar a janela do Hub, ela encolhe fluidamente em direção ao topo (`hub:closing` em `220ms`) e a Ilha Dinâmica absorve o retorno (`island:hub-returned`) contraindo suavemente de volta ao modo normal.
+- **Interface mais limpa sem seletores manuais de estado** (`DynamicIsland.tsx`): removida a grade manual de 8 estados (que agora ocorrem 100% automaticamente) e ocultado o selo de status ao lado de `"Sexta-Feira"`, exibindo-o apenas para estados importantes (**Ouvindo**, **Digitando** e **Alerta**).
+- **Cobertura de testes ampliada:** 31 testes automatizados Vitest + 5 testes unitários Rust validando todos os comportamentos novos.
+
+---
+
 ## [0.9.0] - 2026-12-11
 
 ### Adicionado

@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -18,7 +19,7 @@ struct IslandHitbox {
 }
 
 const ISLAND_WINDOW_WIDTH: f64 = 640.0;
-const ISLAND_DEFAULT_WIDTH: f64 = 292.0;
+const ISLAND_DEFAULT_WIDTH: f64 = 264.0;
 const ISLAND_DEFAULT_TOP: f64 = 16.0;
 
 fn resolve_island_layer_flags(on_top: bool) -> (bool, bool) {
@@ -150,6 +151,26 @@ fn open_or_focus_hub(app: &AppHandle, tab: Option<&str>) -> Result<(), String> {
         .center()
         .build()
         .map_err(|err| err.to_string())?;
+
+    // Intercepta o fechamento do Hub para executar animacao fluida de retorno para a Ilha
+    let closing_flag = Arc::new(AtomicBool::new(false));
+    let hub_handle = hub_window.clone();
+    let app_handle = app.clone();
+    hub_window.on_window_event(move |event| {
+        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+            if !closing_flag.swap(true, Ordering::SeqCst) {
+                api.prevent_close();
+                let _ = hub_handle.emit("hub:closing", ());
+                let win_to_destroy = hub_handle.clone();
+                let app_to_notify = app_handle.clone();
+                tauri::async_runtime::spawn(async move {
+                    std::thread::sleep(Duration::from_millis(235));
+                    let _ = app_to_notify.emit("island:hub-returned", ());
+                    let _ = win_to_destroy.destroy();
+                });
+            }
+        }
+    });
 
     let _ = hub_window.set_focus();
     Ok(())
@@ -368,14 +389,7 @@ fn setup_system_tray(app: &tauri::App) -> tauri::Result<()> {
     let toggle_island = MenuItem::with_id(
         app,
         "tray_toggle_island",
-        "Expandir / Recolher Ilha (Ctrl+Shift+Espaço)",
-        true,
-        None::<&str>,
-    )?;
-    let toggle_pin = MenuItem::with_id(
-        app,
-        "tray_toggle_pin",
-        "Trazer à Frente / Enviar p/ Trás (Win+Alt+Espaço)",
+        "Chamar Sexta-Feira (Win+Alt+Espaço)",
         true,
         None::<&str>,
     )?;
@@ -405,7 +419,6 @@ fn setup_system_tray(app: &tauri::App) -> tauri::Result<()> {
         app,
         &[
             &toggle_island,
-            &toggle_pin,
             &open_hub,
             &sep1,
             &tab_treinos,
@@ -424,9 +437,6 @@ fn setup_system_tray(app: &tauri::App) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "tray_toggle_island" => {
                 let _ = app.emit("island:toggle", ());
-            }
-            "tray_toggle_pin" => {
-                let _ = app.emit("island:toggle-pin", ());
             }
             "tray_open_hub" => spawn_open_hub(app, "inicio"),
             "tray_tab_treinos" => spawn_open_hub(app, "treinos"),
@@ -479,32 +489,31 @@ pub fn run() {
             if let Some(island) = app.get_webview_window("main") {
                 let _ = island.set_shadow(false);
                 position_island_top_center(&island);
+
+                // Notifica o frontend ao perder foco (clicar fora da Ilha fecha o modo chat automaticamente)
+                let blur_handle = island.clone();
+                island.on_window_event(move |event| {
+                    if let tauri::WindowEvent::Focused(false) = event {
+                        let _ = blur_handle.emit("island:blur", ());
+                    }
+                });
+
                 spawn_click_through_watcher(island, watcher_hitbox);
             }
 
             let _ = setup_system_tray(app);
 
-            let shortcut_toggle =
-                Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
-            let handle_toggle = app.handle().clone();
-            let _ =
-                app.global_shortcut()
-                    .on_shortcut(shortcut_toggle, move |_app, _shortcut, event| {
-                        if event.state == ShortcutState::Pressed {
-                            let _ = handle_toggle.emit("island:toggle", ());
-                        }
-                    });
-
-            // Atalho dedicado sem conflito no Windows/Opera/Chrome/VS Code/ABNT2 para trazer a Ilha a frente ou devolver para tras
-            let shortcut_pin = Shortcut::new(Some(Modifiers::SUPER | Modifiers::ALT), Code::Space);
-            let handle_pin = app.handle().clone();
-            let _ =
-                app.global_shortcut()
-                    .on_shortcut(shortcut_pin, move |_app, _shortcut, event| {
-                        if event.state == ShortcutState::Pressed {
-                            let _ = handle_pin.emit("island:toggle-pin", ());
-                        }
-                    });
+            // Atalho global unico sem conflito no Windows/Opera/Chrome/VS Code/ABNT2 para chamar a Sexta-Feira a frente naquele momento
+            let shortcut_summon =
+                Shortcut::new(Some(Modifiers::SUPER | Modifiers::ALT), Code::Space);
+            let handle_summon = app.handle().clone();
+            let _ = app
+                .global_shortcut()
+                .on_shortcut(shortcut_summon, move |_app, _shortcut, event| {
+                    if event.state == ShortcutState::Pressed {
+                        let _ = handle_summon.emit("island:toggle", ());
+                    }
+                });
 
             Ok(())
         })
@@ -564,9 +573,9 @@ mod tests {
     #[test]
     fn default_hitbox_is_centered_within_island_window() {
         let rect = IslandHitbox::default();
-        assert_eq!(rect.x, 174.0);
+        assert_eq!(rect.x, 188.0);
         assert_eq!(rect.y, 16.0);
-        assert_eq!(rect.width, 292.0);
+        assert_eq!(rect.width, 264.0);
         assert_eq!(rect.height, 48.0);
         assert_eq!(rect.x * 2.0 + rect.width, ISLAND_WINDOW_WIDTH);
     }

@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.9.0`  
+> **Versão atual:** `0.9.1`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -57,7 +57,7 @@
 - [x] Implementar carteira de investimentos (Renda Fixa, Ações, FIIs, ETFs, Cripto, preço médio e metas)
 - [x] Criar gráficos interativos de distribuição da carteira e evolução patrimonial
 
-## Etapa 8 — Inteligência do Sexta-Feira: Modo Sem IA + IA na Nuvem (`v0.8.0` → `v0.9.0`)
+## Etapa 8 — Inteligência do Sexta-Feira: Modo Sem IA + IA na Nuvem (`v0.8.0` → `v0.9.1`)
 - [x] Criar motor local **Sem IA (estilo Alexa)** para utilitários gratuitos e instantâneos: clima atual/previsão (Open-Meteo), hora/data, timers, cálculos, buscas rápidas e comandos locais nos módulos do app
 - [x] Criar motor de **IA na Nuvem** inspirado no Antigravity: seleção de provedor, modelo, nível de pensamento (*thinking/reasoning*) e alternância fácil entre Modo Com IA e Modo Sem IA
 - [x] Conectar *tool calling* da IA aos módulos locais (criar treino, agendar evento, registrar gasto/aporte, consultar resumo do dia)
@@ -65,6 +65,7 @@
 - [x] Adicionar suporte opcional de voz (entrada por microfone e leitura de respostas)
 - [x] Corrigir recorte inferior da Ilha Dinâmica ao responder no chat, eliminar sombra preta retangular externa e adicionar rolagem controlada em respostas longas (`v0.8.1`)
 - [x] Implementar modo padrão atrás das janelas com atalho sem conflito (`Win + Alt + Espaço`) e botão Fixar, mini-mascotes orquestrados, animação de inicialização da Ilha e seletor de estados em grade 4×2 sem scrollbar (`v0.9.0`)
+- [x] Refinar experiência da Ilha: sempre não intrusiva com atalho único (`Win + Alt + Espaço`), fechar chat clicando fora sem botão `X`, fundo preto puro com realce roxo apenas no hover, mini-mascotes 2×2 sem mãos em repouso, animação fluida ao fechar o Hub e estados 100% automáticos com badge apenas para Ouvindo/Digitando/Alerta (`v0.9.1`)
 
 ## Etapa 9 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações quando inativo

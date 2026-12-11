@@ -18,6 +18,7 @@ import {
   broadcastSettings,
   getAppVersion,
   getAutostartEnabled,
+  onHubClosing,
   onHubNavigate,
   onSettingsUpdated,
   sendDesktopNotification,
@@ -49,7 +50,8 @@ export function HubApp({ initialTab }: HubAppProps) {
   const { muted, assistantMode, setMuted, setAssistantMode } = useAssistantStore();
   const [activeTab, setActiveTab] = useState<HubTabId>(initialTab);
   const [collapsed, setCollapsed] = useState(false);
-  const [version, setVersion] = useState("0.8.0");
+  const [isClosing, setIsClosing] = useState(false);
+  const [version, setVersion] = useState("0.9.1");
   const [counts, setCounts] = useState<DashboardCounts>(EMPTY_COUNTS);
   const [autostartEnabled, setAutostartState] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
@@ -105,10 +107,11 @@ export function HubApp({ initialTab }: HubAppProps) {
     return () => window.clearInterval(id);
   }, []);
 
-  // Escuta comandos de navegacao vindos da Ilha ou System Tray
+  // Escuta comandos de navegacao e fechamento animado vindos da Ilha/Tauri
   useEffect(() => {
     let unlistenNav: (() => void) | null = null;
     let unlistenSettings: (() => void) | null = null;
+    let unlistenClosing: (() => void) | null = null;
 
     void onHubNavigate((tab) => setActiveTab(tab)).then((fn) => {
       unlistenNav = fn;
@@ -119,10 +122,17 @@ export function HubApp({ initialTab }: HubAppProps) {
     }).then((fn) => {
       unlistenSettings = fn;
     });
+    void onHubClosing(() => {
+      setIsClosing(true);
+      soundEngine.play("close", useAssistantStore.getState().muted);
+    }).then((fn) => {
+      unlistenClosing = fn;
+    });
 
     return () => {
       if (unlistenNav) unlistenNav();
       if (unlistenSettings) unlistenSettings();
+      if (unlistenClosing) unlistenClosing();
     };
   }, [setAssistantMode, setMuted]);
 
@@ -201,7 +211,19 @@ export function HubApp({ initialTab }: HubAppProps) {
   const currentNav = HUB_NAV_ITEMS.find((n) => n.id === activeTab) ?? HUB_NAV_ITEMS[0];
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-[#09090D] text-[#F4F4F8]">
+    <motion.div
+      data-testid="hub-root-shell"
+      data-closing={isClosing ? "true" : "false"}
+      initial={{ opacity: 0.92, scale: 0.985, y: -6 }}
+      animate={
+        isClosing
+          ? { opacity: 0, scale: 0.84, y: -44, borderRadius: 28 }
+          : { opacity: 1, scale: 1, y: 0, borderRadius: 0 }
+      }
+      transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+      style={{ transformOrigin: "50% 0%" }}
+      className="flex h-full w-full overflow-hidden bg-[#09090D] text-[#F4F4F8]"
+    >
       <HubSidebar
         activeTab={activeTab}
         collapsed={collapsed}
@@ -279,6 +301,6 @@ export function HubApp({ initialTab }: HubAppProps) {
           </AnimatePresence>
         </main>
       </div>
-    </div>
+    </motion.div>
   );
 }

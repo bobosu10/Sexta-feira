@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DynamicIsland } from "./DynamicIsland";
 import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
-import { MASCOT_STATE_META, MASCOT_STATE_ORDER, useAssistantStore } from "@/stores/assistantStore";
+import { useAssistantStore } from "@/stores/assistantStore";
 import { INITIAL_WORKOUT_TIMER, useWorkoutTimerStore } from "@/stores/workoutTimerStore";
 
 const mockOpenHubWindow = vi.fn().mockResolvedValue(undefined);
@@ -12,6 +12,8 @@ const mockBroadcastWorkoutTimer = vi.fn().mockResolvedValue(undefined);
 const mockSyncIslandHitbox = vi.fn().mockResolvedValue(undefined);
 const mockSetIslandLayer = vi.fn().mockResolvedValue(undefined);
 const mockSetSetting = vi.fn().mockResolvedValue(undefined);
+
+let hubReturnedCallback: (() => void) | null = null;
 
 vi.mock("@/lib/tauriBridge", () => ({
   isTauriRuntime: () => false,
@@ -22,7 +24,13 @@ vi.mock("@/lib/tauriBridge", () => ({
   broadcastWorkoutTimer: (...args: unknown[]) => mockBroadcastWorkoutTimer(...args),
   sendDesktopNotification: vi.fn().mockResolvedValue(true),
   onIslandShortcutToggle: vi.fn().mockResolvedValue(null),
-  onIslandPinToggle: vi.fn().mockResolvedValue(null),
+  onIslandBlur: vi.fn().mockResolvedValue(null),
+  onIslandHubReturned: vi.fn().mockImplementation((cb: () => void) => {
+    hubReturnedCallback = cb;
+    return Promise.resolve(() => {
+      hubReturnedCallback = null;
+    });
+  }),
   onSettingsUpdated: vi.fn().mockResolvedValue(null),
   onWorkoutTimerUpdate: vi.fn().mockResolvedValue(null),
   requestWorkoutTimerSync: vi.fn().mockResolvedValue(undefined),
@@ -43,13 +51,13 @@ vi.mock("@/lib/soundEngine", () => ({
   },
 }));
 
-describe("DynamicIsland — rotina de testes de todos os botões", () => {
+describe("DynamicIsland — rotina de testes de todos os botões e comportamentos", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    hubReturnedCallback = null;
     useAssistantStore.setState({
       mascotState: "idle",
       isExpanded: false,
-      isPinnedOnTop: false,
       muted: false,
       assistantMode: "no-ai",
       statusMessage: null,
@@ -59,17 +67,28 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
     window.localStorage.clear();
   });
 
-  it("expande ao clicar na pílula compacta e recolhe ao clicar em Fechar", async () => {
+  it("expande ao clicar na pílula e recolhe automaticamente ao clicar fora (sem botão X nem Pin)", async () => {
     const user = userEvent.setup();
-    render(<DynamicIsland />);
+    render(
+      <div>
+        <div data-testid="outside-area">Fora da Ilha</div>
+        <DynamicIsland />
+      </div>
+    );
 
     await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
     expect(screen.getByPlaceholderText(/Pergunte as horas/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /Recolher Ilha/i }));
+    // Não existe mais botão X para fechar nem botão de fixar/desafixar
+    expect(screen.queryByRole("button", { name: /Recolher Ilha/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Fixar Ilha/i })).not.toBeInTheDocument();
+
+    // Clicar fora da Ilha recolhe automaticamente para a pílula compacta
+    fireEvent.mouseDown(screen.getByTestId("outside-area"));
     await waitFor(() => {
       expect(screen.queryByPlaceholderText(/Pergunte as horas/i)).not.toBeInTheDocument();
     });
+    expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
   });
 
   it("aciona openHubWindow com a aba correta nos 4 atalhos e no botão Hub", async () => {
@@ -112,25 +131,38 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
     expect(mockBroadcastSettings).toHaveBeenCalledWith({ muted: true });
   });
 
-  it("alterna microfone (Ouvindo) e valida todos os 8 botões de estado e luz", async () => {
+  it("oculta botões manuais de estado e mostra badge ao lado do nome apenas em Ouvindo, Digitando e Alerta", async () => {
     const user = userEvent.setup();
-    useAssistantStore.setState({ isExpanded: true });
+    useAssistantStore.setState({ isExpanded: true, mascotState: "idle" });
     render(<DynamicIsland />);
 
+    // Sem barra manual de estados (Normal, Acenando, Pensando, Foco...)
+    expect(screen.queryByTestId("island-state-selector")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Acenando" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Foco" })).not.toBeInTheDocument();
+
+    // Em estado Normal (repouso): sem badge ao lado do nome e sem mãozinhas no mascote
+    expect(screen.queryByTestId("island-expanded-status-badge")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("mascot-hands")).not.toBeInTheDocument();
+
+    // Ao clicar no microfone (Ouvindo): exibe badge "Ouvindo" e mãozinhas ativas
     await user.click(screen.getByRole("button", { name: /Comando de voz/i }));
     expect(useAssistantStore.getState().mascotState).toBe("listening");
+    expect(screen.getByTestId("island-expanded-status-badge")).toHaveTextContent("Ouvindo");
+    expect(screen.getByTestId("mascot-hands")).toBeInTheDocument();
 
+    // Desativa microfone -> volta a idle (badge e mãozinhas desaparecem)
     await user.click(screen.getByRole("button", { name: /Comando de voz/i }));
     expect(useAssistantStore.getState().mascotState).toBe("idle");
+    expect(screen.queryByTestId("island-expanded-status-badge")).not.toBeInTheDocument();
 
-    for (const stateKey of MASCOT_STATE_ORDER) {
-      const label = MASCOT_STATE_META[stateKey].label;
-      await user.click(screen.getByRole("button", { name: label }));
-      expect(useAssistantStore.getState().mascotState).toBe(stateKey);
-    }
+    // Ao digitar: exibe badge "Digitando"
+    const input = screen.getByPlaceholderText(/Pergunte as horas/i);
+    await user.type(input, "oi");
+    expect(screen.getByTestId("island-expanded-status-badge")).toHaveTextContent("Digitando");
   });
 
-  it("detecta digitação, responde comandos rápidos e alterna nível de pensamento no modo IA Nuvem", async () => {
+  it("detecta digitação, responde comandos rápidos, protege rolagem e alterna nível de pensamento", async () => {
     const user = userEvent.setup();
     useAssistantStore.setState({ isExpanded: true });
     render(<DynamicIsland />);
@@ -141,12 +173,17 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
 
     await user.click(screen.getByRole("button", { name: /Enviar comando/i }));
 
-    await waitFor(
-      () => {
-        expect(screen.getByTestId("island-reply-card")).toHaveTextContent("Resultado: 30.");
-      },
-      { timeout: 1500 }
-    );
+    const replyCard = await screen.findByTestId("island-reply-card");
+    expect(replyCard).toHaveTextContent("Resultado: 30.");
+
+    // Área de resposta rolável + bordas arredondadas preservadas + sem duplicar texto
+    const scrollArea = screen.getByTestId("island-reply-scroll");
+    expect(scrollArea.className).toContain("overflow-y-auto");
+    expect(scrollArea.className).toContain("max-h-[168px]");
+    const region = screen.getByRole("region", { name: /Ilha Dinâmica Sexta-Feira/i });
+    expect(region.className).toContain("rounded-[26px]");
+    expect(region.className).toContain("max-h-[556px]");
+    expect(screen.getAllByText(/Resultado: 30\./)).toHaveLength(1);
 
     // Alterna para IA Nuvem e testa o botao de nivel de pensamento (Antigravity)
     await user.click(screen.getByRole("button", { name: /Sem IA/i }));
@@ -161,10 +198,8 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
     useWorkoutTimerStore.getState().startRestTimer(90, "Descanso · Supino Reto");
     render(<DynamicIsland />);
 
-    // Modo compacto exibe selo do timer ao vivo
     expect(screen.getByTestId("island-compact-timer")).toBeInTheDocument();
 
-    // Expande e testa Pausar, Retomar, +15s e Encerrar
     await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
     expect(screen.getByTestId("island-expanded-timer")).toBeInTheDocument();
     expect(screen.getByText(/Descanso · Supino Reto/i)).toBeInTheDocument();
@@ -183,7 +218,7 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
     expect(mockBroadcastWorkoutTimer).toHaveBeenCalled();
   });
 
-  it("exibe alerta animado da Agenda (luz Âmbar) na Ilha e permite abrir ou dispensar", async () => {
+  it("exibe alerta animado da Agenda (luz Âmbar) com badge Alerta e permite dispensar", async () => {
     const user = userEvent.setup();
     useAssistantStore.setState({ mascotState: "alert" });
     useAgendaAlertStore.setState({
@@ -201,89 +236,46 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
     });
     render(<DynamicIsland />);
 
-    // Modo compacto mostra alerta Ambar
     expect(screen.getByTestId("island-compact-alert")).toHaveTextContent("Dentista");
+    expect(screen.getByTestId("island-compact-status")).toHaveTextContent("Lembrete");
 
-    // Expande e verifica banner de alerta com acoes
     await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
     expect(screen.getByTestId("island-agenda-alert")).toBeInTheDocument();
+    expect(screen.getByTestId("island-expanded-status-badge")).toHaveTextContent("Alerta");
 
-    // Dispensa alerta -> volta mascote ao idle
     await user.click(screen.getByRole("button", { name: /Dispensar lembrete/i }));
     expect(useAgendaAlertStore.getState().activeAlert).toBeNull();
     expect(useAssistantStore.getState().mascotState).toBe("idle");
   });
 
-  it("preserva bordas arredondadas, área rolável na resposta e barra inferior sem duplicar texto", async () => {
-    const user = userEvent.setup();
-    useAssistantStore.setState({ isExpanded: true });
+  it("usa fundo preto puro no repouso com realce roxo apenas no hover, mini-mascotes 2x2 e sem mãozinhas em repouso", () => {
     render(<DynamicIsland />);
 
-    const input = screen.getByPlaceholderText(/Pergunte as horas/i);
-    await user.type(input, "25 + 17");
-    await user.click(screen.getByRole("button", { name: /Enviar comando/i }));
-
-    const replyCard = await screen.findByTestId("island-reply-card");
-    expect(replyCard).toHaveTextContent("Resultado: 42.");
-
-    // Área de resposta deve ter rolagem controlada para não estourar a altura da janela
-    const scrollArea = screen.getByTestId("island-reply-scroll");
-    expect(scrollArea.className).toContain("overflow-y-auto");
-    expect(scrollArea.className).toContain("max-h-[168px]");
-
-    // Container principal mantém limite de altura e bordas arredondadas completas
-    const region = screen.getByRole("region", { name: /Ilha Dinâmica Sexta-Feira/i });
-    expect(region.className).toContain("rounded-[26px]");
-    expect(region.className).toContain("max-h-[556px]");
-
-    // Seletor inferior de estados permanece acessível junto com a resposta
-    expect(screen.getByRole("button", { name: "Foco" })).toBeInTheDocument();
-
-    // Não duplica o texto da resposta na linha de dica acima do cartão
-    expect(screen.getAllByText(/Resultado: 42\./)).toHaveLength(1);
-
-    // Seletor de estados usa grade limpa 4x2 sem barra de rolagem horizontal
-    const stateSelector = screen.getByTestId("island-state-selector");
-    expect(stateSelector.className).toContain("grid-cols-4");
-    expect(stateSelector.className).not.toContain("overflow-x-auto");
-  });
-
-  it("exibe os 4 mini-mascotes orquestrados na pílula compacta e controla camada atrás/frente", async () => {
-    const user = userEvent.setup();
-    render(<DynamicIsland />);
-
-    // Por padrão fica atrás das janelas para não bloquear abas do navegador
+    // Sempre atrás das janelas no repouso
     expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
 
-    // Exibe o esquadrão de 4 mini-mascotes no lugar das bolinhas simples
-    expect(screen.getByTestId("mini-mascot-squad")).toBeInTheDocument();
+    // Fundo preto puro no repouso (sem realce roxo), muda para highlighted apenas no hover
+    const pill = screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i });
+    expect(pill).toHaveAttribute("data-surface", "resting");
+    expect(pill.className).toContain("bg-[#040406]");
+
+    fireEvent.mouseEnter(pill);
+    expect(pill).toHaveAttribute("data-surface", "highlighted");
+
+    fireEvent.mouseLeave(pill);
+    expect(pill).toHaveAttribute("data-surface", "resting");
+
+    // 4 mini-mascotes organizados em grade 2x2 (2 em cima, 2 embaixo)
+    const squad = screen.getByTestId("mini-mascot-squad");
+    expect(squad.className).toContain("grid-cols-2");
     expect(screen.getByTestId("mini-mascot-inicio")).toBeInTheDocument();
     expect(screen.getByTestId("mini-mascot-treinos")).toBeInTheDocument();
     expect(screen.getByTestId("mini-mascot-agenda")).toBeInTheDocument();
     expect(screen.getByTestId("mini-mascot-financeiro")).toBeInTheDocument();
 
-    // Ao expandir sobe à frente e recebe foco
-    await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
-    expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, true);
-
-    // Fixar na frente das janelas via botão Pin
-    await user.click(screen.getByRole("button", { name: /Fixar Ilha na frente das janelas/i }));
-    expect(useAssistantStore.getState().isPinnedOnTop).toBe(true);
-
-    // Recolher estando fixada mantém a Ilha na frente (sem roubar foco)
-    await user.click(screen.getByRole("button", { name: /Recolher Ilha/i }));
-    await waitFor(() => {
-      expect(screen.getByTestId("island-compact-pin-badge")).toBeInTheDocument();
-    });
-    expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, false);
-
-    // Desafixar devolve a Ilha para trás das janelas
-    act(() => {
-      useAssistantStore.getState().setPinnedOnTop(false);
-    });
-    await waitFor(() => {
-      expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
-    });
+    // Sem mãozinhas no mascote principal nem nos mini-mascotes durante repouso
+    expect(screen.queryByTestId("mascot-hands")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("mini-mascot-hands-inicio")).not.toBeInTheDocument();
   });
 
   it("executa animação de inicialização maior com mini-mascotes e contrai para o tamanho normal", async () => {
@@ -292,13 +284,11 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
       useAssistantStore.setState({ mascotState: "waving", isExpanded: false });
       render(<DynamicIsland />);
 
-      // Durante a intro: ilha maior visível com Sexta-Feira + 4 mini-mascotes à frente
       expect(screen.getByTestId("island-intro-stage")).toBeInTheDocument();
-      expect(screen.getByTestId("mini-mascot-inicio")).toBeInTheDocument();
-      expect(screen.getByTestId("mini-mascot-financeiro")).toBeInTheDocument();
+      expect(screen.getByTestId("mascot-hands")).toBeInTheDocument();
+      expect(screen.getByTestId("mini-mascot-hands-inicio")).toBeInTheDocument();
       expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, false);
 
-      // Após a animação inicial (~2.65s): muda estado para idle e devolve a janela para trás
       act(() => {
         vi.advanceTimersByTime(2700);
       });
@@ -309,10 +299,30 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
       vi.useRealTimers();
     }
 
-    // Aguarda AnimatePresence concluir a contração para a pílula compacta normal
     await waitFor(() => {
       expect(screen.queryByTestId("island-intro-stage")).not.toBeInTheDocument();
     });
     expect(screen.getByTestId("mini-mascot-squad")).toBeInTheDocument();
+    expect(screen.queryByTestId("mascot-hands")).not.toBeInTheDocument();
+  });
+
+  it("executa animação fluida de retorno quando o Hub em Tela Cheia é fechado", async () => {
+    render(<DynamicIsland />);
+    await waitFor(() => expect(hubReturnedCallback).not.toBeNull());
+
+    act(() => {
+      hubReturnedCallback?.();
+    });
+
+    expect(screen.getByTestId("island-hub-returning")).toBeInTheDocument();
+    expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, false);
+
+    await waitFor(
+      () => {
+        expect(screen.queryByTestId("island-hub-returning")).not.toBeInTheDocument();
+      },
+      { timeout: 1200 }
+    );
+    expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
   });
 });

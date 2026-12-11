@@ -62,11 +62,11 @@ export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
 }
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauriRuntime()) return "0.9.0";
+  if (!isTauriRuntime()) return "0.9.1";
   try {
     return await invoke<string>("get_app_version");
   } catch {
-    return "0.9.0";
+    return "0.9.1";
   }
 }
 
@@ -79,10 +79,28 @@ export async function onIslandShortcutToggle(handler: () => void): Promise<Unlis
   }
 }
 
-export async function onIslandPinToggle(handler: () => void): Promise<UnlistenFn | null> {
+export async function onIslandBlur(handler: () => void): Promise<UnlistenFn | null> {
   if (!isTauriRuntime()) return null;
   try {
-    return await listen("island:toggle-pin", () => handler());
+    return await listen("island:blur", () => handler());
+  } catch {
+    return null;
+  }
+}
+
+export async function onIslandHubReturned(handler: () => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen("island:hub-returned", () => handler());
+  } catch {
+    return null;
+  }
+}
+
+export async function onHubClosing(handler: () => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen("hub:closing", () => handler());
   } catch {
     return null;
   }
