@@ -8,6 +8,17 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.4.0] - 2026-12-11
+
+### Adicionado
+- **Janela do Hub em Tela Cheia sob demanda** (`open_hub_window` em Rust): criada ao abrir pelo botão **Hub** da Ilha ou pelo System Tray (maximizada em tema escuro) e destruída ao fechar para devolver 100% da memória RAM ao Windows.
+- **Hub Central com menu lateral esquerdo animado** (`HubApp`, `HubSidebar`, `HubViews` com code-splitting lazy de `8 kB` gzip): abas **Início**, **Treinos**, **Agenda**, **Financeiro** e **Configurações**, com sidebar colapsável e indicador ativo com física de mola (`layoutId`).
+- **Banco de dados SQLite local** (`sqlite:sexta_feira.db`) com migração v1 automática no Rust criando 8 tabelas (`app_settings`, `workout_plans`, `workout_exercises`, `workout_logs`, `agenda_events`, `finance_transactions`, `finance_investments`, `finance_goals`) e camada de acesso em `src/lib/database.ts`.
+- **System Tray nativo no Windows** (`TrayIconBuilder`): clique esquerdo expande/recolhe a Ilha; menu de contexto com atalhos diretos para o Hub, abas principais e encerramento limpo.
+- **Tela de Configurações funcional:** toggle real de **Iniciar com o Windows (Autostart)**, controle de efeitos sonoros, modo padrão **Sem IA (Alexa) / IA na Nuvem (Antigravity)** sincronizados em tempo real entre Hub e Ilha via eventos Tauri + SQLite, e teste de notificação nativa do Windows.
+
+---
+
 ## [0.3.0] - 2026-12-11
 
 ### Adicionado

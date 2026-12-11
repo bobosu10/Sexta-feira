@@ -1,5 +1,19 @@
 import { invoke } from "@tauri-apps/api/core";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
+import {
+  isPermissionGranted,
+  requestPermission,
+  sendNotification,
+} from "@tauri-apps/plugin-notification";
+import type { AssistantMode } from "@/stores/assistantStore";
+
+export type HubTabId = "inicio" | "treinos" | "agenda" | "financeiro" | "configuracoes";
+
+export interface SyncedSettingsPayload {
+  muted?: boolean;
+  assistantMode?: AssistantMode;
+}
 
 export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -24,11 +38,99 @@ export async function syncIslandHitbox(rect: {
   }
 }
 
+export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
+  if (!isTauriRuntime()) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("window", "hub");
+    url.searchParams.set("tab", tab);
+    window.open(url.toString(), "_blank");
+    return;
+  }
+  await invoke("open_hub_window", { tab });
+}
+
+export async function getAppVersion(): Promise<string> {
+  if (!isTauriRuntime()) return "0.4.0";
+  try {
+    return await invoke<string>("get_app_version");
+  } catch {
+    return "0.4.0";
+  }
+}
+
 export async function onIslandShortcutToggle(handler: () => void): Promise<UnlistenFn | null> {
   if (!isTauriRuntime()) return null;
   try {
     return await listen("island:toggle", () => handler());
   } catch {
     return null;
+  }
+}
+
+export async function onHubNavigate(handler: (tab: HubTabId) => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen<HubTabId>("hub:navigate", (event) => {
+      if (event.payload) handler(event.payload);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function broadcastSettings(payload: SyncedSettingsPayload): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await emit("settings:updated", payload);
+  } catch {
+    // Sem ouvintes ativos
+  }
+}
+
+export async function onSettingsUpdated(
+  handler: (payload: SyncedSettingsPayload) => void
+): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen<SyncedSettingsPayload>("settings:updated", (event) => {
+      if (event.payload) handler(event.payload);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function getAutostartEnabled(): Promise<boolean> {
+  if (!isTauriRuntime()) return false;
+  try {
+    return await isEnabled();
+  } catch {
+    return false;
+  }
+}
+
+export async function setAutostartEnabled(active: boolean): Promise<boolean> {
+  if (!isTauriRuntime()) return active;
+  if (active) {
+    await enable();
+  } else {
+    await disable();
+  }
+  return await isEnabled();
+}
+
+export async function sendDesktopNotification(title: string, body: string): Promise<boolean> {
+  if (!isTauriRuntime()) return false;
+  try {
+    let granted = await isPermissionGranted();
+    if (!granted) {
+      const permission = await requestPermission();
+      granted = permission === "granted";
+    }
+    if (!granted) return false;
+    sendNotification({ title, body });
+    return true;
+  } catch {
+    return false;
   }
 }

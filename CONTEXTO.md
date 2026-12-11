@@ -3,26 +3,26 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.3.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.1.2`; `v0.2.0` e `v0.3.0` prontos localmente)
-- **Última etapa concluída:** Etapa 3 — Ilha Dinâmica transparente no topo + click-through inteligente + Mascote Minimalista SVG/Motion com 8 estados, iluminação dinâmica (padrão roxo `#8B5CF6`) e micro-sons sutis.
-- **Próximo passo exato:** **Etapa 4 — Hub em Tela Cheia + Menu Lateral + SQLite + Tray/Autostart (`v0.4.0`)** (criar janela `"hub"` sob demanda destruída ao fechar para economizar RAM, sidebar esquerda animada com Início/Treinos/Agenda/Financeiro/Configurações, banco SQLite local + migrações iniciais, System Tray com menu e toggle de iniciar com o Windows).
-- **Pendências:** Push das tags `v0.2.0` e `v0.3.0` aguardando autorização explícita do usuário.
+- **Versão:** `0.4.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.3.0`; `v0.4.0` pronto localmente)
+- **Última etapa concluída:** Etapa 4 — Hub em Tela Cheia sob demanda + Menu Lateral animado + Banco SQLite local (8 tabelas, migração v1) + System Tray + Autostart/Notificações.
+- **Próximo passo exato:** **Etapa 5 — Módulo de Treinos: Academia & Corrida (`v0.5.0`)** (editor/CRUD de fichas de musculação com séries/reps/carga/descanso, registro de corridas com cálculo automático de pace, mini-timer de descanso rodando ao vivo na Ilha Dinâmica + gráficos de evolução com Recharts).
+- **Pendências:** Push da tag `v0.4.0` aguardando autorização do usuário.
 
-## Como Testar Localmente Agora
-- App desktop real no Windows (Ilha no topo com click-through): `pnpm tauri dev`
-- Preview rápido no navegador: `pnpm dev` (`http://localhost:1420`)
-- Atalho global da Ilha no Windows: `Ctrl + Shift + Espaço`
+## Como Rodar Localmente
+- App desktop Windows (Ilha + Tray + Hub + SQLite real): `pnpm tauri dev`
+- Atalho global da Ilha: `Ctrl + Shift + Espaço` · Clique esquerdo no ícone da bandeja expande/recolhe a Ilha.
 
-## Resumo da Arquitetura Fixada
-- **Ilha Dinâmica (`main`):** janela fixa `580x290` transparente no topo central, `alwaysOnTop`, `skipTaskbar`, hitbox sincronizada via `ResizeObserver` → `update_island_hitbox` (Rust watcher 40ms com DPI scaling).
-- **Hub Tela Cheia (`hub` — Etapa 4):** criado sob demanda e destruído ao fechar para manter RAM baixa (~35–60 MB).
-- **Inteligência Híbrida (Etapa 8):** Modo **Sem IA (estilo Alexa)** gratuito + Modo **IA na Nuvem (estilo Antigravity)** com escolha de provedor, modelo e nível de pensamento.
+## Resumo da Arquitetura Ativa
+- **Ilha Dinâmica (`main`):** janela fixa `580x290` transparente no topo central com `click-through` via watcher 40ms em Rust; nunca carrega o bundle do Hub (lazy code-splitting).
+- **Hub Tela Cheia (`hub`):** criado sob demanda via `open_hub_window(tab)` e destruído ao fechar para devolver 100% da RAM ao Windows.
+- **Banco SQLite (`sqlite:sexta_feira.db`):** migração v1 automática no Rust com 8 tabelas (`app_settings`, `workout_plans`, `workout_exercises`, `workout_logs`, `agenda_events`, `finance_transactions`, `finance_investments`, `finance_goals`).
+- **Sincronização entre janelas:** `broadcastSettings` / `onSettingsUpdated` mantêm `muted` e `assistantMode` sincronizados entre Hub e Ilha em tempo real.
 
 ## Mapa de Arquivos Principais
 - `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` — Controle do projeto e SemVer (`node scripts/sync-version.mjs`).
-- `src-tauri/tauri.conf.json` / `src-tauri/src/lib.rs` — Janela da Ilha, posicionamento no topo central, watcher de click-through e atalho `Ctrl+Shift+Espaço`.
-- `src/stores/assistantStore.ts` — Estados do mascote, paleta de luzes (padrão roxo `#8B5CF6`), expansão, mudo e modo Sem IA / IA Nuvem.
-- `src/components/mascot/MascotRenderer.tsx` e `MinimalistPoroMascot.tsx` — Mascote modular SVG + Motion (8 estados, blink, olhar seguindo mouse, rim-light dinâmico).
-- `src/components/island/DynamicIsland.tsx` — Pílula compacta + painel expandido estilo Dynamic Island.
-- `src/lib/soundEngine.ts` e `src/lib/tauriBridge.ts` — Micro-sons procedurais Web Audio e ponte segura Tauri/browser.
+- `src-tauri/src/lib.rs` — Ilha + `click-through`, `open_hub_window`, System Tray, `Ctrl+Shift+Espaço` e migrações SQLite v1.
+- `src/lib/database.ts` e `src/lib/tauriBridge.ts` — Acesso SQLite + Autostart + Notificações + eventos entre janelas.
+- `src/components/island/DynamicIsland.tsx` — Ilha Dinâmica conectada ao Hub e às preferências no SQLite.
+- `src/components/mascot/` — Mascote minimalista SVG + Motion (8 estados, luz padrão roxo `#8B5CF6`, pronto para `.riv`/`.lottie`).
+- `src/components/hub/` — `HubApp.tsx`, `HubSidebar.tsx` e `HubViews.tsx` (Início, Treinos, Agenda, Financeiro, Configurações).

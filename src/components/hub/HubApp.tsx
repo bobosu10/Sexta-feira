@@ -1,0 +1,240 @@
+import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { RefreshCw } from "lucide-react";
+import {
+  getDashboardCounts,
+  getSetting,
+  setSetting,
+  type DashboardCounts,
+} from "@/lib/database";
+import { soundEngine } from "@/lib/soundEngine";
+import {
+  broadcastSettings,
+  getAppVersion,
+  getAutostartEnabled,
+  onHubNavigate,
+  onSettingsUpdated,
+  sendDesktopNotification,
+  setAutostartEnabled,
+  type HubTabId,
+} from "@/lib/tauriBridge";
+import { type AssistantMode, useAssistantStore } from "@/stores/assistantStore";
+import { HUB_NAV_ITEMS, HubSidebar } from "./HubSidebar";
+import {
+  AgendaPreviewView,
+  ConfiguracoesView,
+  FinanceiroPreviewView,
+  InicioView,
+  TreinosPreviewView,
+} from "./HubViews";
+
+interface HubAppProps {
+  initialTab: HubTabId;
+}
+
+const EMPTY_COUNTS: DashboardCounts = {
+  engine: "preview",
+  workoutPlans: 0,
+  workoutLogs: 0,
+  agendaEvents: 0,
+  financeTransactions: 0,
+  financeInvestments: 0,
+  financeGoals: 0,
+};
+
+export function HubApp({ initialTab }: HubAppProps) {
+  const { muted, assistantMode, setMuted, setAssistantMode } = useAssistantStore();
+  const [activeTab, setActiveTab] = useState<HubTabId>(initialTab);
+  const [collapsed, setCollapsed] = useState(false);
+  const [version, setVersion] = useState("0.4.0");
+  const [counts, setCounts] = useState<DashboardCounts>(EMPTY_COUNTS);
+  const [autostartEnabled, setAutostartState] = useState(false);
+  const [autostartBusy, setAutostartBusy] = useState(false);
+  const [notificationFeedback, setNotificationFeedback] = useState<string | null>(null);
+  const [clockText, setClockText] = useState("");
+
+  const refreshData = useCallback(async () => {
+    const [ver, dbCounts, autoOn, savedMuted, savedMode] = await Promise.all([
+      getAppVersion(),
+      getDashboardCounts(),
+      getAutostartEnabled(),
+      getSetting("muted", "false"),
+      getSetting("assistantMode", "no-ai"),
+    ]);
+
+    setVersion(ver);
+    setCounts(dbCounts);
+    setAutostartState(autoOn);
+    setMuted(savedMuted === "true");
+    setAssistantMode(savedMode === "cloud-ai" ? "cloud-ai" : "no-ai");
+  }, [setAssistantMode, setMuted]);
+
+  useEffect(() => {
+    void refreshData();
+  }, [refreshData]);
+
+  // Relogio discreto no cabecalho
+  useEffect(() => {
+    const updateClock = () => {
+      const now = new Date();
+      setClockText(
+        now.toLocaleDateString("pt-BR", {
+          weekday: "short",
+          day: "2-digit",
+          month: "short",
+        }) +
+          " · " +
+          now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+      );
+    };
+    updateClock();
+    const id = window.setInterval(updateClock, 15000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Escuta comandos de navegacao vindos da Ilha ou System Tray
+  useEffect(() => {
+    let unlistenNav: (() => void) | null = null;
+    let unlistenSettings: (() => void) | null = null;
+
+    void onHubNavigate((tab) => setActiveTab(tab)).then((fn) => {
+      unlistenNav = fn;
+    });
+    void onSettingsUpdated((payload) => {
+      if (typeof payload.muted === "boolean") setMuted(payload.muted);
+      if (payload.assistantMode) setAssistantMode(payload.assistantMode);
+    }).then((fn) => {
+      unlistenSettings = fn;
+    });
+
+    return () => {
+      if (unlistenNav) unlistenNav();
+      if (unlistenSettings) unlistenSettings();
+    };
+  }, [setAssistantMode, setMuted]);
+
+  const handleSelectTab = (tab: HubTabId) => {
+    if (tab === activeTab) return;
+    setActiveTab(tab);
+    soundEngine.play("tick", muted);
+  };
+
+  const handleToggleAutostart = async () => {
+    setAutostartBusy(true);
+    try {
+      const next = await setAutostartEnabled(!autostartEnabled);
+      setAutostartState(next);
+      await setSetting("autostart", String(next));
+      soundEngine.play("tick", muted);
+    } finally {
+      setAutostartBusy(false);
+    }
+  };
+
+  const handleToggleMuted = async () => {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    await setSetting("muted", String(nextMuted));
+    await broadcastSettings({ muted: nextMuted });
+    if (!nextMuted) soundEngine.play("tick", false);
+  };
+
+  const handleChangeMode = async (mode: AssistantMode) => {
+    setAssistantMode(mode);
+    await setSetting("assistantMode", mode);
+    await broadcastSettings({ assistantMode: mode });
+    soundEngine.play("tick", muted);
+  };
+
+  const handleTestNotification = async () => {
+    const sent = await sendDesktopNotification(
+      "Sexta-Feira",
+      "Notificações nativas do Windows funcionando perfeitamente!"
+    );
+    if (sent) {
+      soundEngine.play("alert", muted);
+      setNotificationFeedback("Notificação enviada para a Central de Ações do Windows.");
+    } else {
+      setNotificationFeedback("Disponível ao executar o app desktop via pnpm tauri dev.");
+    }
+  };
+
+  const currentNav = HUB_NAV_ITEMS.find((n) => n.id === activeTab) ?? HUB_NAV_ITEMS[0];
+
+  return (
+    <div className="flex h-full w-full overflow-hidden bg-[#09090D] text-[#F4F4F8]">
+      <HubSidebar
+        activeTab={activeTab}
+        collapsed={collapsed}
+        version={version}
+        dbConnected={counts.engine === "sqlite"}
+        onSelectTab={handleSelectTab}
+        onToggleCollapse={() => setCollapsed((c) => !c)}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Cabecalho superior contextual */}
+        <header className="flex h-[64px] shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#0A0A10]/90 px-7">
+          <div className="flex items-center gap-3">
+            <h1 className="text-[15px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
+              {currentNav.label}
+            </h1>
+            <span className="text-[12.5px] text-[#6E6E85]">/ {currentNav.subtitle}</span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="tabular-nums text-[12px] capitalize text-[#8A8AA2]">{clockText}</span>
+            <button
+              type="button"
+              onClick={() => void refreshData()}
+              title="Atualizar dados do banco local"
+              aria-label="Atualizar dados do banco local"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#9898AD] transition-colors duration-150 hover:bg-white/[0.08] hover:text-[#F4F4F8] active:scale-95"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </header>
+
+        {/* Area principal com transicao fluida */}
+        <main className="flex-1 overflow-y-auto px-7 py-6">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+            >
+              {activeTab === "inicio" && (
+                <InicioView
+                  counts={counts}
+                  autostartEnabled={autostartEnabled}
+                  assistantMode={assistantMode}
+                  onNavigate={handleSelectTab}
+                />
+              )}
+              {activeTab === "treinos" && <TreinosPreviewView counts={counts} />}
+              {activeTab === "agenda" && <AgendaPreviewView counts={counts} />}
+              {activeTab === "financeiro" && <FinanceiroPreviewView counts={counts} />}
+              {activeTab === "configuracoes" && (
+                <ConfiguracoesView
+                  counts={counts}
+                  autostartEnabled={autostartEnabled}
+                  autostartBusy={autostartBusy}
+                  muted={muted}
+                  assistantMode={assistantMode}
+                  notificationFeedback={notificationFeedback}
+                  onToggleAutostart={() => void handleToggleAutostart()}
+                  onToggleMuted={() => void handleToggleMuted()}
+                  onChangeMode={(m) => void handleChangeMode(m)}
+                  onTestNotification={() => void handleTestNotification()}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+    </div>
+  );
+}

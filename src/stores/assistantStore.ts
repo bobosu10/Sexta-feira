@@ -108,7 +108,9 @@ interface AssistantStore {
   setMascotState: (state: MascotState, message?: string | null) => void;
   setExpanded: (expanded: boolean) => void;
   toggleExpanded: () => void;
+  setMuted: (muted: boolean) => void;
   toggleMuted: () => void;
+  setAssistantMode: (mode: AssistantMode) => void;
   toggleAssistantMode: () => void;
   setStatusMessage: (message: string | null) => void;
 }
@@ -126,7 +128,9 @@ export const useAssistantStore = create<AssistantStore>((set) => ({
     })),
   setExpanded: (isExpanded) => set({ isExpanded }),
   toggleExpanded: () => set((s) => ({ isExpanded: !s.isExpanded })),
+  setMuted: (muted) => set({ muted }),
   toggleMuted: () => set((s) => ({ muted: !s.muted })),
+  setAssistantMode: (assistantMode) => set({ assistantMode }),
   toggleAssistantMode: () =>
     set((s) => ({
       assistantMode: s.assistantMode === "no-ai" ? "cloud-ai" : "no-ai",

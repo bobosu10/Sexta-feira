@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.3.0`  
+> **Versão atual:** `0.4.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -35,10 +35,10 @@
 - [x] Implementar expansão fluida da Ilha (estilo Dynamic Island) com caixa de comando rápida e botão para abrir o Hub em Tela Cheia
 
 ## Etapa 4 — Hub em Tela Cheia + Menu Lateral + SQLite + Tray/Autostart (`v0.4.0`)
-- [ ] Criar janela do Hub Tela Cheia sob demanda (destruída ao fechar para economizar RAM)
-- [ ] Construir layout com menu lateral esquerdo animado (Início, Treinos, Agenda, Financeiro, Configurações)
-- [ ] Criar banco de dados SQLite local e estrutura de tabelas/migrações
-- [ ] Configurar ícone na bandeja do Windows (System Tray), atalho global e inicialização automática com o PC
+- [x] Criar janela do Hub Tela Cheia sob demanda (destruída ao fechar para economizar RAM)
+- [x] Construir layout com menu lateral esquerdo animado (Início, Treinos, Agenda, Financeiro, Configurações)
+- [x] Criar banco de dados SQLite local e estrutura de tabelas/migrações
+- [x] Configurar ícone na bandeja do Windows (System Tray), atalho global e inicialização automática com o PC
 
 ## Etapa 5 — Módulo de Treinos: Academia & Corrida (`v0.5.0`)
 - [ ] Criar editor de treinos de musculação (fichas customizadas, exercícios, séries, repetições, carga e descanso)

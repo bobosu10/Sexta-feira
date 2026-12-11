@@ -15,8 +15,16 @@ import {
   X,
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
+import { getSetting, setSetting } from "@/lib/database";
 import { soundEngine } from "@/lib/soundEngine";
-import { onIslandShortcutToggle, syncIslandHitbox } from "@/lib/tauriBridge";
+import {
+  broadcastSettings,
+  onIslandShortcutToggle,
+  onSettingsUpdated,
+  openHubWindow,
+  syncIslandHitbox,
+  type HubTabId,
+} from "@/lib/tauriBridge";
 import {
   MASCOT_STATE_META,
   MASCOT_STATE_ORDER,
@@ -40,9 +48,8 @@ export function DynamicIsland() {
     statusMessage,
     setMascotState,
     setExpanded,
-    toggleMuted,
-    toggleAssistantMode,
-    setStatusMessage,
+    setMuted,
+    setAssistantMode,
   } = useAssistantStore();
 
   const meta = MASCOT_STATE_META[mascotState];
@@ -53,6 +60,29 @@ export function DynamicIsland() {
 
   const [commandText, setCommandText] = useState("");
   const [look, setLook] = useState({ x: 0, y: 0 });
+
+  // Hidrata preferencias do SQLite e sincroniza alteracoes vindas do Hub
+  useEffect(() => {
+    void Promise.all([
+      getSetting("muted", "false"),
+      getSetting("assistantMode", "no-ai"),
+    ]).then(([savedMuted, savedMode]) => {
+      setMuted(savedMuted === "true");
+      setAssistantMode(savedMode === "cloud-ai" ? "cloud-ai" : "no-ai");
+    });
+
+    let unlisten: (() => void) | null = null;
+    void onSettingsUpdated((payload) => {
+      if (typeof payload.muted === "boolean") setMuted(payload.muted);
+      if (payload.assistantMode) setAssistantMode(payload.assistantMode);
+    }).then((fn) => {
+      unlisten = fn;
+    });
+
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, [setAssistantMode, setMuted]);
 
   // Saudacao inicial ao abrir: acena brevemente e volta ao estado normal (roxo)
   useEffect(() => {
@@ -160,18 +190,32 @@ export function DynamicIsland() {
     }
   };
 
-  const handleQuickTab = (tabName: string) => {
-    soundEngine.play("tick", muted);
-    setStatusMessage(`Aba "${tabName}" será aberta no Hub em Tela Cheia (Etapa 4).`);
+  const handleQuickTab = (tabId: HubTabId) => {
+    soundEngine.play("open", muted);
+    void openHubWindow(tabId);
+    setExpanded(false);
   };
 
   const handleOpenHub = () => {
     soundEngine.play("open", muted);
-    setMascotState("waving", "Hub em Tela Cheia será ativado na Etapa 4.");
-    if (responseTimeoutRef.current) window.clearTimeout(responseTimeoutRef.current);
-    responseTimeoutRef.current = window.setTimeout(() => {
-      setMascotState("idle");
-    }, 2400);
+    void openHubWindow("inicio");
+    setExpanded(false);
+  };
+
+  const handleToggleMode = () => {
+    const nextMode = assistantMode === "no-ai" ? "cloud-ai" : "no-ai";
+    setAssistantMode(nextMode);
+    void setSetting("assistantMode", nextMode);
+    void broadcastSettings({ assistantMode: nextMode });
+    soundEngine.play("tick", muted);
+  };
+
+  const handleToggleMute = () => {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    void setSetting("muted", String(nextMuted));
+    void broadcastSettings({ muted: nextMuted });
+    if (!nextMuted) soundEngine.play("tick", false);
   };
 
   const handleInputChange = (value: string) => {
@@ -355,17 +399,17 @@ export function DynamicIsland() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1">
                   {[
-                    { icon: Home, label: "Início" },
-                    { icon: Dumbbell, label: "Treinos" },
-                    { icon: Calendar, label: "Agenda" },
-                    { icon: TrendingUp, label: "Financeiro" },
-                  ].map(({ icon: Icon, label }) => (
+                    { id: "inicio" as HubTabId, icon: Home, label: "Início" },
+                    { id: "treinos" as HubTabId, icon: Dumbbell, label: "Treinos" },
+                    { id: "agenda" as HubTabId, icon: Calendar, label: "Agenda" },
+                    { id: "financeiro" as HubTabId, icon: TrendingUp, label: "Financeiro" },
+                  ].map(({ id, icon: Icon, label }) => (
                     <button
-                      key={label}
+                      key={id}
                       type="button"
-                      onClick={() => handleQuickTab(label)}
-                      title={label}
-                      aria-label={label}
+                      onClick={() => handleQuickTab(id)}
+                      title={`Abrir ${label} no Hub`}
+                      aria-label={`Abrir ${label} no Hub`}
                       className="flex h-8 w-8 items-center justify-center rounded-xl text-[#9898AD] transition-colors duration-150 hover:bg-white/[0.07] hover:text-[#F4F4F8] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70"
                     >
                       <Icon className="h-4 w-4" strokeWidth={1.8} />
@@ -377,10 +421,7 @@ export function DynamicIsland() {
                   {/* Alternador rapido Modo Sem IA / IA na Nuvem */}
                   <button
                     type="button"
-                    onClick={() => {
-                      toggleAssistantMode();
-                      soundEngine.play("tick", muted);
-                    }}
+                    onClick={handleToggleMode}
                     title="Alternar entre Modo Sem IA (Alexa) e IA na Nuvem"
                     className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 text-[11px] font-medium text-[#D4D4E0] transition-colors duration-150 hover:bg-white/[0.09] active:scale-95"
                   >
@@ -411,11 +452,7 @@ export function DynamicIsland() {
                   {/* Botao de som / mudo */}
                   <button
                     type="button"
-                    onClick={() => {
-                      const nextMuted = !muted;
-                      toggleMuted();
-                      if (!nextMuted) soundEngine.play("tick", false);
-                    }}
+                    onClick={handleToggleMute}
                     title={muted ? "Ativar efeitos sonoros" : "Silenciar efeitos sonoros"}
                     aria-label={muted ? "Ativar efeitos sonoros" : "Silenciar efeitos sonoros"}
                     className="flex h-8 w-8 items-center justify-center rounded-xl text-[#9898AD] transition-colors duration-150 hover:bg-white/[0.07] hover:text-[#F4F4F8] active:scale-95"
