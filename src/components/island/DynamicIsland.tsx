@@ -93,6 +93,7 @@ export function DynamicIsland() {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
   const responseTimeoutRef = useRef<number | null>(null);
+  const voiceAutoSubmitRef = useRef<number | null>(null);
   const hubReturnTimeoutRef = useRef<number | null>(null);
   const expandedAtRef = useRef<number>(0);
 
@@ -331,7 +332,10 @@ export function DynamicIsland() {
     if (!isExpanded) return;
 
     const dismissIfSettled = () => {
-      if (!useAssistantStore.getState().isExpanded) return;
+      const state = useAssistantStore.getState();
+      if (!state.isExpanded) return;
+      // Não fecha quando a Digitação por Voz do Windows (Win+H) estiver ativa ouvindo
+      if (state.mascotState === "listening") return;
       if (Date.now() - expandedAtRef.current < 350) return;
       handleClose();
     };
@@ -404,6 +408,7 @@ export function DynamicIsland() {
     return () => {
       if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
       if (responseTimeoutRef.current) window.clearTimeout(responseTimeoutRef.current);
+      if (voiceAutoSubmitRef.current) window.clearTimeout(voiceAutoSubmitRef.current);
       voiceEngine.stopListening();
       voiceEngine.stopSpeaking();
     };
@@ -470,6 +475,22 @@ export function DynamicIsland() {
 
   const handleInputChange = (value: string) => {
     setCommandText(value);
+
+    // Se estiver ouvindo via Digitação por Voz do Windows (Win+H), acompanha a fala e envia após breve pausa
+    if (mascotState === "listening") {
+      if (voiceAutoSubmitRef.current) window.clearTimeout(voiceAutoSubmitRef.current);
+      const clean = value.trim();
+      if (clean.length > 0) {
+        setMascotState("listening", `Ouvindo: "${clean}"`);
+        voiceAutoSubmitRef.current = window.setTimeout(() => {
+          if (useAssistantStore.getState().mascotState === "listening") {
+            void executePrompt(clean);
+          }
+        }, 1800);
+      }
+      return;
+    }
+
     if (value.trim().length > 0) {
       if (mascotState !== "typing") {
         setMascotState("typing", null);
@@ -491,6 +512,7 @@ export function DynamicIsland() {
 
     if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
     if (responseTimeoutRef.current) window.clearTimeout(responseTimeoutRef.current);
+    if (voiceAutoSubmitRef.current) window.clearTimeout(voiceAutoSubmitRef.current);
 
     setCommandText("");
     setQueryBusy(true);
@@ -541,19 +563,21 @@ export function DynamicIsland() {
 
   const handleMicToggle = () => {
     if (mascotState === "listening") {
+      if (voiceAutoSubmitRef.current) window.clearTimeout(voiceAutoSubmitRef.current);
       voiceEngine.stopListening();
       setMascotState("idle", null);
       soundEngine.play("close", muted);
       return;
     }
 
-    setMascotState("listening", "Ouvindo... fale seu comando.");
+    setMascotState("listening", "Ouvindo... fale seu comando agora.");
     soundEngine.play("open", muted);
+    inputRef.current?.focus();
 
     if (!isSpeechInputSupported()) {
       setMascotState(
         "listening",
-        "Ouvindo (reconhecimento de voz nativo depende do WebView/microfone do Windows)."
+        "Ouvindo (digitação por voz nativa disponível no app desktop Windows)."
       );
       return;
     }

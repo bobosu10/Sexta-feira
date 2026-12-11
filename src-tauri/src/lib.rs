@@ -12,6 +12,17 @@ use tauri::{
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_sql::{Migration, MigrationKind};
 
+#[cfg(windows)]
+use windows::Win32::{
+    Foundation::HWND,
+    System::Threading::{AttachThreadInput, GetCurrentThreadId},
+    UI::WindowsAndMessaging::{
+        BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, SetForegroundWindow,
+        SetWindowPos, HWND_BOTTOM, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE,
+        SWP_NOSIZE, SWP_SHOWWINDOW,
+    },
+};
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct IslandHitbox {
     x: f64,
@@ -118,21 +129,86 @@ fn get_active_shortcut(state: State<'_, ActiveShortcutState>) -> String {
         .unwrap_or_else(|_| "Ctrl+Shift+Espaço".to_string())
 }
 
-#[tauri::command]
-fn set_island_layer(
-    window: WebviewWindow,
-    layer_state: State<'_, IslandLayerState>,
-    on_top: bool,
-    focus: bool,
-) -> Result<(), String> {
+#[cfg(windows)]
+fn apply_island_layer_native(window: &WebviewWindow, on_top: bool, focus: bool) -> Result<(), String> {
+    let raw_hwnd = window.hwnd().map_err(|err| err.to_string())?;
+    let hwnd = HWND(raw_hwnd.0);
+
+    if on_top {
+        let _ = window.set_ignore_cursor_events(false);
+        let _ = window.unminimize();
+        let _ = window.show();
+
+        unsafe {
+            let _ = SetWindowPos(
+                hwnd,
+                Some(HWND_TOPMOST),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
+            );
+
+            if focus {
+                let fg_hwnd = GetForegroundWindow();
+                let current_tid = GetCurrentThreadId();
+                let fg_tid = if !fg_hwnd.0.is_null() {
+                    GetWindowThreadProcessId(fg_hwnd, None)
+                } else {
+                    0
+                };
+                let attached = fg_tid != 0
+                    && fg_tid != current_tid
+                    && AttachThreadInput(fg_tid, current_tid, true).as_bool();
+
+                let _ = BringWindowToTop(hwnd);
+                let _ = SetForegroundWindow(hwnd);
+
+                if attached {
+                    let _ = AttachThreadInput(fg_tid, current_tid, false);
+                }
+            }
+        }
+
+        if focus {
+            let _ = window.set_focus();
+        }
+    } else {
+        let _ = window.set_always_on_top(false);
+        unsafe {
+            let _ = SetWindowPos(
+                hwnd,
+                Some(HWND_NOTOPMOST),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            );
+            let _ = SetWindowPos(
+                hwnd,
+                Some(HWND_BOTTOM),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            );
+        }
+    }
+
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn apply_island_layer_native(window: &WebviewWindow, on_top: bool, focus: bool) -> Result<(), String> {
     let (always_on_top, always_on_bottom) = resolve_island_layer_flags(on_top);
-    layer_state.0.store(always_on_top, Ordering::SeqCst);
     if always_on_top {
         let _ = window.set_always_on_bottom(false);
         window
             .set_always_on_top(true)
             .map_err(|err| err.to_string())?;
-        let _ = window.unminimize();
         let _ = window.show();
         if focus {
             let _ = window.set_focus();
@@ -144,6 +220,18 @@ fn set_island_layer(
         let _ = window.set_always_on_bottom(always_on_bottom);
     }
     Ok(())
+}
+
+#[tauri::command]
+fn set_island_layer(
+    window: WebviewWindow,
+    layer_state: State<'_, IslandLayerState>,
+    on_top: bool,
+    focus: bool,
+) -> Result<(), String> {
+    let (always_on_top, _) = resolve_island_layer_flags(on_top);
+    layer_state.0.store(always_on_top, Ordering::SeqCst);
+    apply_island_layer_native(&window, always_on_top, focus)
 }
 
 #[tauri::command]
@@ -520,7 +608,6 @@ pub fn run() {
         .manage(HitboxState(hitbox_arc))
         .manage(IslandLayerState(layer_arc))
         .manage(ActiveShortcutState(active_shortcut_arc))
-        .manage(voice::VoiceState::default())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
@@ -548,8 +635,8 @@ pub fn run() {
                 spawn_click_through_watcher(island, watcher_hitbox);
             }
 
-            // Registra atalho global confiavel no Windows 11 (sem MOD_WIN bloqueado pelo Shell)
-            // e sobe a janela imediatamente dentro do callback nativo para furar o Foreground Lock do Windows
+            // Registra atalho global confiavel no Windows 11 e despacha na thread principal
+            // (nunca bloqueia a thread do global-hotkey nem usa set_always_on_bottom pegajoso do tao)
             let mut registered_label = "Ctrl+Shift+Espaço".to_string();
             for (candidate, label) in shortcut_candidates() {
                 let handle_summon = app.handle().clone();
@@ -558,17 +645,17 @@ pub fn run() {
                     app.global_shortcut()
                         .on_shortcut(candidate, move |_app, _shortcut, event| {
                             if event.state == ShortcutState::Pressed {
-                                if !layer_flag.load(Ordering::SeqCst) {
-                                    if let Some(island) = handle_summon.get_webview_window("main") {
-                                        let _ = island.set_always_on_bottom(false);
-                                        let _ = island.set_always_on_top(true);
-                                        let _ = island.unminimize();
-                                        let _ = island.show();
-                                        let _ = island.set_focus();
-                                        layer_flag.store(true, Ordering::SeqCst);
+                                let app_for_main = handle_summon.clone();
+                                let layer_for_main = Arc::clone(&layer_flag);
+                                let _ = handle_summon.run_on_main_thread(move || {
+                                    if !layer_for_main.load(Ordering::SeqCst) {
+                                        if let Some(island) = app_for_main.get_webview_window("main") {
+                                            let _ = apply_island_layer_native(&island, true, true);
+                                            layer_for_main.store(true, Ordering::SeqCst);
+                                        }
                                     }
-                                }
-                                let _ = handle_summon.emit("island:toggle", ());
+                                    let _ = app_for_main.emit("island:toggle", ());
+                                });
                             }
                         });
 
@@ -593,8 +680,7 @@ pub fn run() {
             set_island_layer,
             update_island_hitbox,
             open_hub_window,
-            voice::start_native_voice_recognition,
-            voice::stop_native_voice_recognition
+            voice::trigger_windows_voice_typing
         ])
         .run(tauri::generate_context!())
         .expect("erro ao executar o aplicativo Sexta-Feira");

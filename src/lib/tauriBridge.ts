@@ -62,11 +62,11 @@ export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
 }
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauriRuntime()) return "0.9.2";
+  if (!isTauriRuntime()) return "0.9.3";
   try {
     return await invoke<string>("get_app_version");
   } catch {
-    return "0.9.2";
+    return "0.9.3";
   }
 }
 
@@ -79,31 +79,11 @@ export async function getActiveShortcut(): Promise<string> {
   }
 }
 
-export async function startNativeVoiceRecognition(): Promise<string> {
+export async function triggerWindowsVoiceTyping(): Promise<void> {
   if (!isTauriRuntime()) {
-    throw new Error("Reconhecimento nativo disponível apenas no aplicativo desktop.");
+    throw new Error("Digitação por Voz nativa disponível apenas no aplicativo desktop Windows.");
   }
-  return await invoke<string>("start_native_voice_recognition");
-}
-
-export async function stopNativeVoiceRecognition(): Promise<void> {
-  if (!isTauriRuntime()) return;
-  try {
-    await invoke("stop_native_voice_recognition");
-  } catch {
-    // Ignora caso ja parado
-  }
-}
-
-export async function onVoiceInterim(handler: (text: string) => void): Promise<UnlistenFn | null> {
-  if (!isTauriRuntime()) return null;
-  try {
-    return await listen<string>("voice:interim", (event) => {
-      if (event.payload) handler(event.payload);
-    });
-  } catch {
-    return null;
-  }
+  await invoke("trigger_windows_voice_typing");
 }
 
 export async function onIslandShortcutToggle(handler: () => void): Promise<UnlistenFn | null> {

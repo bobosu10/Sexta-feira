@@ -24,9 +24,7 @@ vi.mock("@/lib/tauriBridge", () => ({
   broadcastSettings: (...args: unknown[]) => mockBroadcastSettings(...args),
   broadcastWorkoutTimer: (...args: unknown[]) => mockBroadcastWorkoutTimer(...args),
   sendDesktopNotification: vi.fn().mockResolvedValue(true),
-  startNativeVoiceRecognition: vi.fn().mockResolvedValue(""),
-  stopNativeVoiceRecognition: vi.fn().mockResolvedValue(undefined),
-  onVoiceInterim: vi.fn().mockResolvedValue(null),
+  triggerWindowsVoiceTyping: vi.fn().mockResolvedValue(undefined),
   onIslandShortcutToggle: vi.fn().mockResolvedValue(null),
   onIslandBlur: vi.fn().mockResolvedValue(null),
   onIslandHubReturned: vi.fn().mockImplementation((cb: () => void) => {

@@ -1,9 +1,4 @@
-import {
-  isTauriRuntime,
-  onVoiceInterim,
-  startNativeVoiceRecognition,
-  stopNativeVoiceRecognition,
-} from "./tauriBridge";
+import { isTauriRuntime, triggerWindowsVoiceTyping } from "./tauriBridge";
 
 interface SpeechRecognitionEventLike {
   results: ArrayLike<{
@@ -46,64 +41,38 @@ export function isSpeechOutputSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
+export type VoiceListenMode = "windows-dictation" | "web-speech" | "unsupported";
+
 class VoiceEngine {
   private recognition: SpeechRecognitionInstanceLike | null = null;
-  private nativeSessionId = 0;
-  private unlistenInterim: (() => void) | null = null;
 
   startListening(callbacks: {
     onInterim: (text: string) => void;
     onFinal: (text: string) => void;
     onEnd: () => void;
     onError: (message: string) => void;
-  }): boolean {
+  }): VoiceListenMode {
     this.stopListening();
 
-    // No app desktop Tauri (Windows), usa reconhecimento nativo WinRT (pt-BR),
-    // evitando o erro "network" da Web Speech API no WebView2.
+    // No app desktop Tauri (Windows), aciona a Digitação por Voz nativa do Windows 11 (Win + H),
+    // que transcreve pt-BR direto no campo focado sem erro "network" nem 0x800455A0.
     if (isTauriRuntime()) {
-      const sessionId = ++this.nativeSessionId;
-      void (async () => {
-        try {
-          const unlisten = await onVoiceInterim((partial) => {
-            if (this.nativeSessionId === sessionId) {
-              callbacks.onInterim(partial);
-            }
-          });
-          if (this.nativeSessionId !== sessionId) {
-            unlisten?.();
-            return;
-          }
-          this.unlistenInterim = unlisten;
-
-          const transcript = await startNativeVoiceRecognition();
-          if (this.nativeSessionId !== sessionId) return;
-
-          const clean = transcript.trim();
-          if (clean) {
-            callbacks.onFinal(clean);
-          } else {
-            callbacks.onEnd();
-          }
-        } catch (err) {
-          if (this.nativeSessionId !== sessionId) return;
-          const msg =
-            err instanceof Error ? err.message : typeof err === "string" ? err : "Não foi possível ativar o microfone.";
-          callbacks.onError(msg);
-        } finally {
-          if (this.nativeSessionId === sessionId) {
-            this.unlistenInterim?.();
-            this.unlistenInterim = null;
-          }
-        }
-      })();
-      return true;
+      void triggerWindowsVoiceTyping().catch((err) => {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : typeof err === "string"
+              ? err
+              : "Não foi possível acionar a Digitação por Voz do Windows.";
+        callbacks.onError(msg);
+      });
+      return "windows-dictation";
     }
 
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
       callbacks.onError("Entrada por microfone não suportada neste navegador.");
-      return false;
+      return "unsupported";
     }
 
     try {
@@ -152,22 +121,14 @@ class VoiceEngine {
 
       this.recognition = rec;
       rec.start();
-      return true;
+      return "web-speech";
     } catch {
       callbacks.onError("Não foi possível ativar o microfone.");
-      return false;
+      return "unsupported";
     }
   }
 
   stopListening(): void {
-    this.nativeSessionId += 1;
-    if (this.unlistenInterim) {
-      this.unlistenInterim();
-      this.unlistenInterim = null;
-    }
-    if (isTauriRuntime()) {
-      void stopNativeVoiceRecognition();
-    }
     if (this.recognition) {
       try {
         this.recognition.stop();

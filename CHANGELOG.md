@@ -8,6 +8,14 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.9.3] - 2026-12-11
+
+### Corrigido
+- **Atalho `Ctrl + Shift + Espaço` confiável em todas as chamadas repetidas** (`src-tauri/src/lib.rs`): removido o `set_always_on_bottom(true)` pegajoso do `tao` e o bloqueio na thread do hotkey; agora usa Win32 `SetWindowPos` (`HWND_TOPMOST` / `HWND_NOTOPMOST` + `HWND_BOTTOM`) com `AttachThreadInput` + `SetForegroundWindow` despachado via `run_on_main_thread`, trazendo a Sexta-Feira à frente e com foco de teclado em todas as ativações sobre navegadores/apps.
+- **Microfone via Digitação por Voz nativa do Windows (`Win + H`) sem erro `0x800455A0`** (`src-tauri/src/voice.rs`, `src/lib/voiceEngine.ts`, `DynamicIsland.tsx`): substituído o WinRT `SpeechRecognizer.RecognizeAsync` (que exige identidade de pacote MSIX em apps desempacotados, gerando `0x800455A0`) pelo acionamento nativo da Digitação por Voz do Windows (`SendInput` `VK_LWIN + H`) direto no campo focado, com proteção contra fechamento no `blur` durante a escuta e envio automático do comando após breve pausa (`1,8s`).
+
+---
+
 ## [0.9.2] - 2026-12-11
 
 ### Corrigido
