@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
   BellRing,
+  Brain,
   Calendar,
   Cpu,
   Dumbbell,
@@ -18,11 +19,21 @@ import {
   TrendingUp,
   Volume2,
   VolumeX,
+  Wrench,
   X,
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { useAgendaAlertWatcher } from "@/hooks/useAgendaAlertWatcher";
 import { useWorkoutTimerTick } from "@/hooks/useWorkoutTimerTick";
+import {
+  DEFAULT_AI_CONFIG,
+  loadAiConfig,
+  saveAiConfig,
+  THINKING_LEVEL_META,
+  THINKING_LEVEL_ORDER,
+  type AiConfig,
+} from "@/lib/ai/aiConfig";
+import { runAssistantQuery } from "@/lib/ai/assistantOrchestrator";
 import { formatTimeHHMM } from "@/lib/agendaUtils";
 import { getSetting, setSetting } from "@/lib/database";
 import { soundEngine } from "@/lib/soundEngine";
@@ -35,6 +46,7 @@ import {
   syncIslandHitbox,
   type HubTabId,
 } from "@/lib/tauriBridge";
+import { isSpeechInputSupported, voiceEngine } from "@/lib/voiceEngine";
 import { formatDurationClock, type WorkoutTimerSnapshot } from "@/lib/workoutUtils";
 import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
 import {
@@ -73,9 +85,14 @@ export function DynamicIsland() {
 
   const [commandText, setCommandText] = useState("");
   const [look, setLook] = useState({ x: 0, y: 0 });
+  const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
+  const [queryBusy, setQueryBusy] = useState(false);
+  const [lastReply, setLastReply] = useState<{
+    text: string;
+    tools: string[];
+    isError?: boolean;
+  } | null>(null);
 
-  const startRestTimer = useWorkoutTimerStore((s) => s.startRestTimer);
-  const startStopwatch = useWorkoutTimerStore((s) => s.startStopwatch);
   const pauseTimer = useWorkoutTimerStore((s) => s.pauseTimer);
   const resumeTimer = useWorkoutTimerStore((s) => s.resumeTimer);
   const addRestSeconds = useWorkoutTimerStore((s) => s.addRestSeconds);
@@ -128,18 +145,31 @@ export function DynamicIsland() {
 
   // Hidrata preferencias do SQLite e sincroniza alteracoes vindas do Hub
   useEffect(() => {
-    void Promise.all([
-      getSetting("muted", "false"),
-      getSetting("assistantMode", "no-ai"),
-    ]).then(([savedMuted, savedMode]) => {
-      setMuted(savedMuted === "true");
-      setAssistantMode(savedMode === "cloud-ai" ? "cloud-ai" : "no-ai");
-    });
+    const hydrate = () => {
+      void Promise.all([getSetting("muted", "false"), loadAiConfig()]).then(
+        ([savedMuted, loadedAi]) => {
+          setMuted(savedMuted === "true");
+          setAssistantMode(loadedAi.assistantMode);
+          setAiConfig(loadedAi);
+        }
+      );
+    };
+
+    hydrate();
 
     let unlisten: (() => void) | null = null;
     void onSettingsUpdated((payload) => {
       if (typeof payload.muted === "boolean") setMuted(payload.muted);
-      if (payload.assistantMode) setAssistantMode(payload.assistantMode);
+      if (payload.assistantMode) {
+        setAssistantMode(payload.assistantMode);
+        setAiConfig((prev) => ({ ...prev, assistantMode: payload.assistantMode! }));
+      }
+      if (payload.aiConfigUpdated) {
+        void loadAiConfig().then((loadedAi) => {
+          setAiConfig(loadedAi);
+          setAssistantMode(loadedAi.assistantMode);
+        });
+      }
     }).then((fn) => {
       unlisten = fn;
     });
@@ -194,7 +224,7 @@ export function DynamicIsland() {
       observer.disconnect();
       window.removeEventListener("resize", pushHitbox);
     };
-  }, [pushHitbox, isExpanded, hasActiveTimer, hasActiveAlert]);
+  }, [pushHitbox, isExpanded, hasActiveTimer, hasActiveAlert, lastReply]);
 
   // Escuta atalho global Ctrl+Shift+Space vindo do Tauri v2
   useEffect(() => {
@@ -233,11 +263,13 @@ export function DynamicIsland() {
     }
   }, [isExpanded]);
 
-  // Limpa timers ao desmontar
+  // Limpa timers e captura de voz ao desmontar
   useEffect(() => {
     return () => {
       if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
       if (responseTimeoutRef.current) window.clearTimeout(responseTimeoutRef.current);
+      voiceEngine.stopListening();
+      voiceEngine.stopSpeaking();
     };
   }, []);
 
@@ -287,14 +319,25 @@ export function DynamicIsland() {
   const handleToggleMode = () => {
     const nextMode = assistantMode === "no-ai" ? "cloud-ai" : "no-ai";
     setAssistantMode(nextMode);
+    setAiConfig((prev) => ({ ...prev, assistantMode: nextMode }));
     void setSetting("assistantMode", nextMode);
     void broadcastSettings({ assistantMode: nextMode });
+    soundEngine.play("tick", muted);
+  };
+
+  const handleCycleThinkingLevel = () => {
+    const idx = THINKING_LEVEL_ORDER.indexOf(aiConfig.thinkingLevel);
+    const nextLevel = THINKING_LEVEL_ORDER[(idx + 1) % THINKING_LEVEL_ORDER.length];
+    setAiConfig((prev) => ({ ...prev, thinkingLevel: nextLevel }));
+    void saveAiConfig({ thinkingLevel: nextLevel });
+    void broadcastSettings({ aiConfigUpdated: true });
     soundEngine.play("tick", muted);
   };
 
   const handleToggleMute = () => {
     const nextMuted = !muted;
     setMuted(nextMuted);
+    if (nextMuted) voiceEngine.stopSpeaking();
     void setSetting("muted", String(nextMuted));
     void broadcastSettings({ muted: nextMuted });
     if (!nextMuted) soundEngine.play("tick", false);
@@ -317,80 +360,99 @@ export function DynamicIsland() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const text = commandText.trim();
-    if (!text) return;
+  const executePrompt = async (rawText: string) => {
+    const text = rawText.trim();
+    if (!text || queryBusy) return;
 
     if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
     if (responseTimeoutRef.current) window.clearTimeout(responseTimeoutRef.current);
 
     setCommandText("");
+    setQueryBusy(true);
+    setLastReply(null);
     soundEngine.play("send", muted);
     setMascotState("thinking", `Analisando: "${text}"`);
 
-    responseTimeoutRef.current = window.setTimeout(() => {
-      const lower = text.toLowerCase();
-      let reply = `Comando recebido (${assistantMode === "no-ai" ? "Modo Sem IA" : "Modo IA Nuvem"}). Motor completo na Etapa 8.`;
+    try {
+      const effectiveConfig: AiConfig = {
+        ...aiConfig,
+        assistantMode,
+      };
+      const result = await runAssistantQuery(text, effectiveConfig, (phase, message) => {
+        setMascotState(phase, message ?? null);
+      });
 
-      if (lower.includes("abrir treinos") || lower === "treinos") {
-        void launchHub("treinos");
+      if (result.actionTab) {
+        setMascotState("celebrating", result.reply);
+        void launchHub(result.actionTab);
         return;
-      }
-      if (lower.includes("abrir agenda") || lower === "agenda") {
-        void launchHub("agenda");
-        return;
-      }
-      if (lower.includes("abrir financeiro") || lower === "financeiro") {
-        void launchHub("financeiro");
-        return;
-      }
-      if (lower.includes("abrir hub") || lower === "hub") {
-        void launchHub("inicio");
-        return;
-      }
-      if (lower.startsWith("descanso") || lower.startsWith("timer")) {
-        const matchSec = lower.match(/\d+/);
-        const seconds = matchSec ? Math.max(5, Number.parseInt(matchSec[0], 10)) : 60;
-        startRestTimer(seconds, `Descanso ${seconds}s`);
-        reply = `Timer de descanso de ${seconds}s iniciado ao vivo na Ilha.`;
-      } else if (lower.includes("cronometro") || lower.includes("cronômetro")) {
-        startStopwatch("Treino ao vivo");
-        reply = "Cronômetro de treino iniciado na Ilha Dinâmica.";
-      } else if (lower.includes("hora") || lower.includes("horas")) {
-        const now = new Date().toLocaleTimeString("pt-BR", {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-        reply = `Agora são ${now}.`;
-      } else if (lower.includes("data") || lower.includes("que dia")) {
-        const today = new Date().toLocaleDateString("pt-BR", {
-          weekday: "long",
-          day: "2-digit",
-          month: "long",
-        });
-        reply = `Hoje é ${today}.`;
-      } else if (lower.includes("oi") || lower.includes("olá") || lower.includes("ola")) {
-        reply = "Oi! Estou por aqui no topo da sua tela quando precisar.";
       }
 
-      setMascotState("celebrating", reply);
+      setLastReply({ text: result.reply, tools: result.executedTools });
+      setMascotState("celebrating", result.reply);
       soundEngine.play("success", muted);
 
+      if (effectiveConfig.voiceOutputEnabled && !useAssistantStore.getState().muted) {
+        voiceEngine.speak(result.reply, false);
+      }
+
       responseTimeoutRef.current = window.setTimeout(() => {
-        setMascotState("idle");
-      }, 2600);
-    }, 650);
+        if (useAssistantStore.getState().mascotState === "celebrating") {
+          setMascotState("idle");
+        }
+      }, 2800);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao processar solicitação.";
+      setLastReply({ text: msg, tools: [], isError: true });
+      setMascotState("alert", msg);
+      soundEngine.play("alert", muted);
+    } finally {
+      setQueryBusy(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void executePrompt(commandText);
   };
 
   const handleMicToggle = () => {
     if (mascotState === "listening") {
+      voiceEngine.stopListening();
       setMascotState("idle", null);
       soundEngine.play("close", muted);
-    } else {
-      setMascotState("listening", "Ouvindo... (entrada de voz completa na Etapa 8)");
-      soundEngine.play("open", muted);
+      return;
     }
+
+    setMascotState("listening", "Ouvindo... fale seu comando.");
+    soundEngine.play("open", muted);
+
+    if (!isSpeechInputSupported()) {
+      setMascotState(
+        "listening",
+        "Ouvindo (reconhecimento de voz nativo depende do WebView/microfone do Windows)."
+      );
+      return;
+    }
+
+    voiceEngine.startListening({
+      onInterim: (transcript) => {
+        setCommandText(transcript);
+        setMascotState("listening", `Ouvindo: "${transcript}"`);
+      },
+      onFinal: (finalText) => {
+        void executePrompt(finalText);
+      },
+      onEnd: () => {
+        if (useAssistantStore.getState().mascotState === "listening") {
+          setMascotState("idle", null);
+        }
+      },
+      onError: (errMsg) => {
+        setMascotState("alert", errMsg);
+        soundEngine.play("alert", muted);
+      },
+    });
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -578,6 +640,20 @@ export function DynamicIsland() {
                     )}
                     <span>{assistantMode === "cloud-ai" ? "IA Nuvem" : "Sem IA"}</span>
                   </button>
+
+                  {/* Nivel de pensamento (estilo Antigravity) quando em IA Nuvem */}
+                  {assistantMode === "cloud-ai" && (
+                    <button
+                      type="button"
+                      onClick={handleCycleThinkingLevel}
+                      title="Alternar nível de pensamento (Off / Baixo / Médio / Alto)"
+                      aria-label="Alternar nível de pensamento"
+                      className="inline-flex h-7 items-center gap-1 rounded-full border border-violet-400/35 bg-violet-500/14 px-2 text-[10.5px] font-medium text-violet-200 transition-colors hover:bg-violet-500/22 active:scale-95"
+                    >
+                      <Brain className="h-3 w-3" />
+                      <span>{THINKING_LEVEL_META[aiConfig.thinkingLevel].short}</span>
+                    </button>
+                  )}
 
                   {/* Botao dedicado para abrir o Hub em Tela Cheia */}
                   <button
@@ -867,6 +943,54 @@ export function DynamicIsland() {
                   </p>
                 </div>
               </div>
+
+              {/* Cartao de resposta expandida com ferramentas executadas e leitura por voz */}
+              {lastReply && (
+                <div
+                  data-testid="island-reply-card"
+                  className={`flex flex-col gap-2 rounded-2xl border px-3.5 py-2.5 text-[12px] leading-relaxed ${
+                    lastReply.isError
+                      ? "border-amber-400/40 bg-amber-500/12 text-amber-100"
+                      : "border-white/[0.08] bg-[#14141F]/95 text-[#E8E8F4]"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="whitespace-pre-line break-words">{lastReply.text}</p>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => voiceEngine.speak(lastReply.text, muted)}
+                        aria-label="Ouvir resposta"
+                        title="Ouvir resposta"
+                        className="flex h-6 w-6 items-center justify-center rounded-md text-[#9898AD] hover:bg-white/[0.08] hover:text-[#F4F4F8]"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLastReply(null)}
+                        aria-label="Fechar resposta"
+                        className="flex h-6 w-6 items-center justify-center rounded-md text-[#9898AD] hover:bg-white/[0.08] hover:text-[#F4F4F8]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  {lastReply.tools.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {lastReply.tools.map((tool, idx) => (
+                        <span
+                          key={`${tool}_${idx}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-medium text-emerald-200"
+                        >
+                          <Wrench className="h-2.5 w-2.5" />
+                          {tool}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Seletor rapido de estados e luzes do mascote */}
               <div className="flex items-center justify-between gap-1 overflow-x-auto pt-0.5">

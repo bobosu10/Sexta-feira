@@ -26,7 +26,7 @@ vi.mock("@/lib/database", () => ({
 }));
 
 vi.mock("@/lib/tauriBridge", () => ({
-  getAppVersion: vi.fn().mockResolvedValue("0.7.0"),
+  getAppVersion: vi.fn().mockResolvedValue("0.8.0"),
   getAutostartEnabled: vi.fn().mockResolvedValue(false),
   setAutostartEnabled: (...args: unknown[]) => mockSetAutostartEnabled(...args),
   sendDesktopNotification: (...args: unknown[]) => mockSendNotification(...args),
@@ -123,10 +123,17 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
       expect(screen.getByText(/Notificação enviada/i)).toBeInTheDocument();
     });
 
-    // 4. Selecionar modo IA na Nuvem
+    // 4. Selecionar modo IA na Nuvem, provedor OpenAI, pensamento Alto e salvar
     await user.click(screen.getByRole("button", { name: /IA na Nuvem/i }));
     expect(mockSetSetting).toHaveBeenCalledWith("assistantMode", "cloud-ai");
     expect(mockBroadcastSettings).toHaveBeenCalledWith({ assistantMode: "cloud-ai" });
+
+    await user.selectOptions(screen.getByLabelText(/Provedor de IA/i), "openai");
+    await user.click(screen.getByRole("button", { name: /^Alto$/i }));
+    await user.click(screen.getByRole("button", { name: /Salvar configurações de IA/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Configurações de Inteligência salvas/i)).toBeInTheDocument();
+    });
 
     // 5. Botão Atualizar no cabeçalho
     const beforeCalls = mockGetDashboardCounts.mock.calls.length;

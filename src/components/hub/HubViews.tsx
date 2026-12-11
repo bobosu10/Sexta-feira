@@ -1,18 +1,33 @@
 import {
   ArrowRight,
   Bell,
+  Brain,
   Calendar as CalendarIcon,
+  CloudSun,
   Cpu,
   Database,
   Dumbbell,
+  Eye,
+  EyeOff,
   Keyboard,
+  KeyRound,
   Power,
+  Save,
   Sparkles,
   TrendingUp,
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { useState } from "react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
+import {
+  AI_PROVIDER_ORDER,
+  AI_PROVIDER_PRESETS,
+  THINKING_LEVEL_META,
+  THINKING_LEVEL_ORDER,
+  type AiConfig,
+  type AiProviderId,
+} from "@/lib/ai/aiConfig";
 import type { DashboardCounts } from "@/lib/database";
 import type { HubTabId } from "@/lib/tauriBridge";
 import type { AssistantMode } from "@/stores/assistantStore";
@@ -197,10 +212,14 @@ interface ConfiguracoesViewProps {
   autostartFeedback: string | null;
   muted: boolean;
   assistantMode: AssistantMode;
+  aiConfig: AiConfig;
+  aiSaveFeedback: string | null;
   notificationFeedback: string | null;
   onToggleAutostart: () => void;
   onToggleMuted: () => void;
   onChangeMode: (mode: AssistantMode) => void;
+  onUpdateAiConfig: (partial: Partial<AiConfig>) => void;
+  onSaveAiConfig: () => void;
   onTestNotification: () => void;
 }
 
@@ -211,12 +230,25 @@ export function ConfiguracoesView({
   autostartFeedback,
   muted,
   assistantMode,
+  aiConfig,
+  aiSaveFeedback,
   notificationFeedback,
   onToggleAutostart,
   onToggleMuted,
   onChangeMode,
+  onUpdateAiConfig,
+  onSaveAiConfig,
   onTestNotification,
 }: ConfiguracoesViewProps) {
+  const [showApiKey, setShowApiKey] = useState(false);
+  const currentPreset = AI_PROVIDER_PRESETS[aiConfig.provider];
+
+  const handleSelectProvider = (nextProvider: AiProviderId) => {
+    onUpdateAiConfig({
+      provider: nextProvider,
+      model: AI_PROVIDER_PRESETS[nextProvider].defaultModel,
+    });
+  };
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       <div className="border-b border-white/[0.07] pb-4">
@@ -315,15 +347,19 @@ export function ConfiguracoesView({
         </div>
       </section>
 
-      {/* Modo de Inteligencia Hibrida */}
-      <section className="rounded-2xl border border-white/[0.07] bg-[#111119] p-5">
-        <p className="text-[14px] font-medium text-[#F4F4F8]">Modo padrão de Inteligência</p>
-        <p className="mt-0.5 text-[12.5px] text-[#8888A0]">
-          Escolha se o Sexta-Feira opera sem chave de API (estilo Alexa) ou com IA na nuvem
-          (seleção de modelo e nível de pensamento na Etapa 8).
-        </p>
+      {/* Modo de Inteligencia Hibrida (Sem IA + IA na Nuvem estilo Antigravity) */}
+      <section className="flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-[#111119] p-5">
+        <div>
+          <p className="text-[14.5px] font-semibold text-[#F4F4F8]">
+            Inteligência Híbrida do Sexta-Feira
+          </p>
+          <p className="mt-0.5 text-[12.5px] text-[#8888A0]">
+            Alterne a qualquer momento entre o motor local gratuito (estilo Alexa) e IA na Nuvem com
+            provedor, modelo, nível de pensamento e tool calling nos módulos locais.
+          </p>
+        </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => onChangeMode("no-ai")}
@@ -337,7 +373,7 @@ export function ConfiguracoesView({
             <div>
               <p className="text-[13.5px] font-medium text-[#F4F4F8]">Sem IA (Estilo Alexa)</p>
               <p className="mt-0.5 text-[12px] text-[#8C8CA4]">
-                Gratuito e instantâneo: clima, hora, timers, cálculos e comandos locais.
+                Gratuito e instantâneo: clima Open-Meteo, hora, timers, cálculos e ações locais.
               </p>
             </div>
           </button>
@@ -355,9 +391,180 @@ export function ConfiguracoesView({
             <div>
               <p className="text-[13.5px] font-medium text-[#F4F4F8]">IA na Nuvem (Antigravity)</p>
               <p className="mt-0.5 text-[12px] text-[#8C8CA4]">
-                Escolha provedor, modelo e nível de pensamento integrado aos seus módulos.
+                Escolha provedor, modelo e nível de pensamento integrado a Agenda, Treinos e Financeiro.
               </p>
             </div>
+          </button>
+        </div>
+
+        {/* Configuracoes de Provedor, Modelo, Pensamento, Clima e Voz */}
+        <div className="grid grid-cols-1 gap-3.5 rounded-xl border border-white/[0.06] bg-[#0B0B12] p-4 sm:grid-cols-2">
+          <label className="flex flex-col gap-1">
+            <span className="text-[11.5px] font-medium text-[#9898AD]">Provedor de IA</span>
+            <select
+              aria-label="Provedor de IA"
+              value={aiConfig.provider}
+              onChange={(e) => handleSelectProvider(e.target.value as AiProviderId)}
+              className="rounded-xl border border-white/[0.08] bg-[#12121B] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:border-violet-400/50"
+            >
+              {AI_PROVIDER_ORDER.map((id) => (
+                <option key={id} value={id}>
+                  {AI_PROVIDER_PRESETS[id].label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="text-[11.5px] font-medium text-[#9898AD]">Modelo</span>
+            {aiConfig.provider === "custom" ? (
+              <input
+                type="text"
+                aria-label="Nome do modelo customizado"
+                value={aiConfig.model}
+                onChange={(e) => onUpdateAiConfig({ model: e.target.value })}
+                placeholder="ex.: llama-3.3-70b-versatile"
+                className="rounded-xl border border-white/[0.08] bg-[#12121B] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:border-violet-400/50"
+              />
+            ) : (
+              <select
+                aria-label="Modelo de IA"
+                value={aiConfig.model}
+                onChange={(e) => onUpdateAiConfig({ model: e.target.value })}
+                className="rounded-xl border border-white/[0.08] bg-[#12121B] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:border-violet-400/50"
+              >
+                {currentPreset.models.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </label>
+
+          {/* Nivel de pensamento (Thinking / Reasoning) */}
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
+            <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#9898AD]">
+              <Brain className="h-3.5 w-3.5 text-violet-300" />
+              <span>Nível de Pensamento (Thinking / Reasoning)</span>
+            </span>
+            <div className="grid grid-cols-4 gap-2">
+              {THINKING_LEVEL_ORDER.map((lvl) => {
+                const active = aiConfig.thinkingLevel === lvl;
+                return (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => onUpdateAiConfig({ thinkingLevel: lvl })}
+                    className={`rounded-xl border px-3 py-2 text-[12px] font-medium transition-colors ${
+                      active
+                        ? "border-violet-400/55 bg-violet-500/20 text-[#F4F4F8]"
+                        : "border-white/[0.07] bg-[#12121B] text-[#8E8EA6] hover:text-[#E4E4F0]"
+                    }`}
+                  >
+                    {THINKING_LEVEL_META[lvl].label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {aiConfig.provider === "custom" && (
+            <label className="flex flex-col gap-1 sm:col-span-2">
+              <span className="text-[11.5px] font-medium text-[#9898AD]">Base URL OpenAI-Compatível</span>
+              <input
+                type="url"
+                value={aiConfig.customBaseUrl}
+                onChange={(e) => onUpdateAiConfig({ customBaseUrl: e.target.value })}
+                placeholder="http://localhost:11434/v1"
+                className="rounded-xl border border-white/[0.08] bg-[#12121B] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:border-violet-400/50"
+              />
+            </label>
+          )}
+
+          {/* Chave de API local */}
+          <label className="flex flex-col gap-1 sm:col-span-2">
+            <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#9898AD]">
+              <KeyRound className="h-3.5 w-3.5 text-amber-300" />
+              <span>Chave de API ({currentPreset.shortLabel}) — salva apenas no seu SQLite local</span>
+            </span>
+            <div className="flex items-center gap-2">
+              <input
+                type={showApiKey ? "text" : "password"}
+                aria-label="Chave de API"
+                value={aiConfig.apiKey}
+                onChange={(e) => onUpdateAiConfig({ apiKey: e.target.value })}
+                placeholder={currentPreset.apiKeyPlaceholder}
+                autoComplete="off"
+                className="min-w-0 flex-1 rounded-xl border border-white/[0.08] bg-[#12121B] px-3 py-2 text-[12.5px] text-[#F4F4F8] placeholder-[#5F5F75] outline-none focus:border-violet-400/50"
+              />
+              <button
+                type="button"
+                onClick={() => setShowApiKey((v) => !v)}
+                aria-label={showApiKey ? "Ocultar chave de API" : "Mostrar chave de API"}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#12121B] text-[#9898AD] hover:text-[#F4F4F8]"
+              >
+                {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </label>
+
+          {/* Cidade do Clima + Voz */}
+          <label className="flex flex-col gap-1">
+            <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#9898AD]">
+              <CloudSun className="h-3.5 w-3.5 text-sky-300" />
+              <span>Cidade padrão do Clima (Open-Meteo)</span>
+            </span>
+            <input
+              type="text"
+              aria-label="Cidade padrão do clima"
+              value={aiConfig.weatherCity}
+              onChange={(e) => onUpdateAiConfig({ weatherCity: e.target.value })}
+              placeholder="São Paulo"
+              className="rounded-xl border border-white/[0.08] bg-[#12121B] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:border-sky-400/50"
+            />
+          </label>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#12121B] px-3.5 py-2">
+            <div>
+              <p className="text-[12.5px] font-medium text-[#F4F4F8]">Leitura por voz (TTS)</p>
+              <p className="text-[11px] text-[#808098]">Lê respostas em português na Ilha</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-label="Ativar leitura de respostas por voz"
+              aria-checked={aiConfig.voiceOutputEnabled}
+              onClick={() =>
+                onUpdateAiConfig({ voiceOutputEnabled: !aiConfig.voiceOutputEnabled })
+              }
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-150 ${
+                aiConfig.voiceOutputEnabled ? "bg-violet-500" : "bg-white/15"
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 rounded-full bg-white transition-transform duration-150 ${
+                  aiConfig.voiceOutputEnabled ? "translate-x-6" : "translate-x-1"
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+
+        {aiSaveFeedback && (
+          <p role="status" className="text-[12px] text-emerald-300">
+            {aiSaveFeedback}
+          </p>
+        )}
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onSaveAiConfig}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-violet-500 px-4 py-2 text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90 active:scale-95"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>Salvar configurações de IA</span>
           </button>
         </div>
       </section>

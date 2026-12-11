@@ -2,6 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { RefreshCw } from "lucide-react";
 import {
+  DEFAULT_AI_CONFIG,
+  loadAiConfig,
+  saveAiConfig,
+  type AiConfig,
+} from "@/lib/ai/aiConfig";
+import {
   getDashboardCounts,
   getSetting,
   setSetting,
@@ -43,31 +49,34 @@ export function HubApp({ initialTab }: HubAppProps) {
   const { muted, assistantMode, setMuted, setAssistantMode } = useAssistantStore();
   const [activeTab, setActiveTab] = useState<HubTabId>(initialTab);
   const [collapsed, setCollapsed] = useState(false);
-  const [version, setVersion] = useState("0.7.0");
+  const [version, setVersion] = useState("0.8.0");
   const [counts, setCounts] = useState<DashboardCounts>(EMPTY_COUNTS);
   const [autostartEnabled, setAutostartState] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
   const [autostartFeedback, setAutostartFeedback] = useState<string | null>(null);
   const [notificationFeedback, setNotificationFeedback] = useState<string | null>(null);
+  const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
+  const [aiSaveFeedback, setAiSaveFeedback] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [clockText, setClockText] = useState("");
 
   const refreshData = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [ver, dbCounts, autoOn, savedMuted, savedMode] = await Promise.all([
+      const [ver, dbCounts, autoOn, savedMuted, loadedAi] = await Promise.all([
         getAppVersion(),
         getDashboardCounts(),
         getAutostartEnabled(),
         getSetting("muted", "false"),
-        getSetting("assistantMode", "no-ai"),
+        loadAiConfig(),
       ]);
 
       setVersion(ver);
       setCounts(dbCounts);
       setAutostartState(autoOn);
       setMuted(savedMuted === "true");
-      setAssistantMode(savedMode === "cloud-ai" ? "cloud-ai" : "no-ai");
+      setAssistantMode(loadedAi.assistantMode);
+      setAiConfig(loadedAi);
     } finally {
       window.setTimeout(() => setRefreshing(false), 260);
     }
@@ -152,9 +161,28 @@ export function HubApp({ initialTab }: HubAppProps) {
 
   const handleChangeMode = async (mode: AssistantMode) => {
     setAssistantMode(mode);
+    setAiConfig((prev) => ({ ...prev, assistantMode: mode }));
     await setSetting("assistantMode", mode);
     await broadcastSettings({ assistantMode: mode });
     soundEngine.play("tick", muted);
+  };
+
+  const handleUpdateAiConfig = (partial: Partial<AiConfig>) => {
+    setAiConfig((prev) => ({ ...prev, ...partial }));
+    setAiSaveFeedback(null);
+  };
+
+  const handleSaveAiConfig = async () => {
+    try {
+      await saveAiConfig({ ...aiConfig, assistantMode });
+      await broadcastSettings({ assistantMode, aiConfigUpdated: true });
+      setAiSaveFeedback("Configurações de Inteligência salvas e sincronizadas com a Ilha.");
+      soundEngine.play("success", muted);
+    } catch (err) {
+      setAiSaveFeedback(
+        err instanceof Error ? `Erro ao salvar: ${err.message}` : "Erro ao salvar configurações."
+      );
+    }
   };
 
   const handleTestNotification = async () => {
@@ -236,10 +264,14 @@ export function HubApp({ initialTab }: HubAppProps) {
                   autostartFeedback={autostartFeedback}
                   muted={muted}
                   assistantMode={assistantMode}
+                  aiConfig={aiConfig}
+                  aiSaveFeedback={aiSaveFeedback}
                   notificationFeedback={notificationFeedback}
                   onToggleAutostart={() => void handleToggleAutostart()}
                   onToggleMuted={() => void handleToggleMuted()}
                   onChangeMode={(m) => void handleChangeMode(m)}
+                  onUpdateAiConfig={handleUpdateAiConfig}
+                  onSaveAiConfig={() => void handleSaveAiConfig()}
                   onTestNotification={() => void handleTestNotification()}
                 />
               )}

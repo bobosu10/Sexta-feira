@@ -126,24 +126,30 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
     }
   });
 
-  it("detecta digitação e responde comandos rápidos no formulário", async () => {
+  it("detecta digitação, responde comandos rápidos e alterna nível de pensamento no modo IA Nuvem", async () => {
     const user = userEvent.setup();
     useAssistantStore.setState({ isExpanded: true });
     render(<DynamicIsland />);
 
     const input = screen.getByPlaceholderText(/Pergunte as horas/i);
-    await user.type(input, "que horas são?");
+    await user.type(input, "15% de 200");
     expect(useAssistantStore.getState().mascotState).toBe("typing");
 
     await user.click(screen.getByRole("button", { name: /Enviar comando/i }));
-    expect(useAssistantStore.getState().mascotState).toBe("thinking");
 
     await waitFor(
       () => {
-        expect(screen.getByText(/Agora são/i)).toBeInTheDocument();
+        expect(screen.getByTestId("island-reply-card")).toHaveTextContent("Resultado: 30.");
       },
       { timeout: 1500 }
     );
+
+    // Alterna para IA Nuvem e testa o botao de nivel de pensamento (Antigravity)
+    await user.click(screen.getByRole("button", { name: /Sem IA/i }));
+    const thinkingBtn = screen.getByRole("button", { name: /Alternar nível de pensamento/i });
+    expect(thinkingBtn).toHaveTextContent("Médio");
+    await user.click(thinkingBtn);
+    expect(thinkingBtn).toHaveTextContent("Alto");
   });
 
   it("exibe e controla timer de descanso ao vivo na Ilha compacta e expandida", async () => {

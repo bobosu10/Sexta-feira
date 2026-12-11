@@ -8,6 +8,17 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.8.0] - 2026-12-11
+
+### Adicionado
+- **Motor Local Sem IA — Estilo Alexa** (`src/lib/ai/noAiEngine.ts`): funciona 100% gratuito e sem chave de API diretamente na Ilha Dinâmica com clima atual/previsão via **Open-Meteo**, hora/data, timers e cronômetro na Ilha, calculadora segura (parser próprio sem `eval`), buscas rápidas nos dados locais e comandos em linguagem natural para Agenda, Financeiro e Treinos.
+- **Motor de IA na Nuvem — Inspirado no Antigravity** (`src/lib/ai/cloudAiEngine.ts`, `src/lib/ai/aiConfig.ts`): seleção de **Provedor** (**Google Gemini**, **OpenAI**, **Anthropic Claude** ou **OpenAI-Compatível / Ollama / Groq / OpenRouter**), escolha de **Modelo**, seletor de **Nível de Pensamento (*Thinking / Reasoning*: Off / Baixo / Médio / Alto)** acessível na própria Ilha Dinâmica e em Configurações, e alternância instantânea entre Modo Sem IA e IA na Nuvem.
+- **Tool Calling conectado aos módulos locais** (`src/lib/ai/localTools.ts`): 7 ferramentas locais (`get_daily_summary`, `schedule_agenda_event`, `register_finance_transaction`, `register_investment_contribution`, `create_workout_plan`, `start_island_timer`, `get_weather`) executáveis tanto pela IA na Nuvem quanto pelo Modo Sem IA.
+- **Estados do mascote em tempo real + Suporte opcional de voz** (`src/lib/voiceEngine.ts`, `DynamicIsland.tsx`, `HubViews.tsx`): transições reais **Ouvindo → Pensando → Digitando → Celebrando**, cartão de resposta com selo das ferramentas executadas, entrada por microfone (`SpeechRecognition` pt-BR) e leitura de respostas em voz alta (`speechSynthesis` pt-BR configurável).
+- **Cobertura de testes ampliada:** 28 testes automatizados Vitest (`aiEngines.test.ts` + suítes de Ilha, Hub, Treinos, Agenda e Financeiro) + 3 testes unitários Rust.
+
+---
+
 ## [0.7.0] - 2026-12-11
 
 ### Adicionado
