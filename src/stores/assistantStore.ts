@@ -102,12 +102,15 @@ export const MASCOT_STATE_ORDER: MascotState[] = [
 interface AssistantStore {
   mascotState: MascotState;
   isExpanded: boolean;
+  isPinnedOnTop: boolean;
   muted: boolean;
   assistantMode: AssistantMode;
   statusMessage: string | null;
   setMascotState: (state: MascotState, message?: string | null) => void;
   setExpanded: (expanded: boolean) => void;
   toggleExpanded: () => void;
+  setPinnedOnTop: (pinned: boolean) => void;
+  togglePinnedOnTop: () => void;
   setMuted: (muted: boolean) => void;
   toggleMuted: () => void;
   setAssistantMode: (mode: AssistantMode) => void;
@@ -118,6 +121,7 @@ interface AssistantStore {
 export const useAssistantStore = create<AssistantStore>((set) => ({
   mascotState: "waving",
   isExpanded: false,
+  isPinnedOnTop: false,
   muted: false,
   assistantMode: "no-ai",
   statusMessage: null,
@@ -128,6 +132,8 @@ export const useAssistantStore = create<AssistantStore>((set) => ({
     })),
   setExpanded: (isExpanded) => set({ isExpanded }),
   toggleExpanded: () => set((s) => ({ isExpanded: !s.isExpanded })),
+  setPinnedOnTop: (isPinnedOnTop) => set({ isPinnedOnTop }),
+  togglePinnedOnTop: () => set((s) => ({ isPinnedOnTop: !s.isPinnedOnTop })),
   setMuted: (muted) => set({ muted }),
   toggleMuted: () => set((s) => ({ muted: !s.muted })),
   setAssistantMode: (assistantMode) => set({ assistantMode }),

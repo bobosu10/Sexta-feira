@@ -8,6 +8,22 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.9.0] - 2026-12-11
+
+### Adicionado
+- **Modo não intrusivo (atrás das janelas por padrão) + Atalho sem conflito `Win + Alt + Espaço`** (`src-tauri/tauri.conf.json`, `src-tauri/src/lib.rs`, `src/lib/tauriBridge.ts`, `DynamicIsland.tsx`):
+  - A Ilha Dinâmica agora inicia atrás das janelas abertas (`alwaysOnTop: false` + `set_always_on_bottom(true)`), deixando de bloquear abas de navegadores (Opera/Chrome) ou barras de título.
+  - Novo atalho global **`Win + Alt + Espaço`** (sem conflitos com Windows 11, Opera, Chrome, VS Code ou teclas `AltGr` do teclado ABNT2) + botão **Fixar no topo (`Pin`)** e opção no System Tray para trazer a Ilha à frente ou devolvê-la para trás a qualquer momento.
+  - O atalho **`Ctrl + Shift + Espaço`** traz a Ilha à frente e expande o comando rápido; ao fechar (`Esc`/`X`), ela volta automaticamente para trás (salvo se fixada). Alertas da Agenda também sobem a Ilha temporariamente.
+- **Esquadrão de Mini-Mascotes Orquestrados** (`src/components/mascot/MiniMascotSquad.tsx`, `DynamicIsland.tsx`): substituídas as 4 bolinhas estáticas da pílula por 4 mini-mascotes inspirados na própria Sexta-Feira (Núcleo Roxo, Treinos Esmeralda, Agenda Âmbar e Financeiro Celeste), reagindo com flutuação suave e sincronizada aos estados da assistente.
+- **Animação de Inicialização da Ilha** (`DynamicIsland.tsx`): ao abrir o aplicativo, a Ilha surge em formato maior (`364×114`) apresentando a Sexta-Feira acenando no centro ladeada pelos 4 mini-mascotes e depois contrai suavemente por mola (*spring*) para a pílula compacta normal (`292×48`), descendo automaticamente para trás das janelas (totalmente interrompível ao clicar ou usar atalho).
+
+### Corrigido
+- **Seletor de estados sem barra de rolagem nativa** (`DynamicIsland.tsx`): substituído `overflow-x-auto` por grade limpa `4×2` (`grid-cols-4`), eliminando a barra de rolagem horizontal branca do Windows e o corte dos botões `Alerta` e `Foco`.
+- **Cobertura de testes ampliada:** 31 testes automatizados Vitest + 5 testes unitários Rust validando `resolve_island_layer_flags`, hitbox centralizada para `292px`, animação de intro, mini-mascotes e alternância de camada Z-order.
+
+---
+
 ## [0.8.1] - 2026-12-11
 
 ### Corrigido

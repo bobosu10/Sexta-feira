@@ -11,6 +11,8 @@ import {
   Maximize2,
   Mic,
   Pause,
+  Pin,
+  PinOff,
   Play,
   Plus,
   RotateCcw,
@@ -23,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
+import { MINI_MASCOT_AGENTS, MiniMascotSquad } from "@/components/mascot/MiniMascotSquad";
 import { useAgendaAlertWatcher } from "@/hooks/useAgendaAlertWatcher";
 import { useWorkoutTimerTick } from "@/hooks/useWorkoutTimerTick";
 import {
@@ -39,10 +42,12 @@ import { getSetting, setSetting } from "@/lib/database";
 import { soundEngine } from "@/lib/soundEngine";
 import {
   broadcastSettings,
+  onIslandPinToggle,
   onIslandShortcutToggle,
   onSettingsUpdated,
   openHubWindow,
   sendDesktopNotification,
+  setIslandLayer,
   syncIslandHitbox,
   type HubTabId,
 } from "@/lib/tauriBridge";
@@ -68,11 +73,13 @@ export function DynamicIsland() {
   const {
     mascotState,
     isExpanded,
+    isPinnedOnTop,
     muted,
     assistantMode,
     statusMessage,
     setMascotState,
     setExpanded,
+    setPinnedOnTop,
     setMuted,
     setAssistantMode,
   } = useAssistantStore();
@@ -83,6 +90,12 @@ export function DynamicIsland() {
   const typingTimeoutRef = useRef<number | null>(null);
   const responseTimeoutRef = useRef<number | null>(null);
 
+  // Animação de inicialização (estilo ilha expandida apresentando a Sexta-Feira e os mini-mascotes)
+  const [isIntroPlaying, setIsIntroPlaying] = useState(
+    () =>
+      useAssistantStore.getState().mascotState === "waving" &&
+      !useAssistantStore.getState().isExpanded
+  );
   const [commandText, setCommandText] = useState("");
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
@@ -179,15 +192,30 @@ export function DynamicIsland() {
     };
   }, [setAssistantMode, setMuted]);
 
-  // Saudacao inicial ao abrir: acena brevemente e volta ao estado normal (roxo)
+  // Saudacao inicial ao abrir: exibe ilha maior com animacao da Sexta-Feira + mini-mascotes e depois contrai
   useEffect(() => {
+    if (!isIntroPlaying) return;
     const greetTimer = window.setTimeout(() => {
+      setIsIntroPlaying(false);
       if (useAssistantStore.getState().mascotState === "waving") {
         setMascotState("idle", null);
       }
-    }, 3200);
+    }, 2650);
     return () => window.clearTimeout(greetTimer);
-  }, [setMascotState]);
+  }, [isIntroPlaying, setMascotState]);
+
+  // Cancela a intro imediatamente caso a ilha seja expandida
+  useEffect(() => {
+    if (isExpanded && isIntroPlaying) {
+      setIsIntroPlaying(false);
+    }
+  }, [isExpanded, isIntroPlaying]);
+
+  // Gerencia camada Z-order: fica atrás das janelas por padrão e sobe apenas quando chamada/fixada/em alerta
+  useEffect(() => {
+    const shouldBeOnTop = isIntroPlaying || isExpanded || isPinnedOnTop || hasActiveAlert;
+    void setIslandLayer(shouldBeOnTop, isExpanded);
+  }, [isIntroPlaying, isExpanded, isPinnedOnTop, hasActiveAlert]);
 
   // Sincroniza hitbox da Ilha com o backend Rust para click-through preciso
   const pushHitbox = useCallback(() => {
@@ -224,12 +252,13 @@ export function DynamicIsland() {
       observer.disconnect();
       window.removeEventListener("resize", pushHitbox);
     };
-  }, [pushHitbox, isExpanded, hasActiveTimer, hasActiveAlert, lastReply]);
+  }, [pushHitbox, isIntroPlaying, isExpanded, hasActiveTimer, hasActiveAlert, lastReply]);
 
   // Escuta atalho global Ctrl+Shift+Space vindo do Tauri v2
   useEffect(() => {
     let cleanup: (() => void) | null = null;
     void onIslandShortcutToggle(() => {
+      setIsIntroPlaying(false);
       const curr = useAssistantStore.getState();
       const next = !curr.isExpanded;
       setExpanded(next);
@@ -242,6 +271,27 @@ export function DynamicIsland() {
       if (cleanup) cleanup();
     };
   }, [setExpanded]);
+
+  // Escuta atalho global Win+Alt+Espaço para trazer a Ilha à frente ou devolver para trás
+  useEffect(() => {
+    let cleanup: (() => void) | null = null;
+    void onIslandPinToggle(() => {
+      setIsIntroPlaying(false);
+      const curr = useAssistantStore.getState();
+      const nextPinned = !curr.isPinnedOnTop;
+      setPinnedOnTop(nextPinned);
+      if (curr.mascotState === "waving") {
+        setMascotState("idle", null);
+      }
+      soundEngine.play(nextPinned ? "open" : "close", curr.muted);
+    }).then((unlisten) => {
+      cleanup = unlisten;
+    });
+
+    return () => {
+      if (cleanup) cleanup();
+    };
+  }, [setMascotState, setPinnedOnTop]);
 
   // Tecla Esc recolhe a ilha quando expandida
   useEffect(() => {
@@ -275,8 +325,18 @@ export function DynamicIsland() {
 
   const handleOpen = () => {
     if (isExpanded) return;
+    setIsIntroPlaying(false);
+    if (mascotState === "waving") {
+      setMascotState("idle", null);
+    }
     setExpanded(true);
     soundEngine.play("open", muted);
+  };
+
+  const handleTogglePin = () => {
+    const nextPinned = !isPinnedOnTop;
+    setPinnedOnTop(nextPinned);
+    soundEngine.play(nextPinned ? "tick" : "close", muted);
   };
 
   const handleClose = () => {
@@ -488,11 +548,13 @@ export function DynamicIsland() {
         className={`relative overflow-hidden border bg-[#0A0A0F]/95 text-[#F4F4F8] backdrop-blur-xl outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
           isExpanded
             ? "flex max-h-[556px] w-[544px] flex-col rounded-[26px] px-4 pt-3 pb-3.5"
-            : hasActiveAlert
-              ? "h-[48px] w-[328px] cursor-pointer rounded-[24px] px-3"
-              : hasActiveTimer
-                ? "h-[48px] w-[308px] cursor-pointer rounded-[24px] px-3"
-                : "h-[48px] w-[264px] cursor-pointer rounded-[24px] px-3"
+            : isIntroPlaying
+              ? "h-[114px] w-[364px] cursor-pointer rounded-[28px] px-5 py-3"
+              : hasActiveAlert
+                ? "h-[48px] w-[336px] cursor-pointer rounded-[24px] px-3"
+                : hasActiveTimer
+                  ? "h-[48px] w-[316px] cursor-pointer rounded-[24px] px-3"
+                  : "h-[48px] w-[292px] cursor-pointer rounded-[24px] px-3"
         }`}
         style={{
           borderColor: `rgba(${meta.rgb}, ${isExpanded ? 0.34 : 0.28})`,
@@ -520,7 +582,55 @@ export function DynamicIsland() {
         />
 
         <AnimatePresence mode="popLayout" initial={false}>
-          {!isExpanded ? (
+          {!isExpanded && isIntroPlaying ? (
+            /* ================= ANIMAÇÃO DE INICIALIZAÇÃO (ESTILO COUCOU) ================= */
+            <motion.div
+              key="intro"
+              data-testid="island-intro-stage"
+              initial={{ opacity: 0, scale: 0.94, y: -6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.24 }}
+              className="relative z-10 flex h-full w-full flex-col items-center justify-between"
+            >
+              <div className="flex w-full items-center justify-center gap-4 pt-0.5">
+                <MiniMascotSquad
+                  state="waving"
+                  variant="intro"
+                  agents={MINI_MASCOT_AGENTS.slice(0, 2)}
+                />
+                <motion.div
+                  initial={{ scale: 0.9, y: 5 }}
+                  animate={{ scale: 1, y: 0 }}
+                  transition={{ type: "spring", stiffness: 360, damping: 24 }}
+                >
+                  <MascotRenderer state="waving" size={54} />
+                </motion.div>
+                <MiniMascotSquad
+                  state="waving"
+                  variant="intro"
+                  agents={MINI_MASCOT_AGENTS.slice(2, 4)}
+                />
+              </div>
+
+              <motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.16, duration: 0.22 }}
+                className="flex items-center gap-2 text-[11px]"
+              >
+                <span className="font-semibold tracking-[-0.015em] text-[#F4F4F8]">
+                  Sexta-Feira
+                </span>
+                <span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-medium text-violet-200">
+                  Online
+                </span>
+                <span className="text-[10px] text-[#9898AD]">
+                  Win+Alt+Espaço p/ frente
+                </span>
+              </motion.div>
+            </motion.div>
+          ) : !isExpanded ? (
             /* ================= MODO COMPACTO (PÍLULA) ================= */
             <motion.div
               key="compact"
@@ -543,9 +653,18 @@ export function DynamicIsland() {
                 </div>
 
                 <div className="flex flex-col leading-tight">
-                  <span className="text-[12.5px] font-medium tracking-[-0.015em] text-[#F4F4F8]">
-                    Sexta-Feira
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <span className="text-[12.5px] font-medium tracking-[-0.015em] text-[#F4F4F8]">
+                      Sexta-Feira
+                    </span>
+                    {isPinnedOnTop && (
+                      <Pin
+                        data-testid="island-compact-pin-badge"
+                        className="h-2.5 w-2.5 text-violet-300"
+                        aria-label="Fixada na frente das janelas"
+                      />
+                    )}
+                  </div>
                   <span
                     className="text-[10.5px] font-medium"
                     style={{ color: meta.rimHex }}
@@ -555,8 +674,8 @@ export function DynamicIsland() {
                 </div>
               </div>
 
-              {/* Indicador compacto de lembrete Âmbar, timer ao vivo OU os 4 pontos dos modulos */}
-              <div className="flex items-center gap-2.5">
+              {/* Indicador compacto de lembrete Âmbar, timer ao vivo OU os 4 mini-mascotes orquestrados */}
+              <div className="flex items-center gap-2">
                 {activeAlert ? (
                   <div
                     data-testid="island-compact-alert"
@@ -584,12 +703,7 @@ export function DynamicIsland() {
                     </span>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-1" aria-hidden="true">
-                    <span className="h-2 w-2 rounded-full bg-violet-400/90" />
-                    <span className="h-2 w-2 rounded-full bg-emerald-400/90" />
-                    <span className="h-2 w-2 rounded-full bg-amber-400/90" />
-                    <span className="h-2 w-2 rounded-full bg-sky-400/90" />
-                  </div>
+                  <MiniMascotSquad state={mascotState} variant="compact" />
                 )}
               </div>
             </motion.div>
@@ -669,6 +783,33 @@ export function DynamicIsland() {
                   >
                     <Maximize2 className="h-3 w-3" />
                     <span>Hub</span>
+                  </button>
+
+                  {/* Fixar na frente das janelas / Deixar atras (Win+Alt+Espaco) */}
+                  <button
+                    type="button"
+                    onClick={handleTogglePin}
+                    title={
+                      isPinnedOnTop
+                        ? "Fixada na frente — clique ou pressione Win+Alt+Espaço para deixar atrás das janelas"
+                        : "Modo atrás das janelas — clique ou pressione Win+Alt+Espaço para fixar na frente"
+                    }
+                    aria-label={
+                      isPinnedOnTop
+                        ? "Desafixar Ilha do topo"
+                        : "Fixar Ilha na frente das janelas"
+                    }
+                    className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors duration-150 active:scale-95 ${
+                      isPinnedOnTop
+                        ? "bg-violet-500/20 text-violet-200 hover:bg-violet-500/30"
+                        : "text-[#9898AD] hover:bg-white/[0.07] hover:text-[#F4F4F8]"
+                    }`}
+                  >
+                    {isPinnedOnTop ? (
+                      <Pin className="h-4 w-4" strokeWidth={1.8} />
+                    ) : (
+                      <PinOff className="h-4 w-4" strokeWidth={1.8} />
+                    )}
                   </button>
 
                   {/* Botao de som / mudo */}
@@ -894,8 +1035,11 @@ export function DynamicIsland() {
                         {meta.label}
                       </span>
                     </div>
-                    <span className="tabular-nums text-[10.5px] text-[#78788F]">
-                      Ctrl+Shift+Espaço
+                    <span
+                      className="tabular-nums text-[10px] text-[#78788F]"
+                      title="Expandir: Ctrl+Shift+Espaço · Trazer à frente: Win+Alt+Espaço"
+                    >
+                      Win+Alt+Espaço · Ctrl+Shift+Espaço
                     </span>
                   </div>
 
@@ -999,8 +1143,11 @@ export function DynamicIsland() {
                 </div>
               )}
 
-              {/* Seletor rapido de estados e luzes do mascote */}
-              <div className="flex items-center justify-between gap-1 overflow-x-auto pt-0.5">
+              {/* Seletor rapido de estados e luzes do mascote (grade 4x2 sem barra de rolagem) */}
+              <div
+                data-testid="island-state-selector"
+                className="grid grid-cols-4 gap-1 pt-0.5"
+              >
                 {MASCOT_STATE_ORDER.map((stateKey) => {
                   const item = MASCOT_STATE_META[stateKey];
                   const active = mascotState === stateKey;
@@ -1009,7 +1156,7 @@ export function DynamicIsland() {
                       key={stateKey}
                       type="button"
                       onClick={() => handleStateSelect(stateKey)}
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-1 text-[10.5px] font-medium transition-colors duration-150 active:scale-95 ${
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-2 py-1 text-[10.5px] font-medium transition-colors duration-150 active:scale-95 ${
                         active
                           ? "text-[#F4F4F8]"
                           : "border-transparent bg-transparent text-[#85859B] hover:bg-white/[0.05] hover:text-[#D4D4E2]"

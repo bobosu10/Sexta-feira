@@ -41,6 +41,15 @@ export async function syncIslandHitbox(rect: {
   }
 }
 
+export async function setIslandLayer(onTop: boolean, focus = false): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke("set_island_layer", { onTop, focus });
+  } catch {
+    // Ignora fora do runtime Tauri ou durante montagem
+  }
+}
+
 export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
   if (!isTauriRuntime()) {
     const url = new URL(window.location.href);
@@ -53,11 +62,11 @@ export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
 }
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauriRuntime()) return "0.8.1";
+  if (!isTauriRuntime()) return "0.9.0";
   try {
     return await invoke<string>("get_app_version");
   } catch {
-    return "0.8.1";
+    return "0.9.0";
   }
 }
 
@@ -65,6 +74,15 @@ export async function onIslandShortcutToggle(handler: () => void): Promise<Unlis
   if (!isTauriRuntime()) return null;
   try {
     return await listen("island:toggle", () => handler());
+  } catch {
+    return null;
+  }
+}
+
+export async function onIslandPinToggle(handler: () => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen("island:toggle-pin", () => handler());
   } catch {
     return null;
   }

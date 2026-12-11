@@ -10,16 +10,19 @@ const mockOpenHubWindow = vi.fn().mockResolvedValue(undefined);
 const mockBroadcastSettings = vi.fn().mockResolvedValue(undefined);
 const mockBroadcastWorkoutTimer = vi.fn().mockResolvedValue(undefined);
 const mockSyncIslandHitbox = vi.fn().mockResolvedValue(undefined);
+const mockSetIslandLayer = vi.fn().mockResolvedValue(undefined);
 const mockSetSetting = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("@/lib/tauriBridge", () => ({
   isTauriRuntime: () => false,
   syncIslandHitbox: (...args: unknown[]) => mockSyncIslandHitbox(...args),
+  setIslandLayer: (...args: unknown[]) => mockSetIslandLayer(...args),
   openHubWindow: (...args: unknown[]) => mockOpenHubWindow(...args),
   broadcastSettings: (...args: unknown[]) => mockBroadcastSettings(...args),
   broadcastWorkoutTimer: (...args: unknown[]) => mockBroadcastWorkoutTimer(...args),
   sendDesktopNotification: vi.fn().mockResolvedValue(true),
   onIslandShortcutToggle: vi.fn().mockResolvedValue(null),
+  onIslandPinToggle: vi.fn().mockResolvedValue(null),
   onSettingsUpdated: vi.fn().mockResolvedValue(null),
   onWorkoutTimerUpdate: vi.fn().mockResolvedValue(null),
   requestWorkoutTimerSync: vi.fn().mockResolvedValue(undefined),
@@ -46,6 +49,7 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
     useAssistantStore.setState({
       mascotState: "idle",
       isExpanded: false,
+      isPinnedOnTop: false,
       muted: false,
       assistantMode: "no-ai",
       statusMessage: null,
@@ -237,5 +241,78 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
 
     // Não duplica o texto da resposta na linha de dica acima do cartão
     expect(screen.getAllByText(/Resultado: 42\./)).toHaveLength(1);
+
+    // Seletor de estados usa grade limpa 4x2 sem barra de rolagem horizontal
+    const stateSelector = screen.getByTestId("island-state-selector");
+    expect(stateSelector.className).toContain("grid-cols-4");
+    expect(stateSelector.className).not.toContain("overflow-x-auto");
+  });
+
+  it("exibe os 4 mini-mascotes orquestrados na pílula compacta e controla camada atrás/frente", async () => {
+    const user = userEvent.setup();
+    render(<DynamicIsland />);
+
+    // Por padrão fica atrás das janelas para não bloquear abas do navegador
+    expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
+
+    // Exibe o esquadrão de 4 mini-mascotes no lugar das bolinhas simples
+    expect(screen.getByTestId("mini-mascot-squad")).toBeInTheDocument();
+    expect(screen.getByTestId("mini-mascot-inicio")).toBeInTheDocument();
+    expect(screen.getByTestId("mini-mascot-treinos")).toBeInTheDocument();
+    expect(screen.getByTestId("mini-mascot-agenda")).toBeInTheDocument();
+    expect(screen.getByTestId("mini-mascot-financeiro")).toBeInTheDocument();
+
+    // Ao expandir sobe à frente e recebe foco
+    await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
+    expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, true);
+
+    // Fixar na frente das janelas via botão Pin
+    await user.click(screen.getByRole("button", { name: /Fixar Ilha na frente das janelas/i }));
+    expect(useAssistantStore.getState().isPinnedOnTop).toBe(true);
+
+    // Recolher estando fixada mantém a Ilha na frente (sem roubar foco)
+    await user.click(screen.getByRole("button", { name: /Recolher Ilha/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId("island-compact-pin-badge")).toBeInTheDocument();
+    });
+    expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, false);
+
+    // Desafixar devolve a Ilha para trás das janelas
+    act(() => {
+      useAssistantStore.getState().setPinnedOnTop(false);
+    });
+    await waitFor(() => {
+      expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
+    });
+  });
+
+  it("executa animação de inicialização maior com mini-mascotes e contrai para o tamanho normal", async () => {
+    vi.useFakeTimers();
+    try {
+      useAssistantStore.setState({ mascotState: "waving", isExpanded: false });
+      render(<DynamicIsland />);
+
+      // Durante a intro: ilha maior visível com Sexta-Feira + 4 mini-mascotes à frente
+      expect(screen.getByTestId("island-intro-stage")).toBeInTheDocument();
+      expect(screen.getByTestId("mini-mascot-inicio")).toBeInTheDocument();
+      expect(screen.getByTestId("mini-mascot-financeiro")).toBeInTheDocument();
+      expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, false);
+
+      // Após a animação inicial (~2.65s): muda estado para idle e devolve a janela para trás
+      act(() => {
+        vi.advanceTimersByTime(2700);
+      });
+
+      expect(useAssistantStore.getState().mascotState).toBe("idle");
+      expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    // Aguarda AnimatePresence concluir a contração para a pílula compacta normal
+    await waitFor(() => {
+      expect(screen.queryByTestId("island-intro-stage")).not.toBeInTheDocument();
+    });
+    expect(screen.getByTestId("mini-mascot-squad")).toBeInTheDocument();
   });
 });

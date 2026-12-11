@@ -18,8 +18,17 @@ struct IslandHitbox {
 }
 
 const ISLAND_WINDOW_WIDTH: f64 = 640.0;
-const ISLAND_DEFAULT_WIDTH: f64 = 264.0;
+const ISLAND_DEFAULT_WIDTH: f64 = 292.0;
 const ISLAND_DEFAULT_TOP: f64 = 16.0;
+
+fn resolve_island_layer_flags(on_top: bool) -> (bool, bool) {
+    // Retorna (always_on_top, always_on_bottom) garantindo exclusao mutua
+    if on_top {
+        (true, false)
+    } else {
+        (false, true)
+    }
+}
 
 impl Default for IslandHitbox {
     fn default() -> Self {
@@ -74,6 +83,27 @@ fn set_click_through(window: WebviewWindow, ignore: bool) -> Result<(), String> 
     window
         .set_ignore_cursor_events(ignore)
         .map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+fn set_island_layer(window: WebviewWindow, on_top: bool, focus: bool) -> Result<(), String> {
+    let (always_on_top, always_on_bottom) = resolve_island_layer_flags(on_top);
+    if always_on_top {
+        let _ = window.set_always_on_bottom(false);
+        window
+            .set_always_on_top(true)
+            .map_err(|err| err.to_string())?;
+        let _ = window.show();
+        if focus {
+            let _ = window.set_focus();
+        }
+    } else {
+        window
+            .set_always_on_top(false)
+            .map_err(|err| err.to_string())?;
+        let _ = window.set_always_on_bottom(always_on_bottom);
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -338,7 +368,14 @@ fn setup_system_tray(app: &tauri::App) -> tauri::Result<()> {
     let toggle_island = MenuItem::with_id(
         app,
         "tray_toggle_island",
-        "Expandir / Recolher Ilha",
+        "Expandir / Recolher Ilha (Ctrl+Shift+Espaço)",
+        true,
+        None::<&str>,
+    )?;
+    let toggle_pin = MenuItem::with_id(
+        app,
+        "tray_toggle_pin",
+        "Trazer à Frente / Enviar p/ Trás (Win+Alt+Espaço)",
         true,
         None::<&str>,
     )?;
@@ -368,6 +405,7 @@ fn setup_system_tray(app: &tauri::App) -> tauri::Result<()> {
         app,
         &[
             &toggle_island,
+            &toggle_pin,
             &open_hub,
             &sep1,
             &tab_treinos,
@@ -386,6 +424,9 @@ fn setup_system_tray(app: &tauri::App) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "tray_toggle_island" => {
                 let _ = app.emit("island:toggle", ());
+            }
+            "tray_toggle_pin" => {
+                let _ = app.emit("island:toggle-pin", ());
             }
             "tray_open_hub" => spawn_open_hub(app, "inicio"),
             "tray_tab_treinos" => spawn_open_hub(app, "treinos"),
@@ -443,21 +484,34 @@ pub fn run() {
 
             let _ = setup_system_tray(app);
 
-            let shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
-            let handle = app.handle().clone();
-            let _ = app
-                .global_shortcut()
-                .on_shortcut(shortcut, move |_app, _shortcut, event| {
-                    if event.state == ShortcutState::Pressed {
-                        let _ = handle.emit("island:toggle", ());
-                    }
-                });
+            let shortcut_toggle =
+                Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
+            let handle_toggle = app.handle().clone();
+            let _ =
+                app.global_shortcut()
+                    .on_shortcut(shortcut_toggle, move |_app, _shortcut, event| {
+                        if event.state == ShortcutState::Pressed {
+                            let _ = handle_toggle.emit("island:toggle", ());
+                        }
+                    });
+
+            // Atalho dedicado sem conflito no Windows/Opera/Chrome/VS Code/ABNT2 para trazer a Ilha a frente ou devolver para tras
+            let shortcut_pin = Shortcut::new(Some(Modifiers::SUPER | Modifiers::ALT), Code::Space);
+            let handle_pin = app.handle().clone();
+            let _ =
+                app.global_shortcut()
+                    .on_shortcut(shortcut_pin, move |_app, _shortcut, event| {
+                        if event.state == ShortcutState::Pressed {
+                            let _ = handle_pin.emit("island:toggle-pin", ());
+                        }
+                    });
 
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             get_app_version,
             set_click_through,
+            set_island_layer,
             update_island_hitbox,
             open_hub_window
         ])
@@ -510,11 +564,17 @@ mod tests {
     #[test]
     fn default_hitbox_is_centered_within_island_window() {
         let rect = IslandHitbox::default();
-        assert_eq!(rect.x, 188.0);
+        assert_eq!(rect.x, 174.0);
         assert_eq!(rect.y, 16.0);
-        assert_eq!(rect.width, 264.0);
+        assert_eq!(rect.width, 292.0);
         assert_eq!(rect.height, 48.0);
         assert_eq!(rect.x * 2.0 + rect.width, ISLAND_WINDOW_WIDTH);
+    }
+
+    #[test]
+    fn resolves_mutually_exclusive_island_layer_flags() {
+        assert_eq!(resolve_island_layer_flags(true), (true, false));
+        assert_eq!(resolve_island_layer_flags(false), (false, true));
     }
 
     #[test]
