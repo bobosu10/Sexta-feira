@@ -40,6 +40,7 @@ import { getSetting, setSetting } from "@/lib/database";
 import { soundEngine } from "@/lib/soundEngine";
 import {
   broadcastSettings,
+  getActiveShortcut,
   onIslandBlur,
   onIslandHubReturned,
   onIslandShortcutToggle,
@@ -103,6 +104,7 @@ export function DynamicIsland() {
   );
   const [isHubReturning, setIsHubReturning] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [shortcutLabel, setShortcutLabel] = useState("Ctrl+Shift+Espaço");
   const [commandText, setCommandText] = useState("");
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
@@ -163,16 +165,19 @@ export function DynamicIsland() {
     void launchHub("agenda");
   };
 
-  // Hidrata preferencias do SQLite e sincroniza alteracoes vindas do Hub
+  // Hidrata preferencias do SQLite, atalho ativo no Windows e sincroniza alteracoes vindas do Hub
   useEffect(() => {
     const hydrate = () => {
-      void Promise.all([getSetting("muted", "false"), loadAiConfig()]).then(
-        ([savedMuted, loadedAi]) => {
-          setMuted(savedMuted === "true");
-          setAssistantMode(loadedAi.assistantMode);
-          setAiConfig(loadedAi);
-        }
-      );
+      void Promise.all([
+        getSetting("muted", "false"),
+        loadAiConfig(),
+        getActiveShortcut(),
+      ]).then(([savedMuted, loadedAi, activeShortcut]) => {
+        setMuted(savedMuted === "true");
+        setAssistantMode(loadedAi.assistantMode);
+        setAiConfig(loadedAi);
+        if (activeShortcut) setShortcutLabel(activeShortcut);
+      });
     };
 
     hydrate();
@@ -263,14 +268,37 @@ export function DynamicIsland() {
     };
   }, [pushHitbox, isIntroPlaying, isHubReturning, isExpanded, hasActiveTimer, hasActiveAlert, lastReply]);
 
+  const clearTransientAlert = useCallback(() => {
+    const hasAgendaAlert = useAgendaAlertStore.getState().activeAlert !== null;
+    if (!hasAgendaAlert && useAssistantStore.getState().mascotState === "alert") {
+      setMascotState("idle", null);
+    }
+  }, [setMascotState]);
+
+  const showTransientError = useCallback(
+    (msg: string) => {
+      if (responseTimeoutRef.current) window.clearTimeout(responseTimeoutRef.current);
+      setLastReply({ text: msg, tools: [], isError: true });
+      setMascotState("alert", msg);
+      soundEngine.play("alert", useAssistantStore.getState().muted);
+
+      // Nunca deixa erro temporário preso em amarelo/alerta indefinidamente
+      responseTimeoutRef.current = window.setTimeout(() => {
+        clearTransientAlert();
+      }, 3600);
+    },
+    [clearTransientAlert, setMascotState]
+  );
+
   const handleClose = useCallback(() => {
     setExpanded(false);
     setLook({ x: 0, y: 0 });
     setIsHovered(false);
+    clearTransientAlert();
     soundEngine.play("close", useAssistantStore.getState().muted);
-  }, [setExpanded]);
+  }, [clearTransientAlert, setExpanded]);
 
-  // Escuta atalho global único Win+Alt+Espaço para chamar a Sexta-Feira à frente naquele momento
+  // Escuta atalho global ativo no Windows para chamar a Sexta-Feira à frente naquele momento
   useEffect(() => {
     let cleanup: (() => void) | null = null;
     void onIslandShortcutToggle(() => {
@@ -278,8 +306,14 @@ export function DynamicIsland() {
       setIsHubReturning(false);
       const curr = useAssistantStore.getState();
       const next = !curr.isExpanded;
-      if (next && curr.mascotState === "waving") {
-        setMascotState("idle", null);
+      if (next) {
+        if (curr.mascotState === "waving") {
+          setMascotState("idle", null);
+        } else {
+          clearTransientAlert();
+        }
+      } else {
+        clearTransientAlert();
       }
       setExpanded(next);
       soundEngine.play(next ? "open" : "close", curr.muted);
@@ -290,7 +324,7 @@ export function DynamicIsland() {
     return () => {
       if (cleanup) cleanup();
     };
-  }, [setExpanded, setMascotState]);
+  }, [clearTransientAlert, setExpanded, setMascotState]);
 
   // Fecha automaticamente o modo chat ao clicar fora da Ilha (perda de foco nativa ou clique fora no documento)
   useEffect(() => {
@@ -298,7 +332,7 @@ export function DynamicIsland() {
 
     const dismissIfSettled = () => {
       if (!useAssistantStore.getState().isExpanded) return;
-      if (Date.now() - expandedAtRef.current < 160) return;
+      if (Date.now() - expandedAtRef.current < 350) return;
       handleClose();
     };
 
@@ -381,6 +415,8 @@ export function DynamicIsland() {
     setIsHubReturning(false);
     if (mascotState === "waving") {
       setMascotState("idle", null);
+    } else {
+      clearTransientAlert();
     }
     setExpanded(true);
     soundEngine.play("open", muted);
@@ -393,8 +429,7 @@ export function DynamicIsland() {
       setExpanded(false);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      setMascotState("alert", `Erro ao abrir Hub: ${msg}`);
-      soundEngine.play("alert", muted);
+      showTransientError(`Erro ao abrir Hub: ${msg}`);
     }
   };
 
@@ -493,9 +528,7 @@ export function DynamicIsland() {
       }, 2800);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro ao processar solicitação.";
-      setLastReply({ text: msg, tools: [], isError: true });
-      setMascotState("alert", msg);
-      soundEngine.play("alert", muted);
+      showTransientError(msg);
     } finally {
       setQueryBusy(false);
     }
@@ -539,8 +572,7 @@ export function DynamicIsland() {
         }
       },
       onError: (errMsg) => {
-        setMascotState("alert", errMsg);
-        soundEngine.play("alert", muted);
+        showTransientError(errMsg);
       },
     });
   };
@@ -563,6 +595,10 @@ export function DynamicIsland() {
     mascotState === "alert";
 
   const showStatusBadge = IMPORTANT_BADGE_STATES.has(mascotState);
+  const compactStatusLabel =
+    mascotState === "alert" && !hasActiveAlert ? "Aviso" : meta.shortLabel;
+  const expandedStatusLabel =
+    mascotState === "alert" && !hasActiveAlert ? "Aviso" : meta.label;
 
   return (
     <div className="flex w-full justify-center px-12 pt-4 pb-12">
@@ -682,7 +718,7 @@ export function DynamicIsland() {
                   Online
                 </span>
                 <span className="text-[10px] text-[#9898AD]">
-                  Win+Alt+Espaço
+                  {shortcutLabel}
                 </span>
               </motion.div>
             </motion.div>
@@ -730,7 +766,7 @@ export function DynamicIsland() {
                       className="text-[10.5px] font-medium"
                       style={{ color: meta.rimHex }}
                     >
-                      {meta.shortLabel}
+                      {compactStatusLabel}
                     </span>
                   )}
                 </div>
@@ -1058,15 +1094,15 @@ export function DynamicIsland() {
                             className="h-1.5 w-1.5 rounded-full"
                             style={{ backgroundColor: meta.hex }}
                           />
-                          {meta.label}
+                          {expandedStatusLabel}
                         </span>
                       )}
                     </div>
                     <span
                       className="tabular-nums text-[10.5px] text-[#78788F]"
-                      title="Chamar Sexta-Feira à frente: Win+Alt+Espaço"
+                      title={`Chamar Sexta-Feira à frente: ${shortcutLabel}`}
                     >
-                      Win+Alt+Espaço
+                      {shortcutLabel}
                     </span>
                   </div>
 
@@ -1146,7 +1182,10 @@ export function DynamicIsland() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setLastReply(null)}
+                        onClick={() => {
+                          setLastReply(null);
+                          clearTransientAlert();
+                        }}
                         aria-label="Fechar resposta"
                         className="flex h-6 w-6 items-center justify-center rounded-md text-[#9898AD] hover:bg-white/[0.08] hover:text-[#F4F4F8]"
                       >

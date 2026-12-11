@@ -1,3 +1,10 @@
+import {
+  isTauriRuntime,
+  onVoiceInterim,
+  startNativeVoiceRecognition,
+  stopNativeVoiceRecognition,
+} from "./tauriBridge";
+
 interface SpeechRecognitionEventLike {
   results: ArrayLike<{
     isFinal: boolean;
@@ -32,7 +39,7 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
 }
 
 export function isSpeechInputSupported(): boolean {
-  return getSpeechRecognitionCtor() !== null;
+  return isTauriRuntime() || getSpeechRecognitionCtor() !== null;
 }
 
 export function isSpeechOutputSupported(): boolean {
@@ -41,6 +48,8 @@ export function isSpeechOutputSupported(): boolean {
 
 class VoiceEngine {
   private recognition: SpeechRecognitionInstanceLike | null = null;
+  private nativeSessionId = 0;
+  private unlistenInterim: (() => void) | null = null;
 
   startListening(callbacks: {
     onInterim: (text: string) => void;
@@ -48,13 +57,54 @@ class VoiceEngine {
     onEnd: () => void;
     onError: (message: string) => void;
   }): boolean {
-    const Ctor = getSpeechRecognitionCtor();
-    if (!Ctor) {
-      callbacks.onError("Entrada por microfone não suportada neste runtime WebView.");
-      return false;
+    this.stopListening();
+
+    // No app desktop Tauri (Windows), usa reconhecimento nativo WinRT (pt-BR),
+    // evitando o erro "network" da Web Speech API no WebView2.
+    if (isTauriRuntime()) {
+      const sessionId = ++this.nativeSessionId;
+      void (async () => {
+        try {
+          const unlisten = await onVoiceInterim((partial) => {
+            if (this.nativeSessionId === sessionId) {
+              callbacks.onInterim(partial);
+            }
+          });
+          if (this.nativeSessionId !== sessionId) {
+            unlisten?.();
+            return;
+          }
+          this.unlistenInterim = unlisten;
+
+          const transcript = await startNativeVoiceRecognition();
+          if (this.nativeSessionId !== sessionId) return;
+
+          const clean = transcript.trim();
+          if (clean) {
+            callbacks.onFinal(clean);
+          } else {
+            callbacks.onEnd();
+          }
+        } catch (err) {
+          if (this.nativeSessionId !== sessionId) return;
+          const msg =
+            err instanceof Error ? err.message : typeof err === "string" ? err : "Não foi possível ativar o microfone.";
+          callbacks.onError(msg);
+        } finally {
+          if (this.nativeSessionId === sessionId) {
+            this.unlistenInterim?.();
+            this.unlistenInterim = null;
+          }
+        }
+      })();
+      return true;
     }
 
-    this.stopListening();
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      callbacks.onError("Entrada por microfone não suportada neste navegador.");
+      return false;
+    }
 
     try {
       const rec = new Ctor();
@@ -89,7 +139,9 @@ class VoiceEngine {
         callbacks.onError(
           code === "not-allowed"
             ? "Permissão de microfone negada pelo sistema."
-            : `Erro no microfone (${code}).`
+            : code === "network"
+              ? "Serviço de voz do navegador indisponível. Use o app desktop no Windows."
+              : `Erro no microfone (${code}).`
         );
       };
 
@@ -108,6 +160,14 @@ class VoiceEngine {
   }
 
   stopListening(): void {
+    this.nativeSessionId += 1;
+    if (this.unlistenInterim) {
+      this.unlistenInterim();
+      this.unlistenInterim = null;
+    }
+    if (isTauriRuntime()) {
+      void stopNativeVoiceRecognition();
+    }
     if (this.recognition) {
       try {
         this.recognition.stop();

@@ -17,12 +17,16 @@ let hubReturnedCallback: (() => void) | null = null;
 
 vi.mock("@/lib/tauriBridge", () => ({
   isTauriRuntime: () => false,
+  getActiveShortcut: vi.fn().mockResolvedValue("Ctrl+Shift+Espaço"),
   syncIslandHitbox: (...args: unknown[]) => mockSyncIslandHitbox(...args),
   setIslandLayer: (...args: unknown[]) => mockSetIslandLayer(...args),
   openHubWindow: (...args: unknown[]) => mockOpenHubWindow(...args),
   broadcastSettings: (...args: unknown[]) => mockBroadcastSettings(...args),
   broadcastWorkoutTimer: (...args: unknown[]) => mockBroadcastWorkoutTimer(...args),
   sendDesktopNotification: vi.fn().mockResolvedValue(true),
+  startNativeVoiceRecognition: vi.fn().mockResolvedValue(""),
+  stopNativeVoiceRecognition: vi.fn().mockResolvedValue(undefined),
+  onVoiceInterim: vi.fn().mockResolvedValue(null),
   onIslandShortcutToggle: vi.fn().mockResolvedValue(null),
   onIslandBlur: vi.fn().mockResolvedValue(null),
   onIslandHubReturned: vi.fn().mockImplementation((cb: () => void) => {
@@ -324,5 +328,36 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       { timeout: 1200 }
     );
     expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
+  });
+
+  it("não prende erro temporário em amarelo/Lembrete e limpa automaticamente ao abrir ou fechar", async () => {
+    const user = userEvent.setup();
+    // Simula estado de alerta temporário sem lembrete real da Agenda
+    useAssistantStore.setState({ mascotState: "alert", isExpanded: false, statusMessage: "Erro no microfone" });
+    render(
+      <div>
+        <div data-testid="outside-click">Fora</div>
+        <DynamicIsland />
+      </div>
+    );
+
+    // Sem lembrete real da Agenda, exibe "Aviso" (e não "Lembrete")
+    expect(screen.getByTestId("island-compact-status")).toHaveTextContent("Aviso");
+    expect(screen.queryByText("Lembrete")).not.toBeInTheDocument();
+
+    // Ao abrir o chat para ver, limpa imediatamente o estado amarelo preso
+    await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
+    expect(useAssistantStore.getState().mascotState).toBe("idle");
+    expect(screen.queryByTestId("island-expanded-status-badge")).not.toBeInTheDocument();
+
+    // Ao clicar fora, volta ao repouso preto puro
+    fireEvent.mouseDown(screen.getByTestId("outside-click"));
+    await waitFor(() => {
+      expect(screen.queryByPlaceholderText(/Pergunte as horas/i)).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i })).toHaveAttribute(
+      "data-surface",
+      "resting"
+    );
   });
 });

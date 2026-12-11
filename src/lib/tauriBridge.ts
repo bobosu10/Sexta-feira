@@ -62,11 +62,47 @@ export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
 }
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauriRuntime()) return "0.9.1";
+  if (!isTauriRuntime()) return "0.9.2";
   try {
     return await invoke<string>("get_app_version");
   } catch {
-    return "0.9.1";
+    return "0.9.2";
+  }
+}
+
+export async function getActiveShortcut(): Promise<string> {
+  if (!isTauriRuntime()) return "Ctrl+Shift+Espaço";
+  try {
+    return await invoke<string>("get_active_shortcut");
+  } catch {
+    return "Ctrl+Shift+Espaço";
+  }
+}
+
+export async function startNativeVoiceRecognition(): Promise<string> {
+  if (!isTauriRuntime()) {
+    throw new Error("Reconhecimento nativo disponível apenas no aplicativo desktop.");
+  }
+  return await invoke<string>("start_native_voice_recognition");
+}
+
+export async function stopNativeVoiceRecognition(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke("stop_native_voice_recognition");
+  } catch {
+    // Ignora caso ja parado
+  }
+}
+
+export async function onVoiceInterim(handler: (text: string) => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen<string>("voice:interim", (event) => {
+      if (event.payload) handler(event.payload);
+    });
+  } catch {
+    return null;
   }
 }
 

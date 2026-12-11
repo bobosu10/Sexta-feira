@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.9.2] - 2026-12-11
+
+### Corrigido
+- **Reconhecimento de voz nativo Windows WinRT (`pt-BR`) sem erro `network`** (`src-tauri/src/voice.rs`, `src-tauri/Cargo.toml`, `src/lib/voiceEngine.ts`, `src/lib/tauriBridge.ts`): substituída a chamada à Web Speech API do WebView2 (que falhava com `Erro no microfone (network)`) por reconhecimento de fala nativo do Windows via `Windows::Media::SpeechRecognition` em Rust (`windows 0.62`), com transcrição parcial ao vivo (`voice:interim`), cancelamento imediato e mensagens claras caso a privacidade de fala/microfone do Windows esteja desativada.
+- **Atalho global confiável no Windows 11 com elevação imediata à frente** (`src-tauri/src/lib.rs`, `DynamicIsland.tsx`): substituído `Win + Alt + Espaço` (bloqueado pelo Windows 11 Shell/`MOD_WIN`) por **`Ctrl + Shift + Espaço`** com fallback automático (`Ctrl + Alt + Espaço` → `Alt + Shift + Espaço`), sincronização do atalho ativo via `get_active_shortcut` e elevação síncrona da janela dentro do callback nativo de hotkey para superar o *Foreground Lock* do Windows 11 e trazer a Ilha imediatamente sobre o navegador.
+- **Limpeza automática de erros temporários (fim do "Lembrete" amarelo preso)** (`DynamicIsland.tsx`): erros temporários (microfone/consulta) agora exibem `"Aviso"` em vez de `"Lembrete"`, retornam automaticamente ao estado normal (`idle`) após `3,6s` e são limpos imediatamente ao abrir/fechar o chat ou fechar o cartão de erro.
+- **Cobertura de testes ampliada:** 32 testes automatizados Vitest + 7 testes unitários Rust (`voice::tests` + candidatos de atalho global).
+
+---
+
 ## [0.9.1] - 2026-12-11
 
 ### Alterado e Corrigido

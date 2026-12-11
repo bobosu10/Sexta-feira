@@ -1,3 +1,5 @@
+mod voice;
+
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -44,6 +46,27 @@ impl Default for IslandHitbox {
 
 struct HitboxState(Arc<Mutex<IslandHitbox>>);
 
+struct IslandLayerState(Arc<AtomicBool>);
+
+struct ActiveShortcutState(Arc<Mutex<String>>);
+
+fn shortcut_candidates() -> Vec<(Shortcut, &'static str)> {
+    vec![
+        (
+            Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space),
+            "Ctrl+Shift+Espaço",
+        ),
+        (
+            Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::Space),
+            "Ctrl+Alt+Espaço",
+        ),
+        (
+            Shortcut::new(Some(Modifiers::ALT | Modifiers::SHIFT), Code::Space),
+            "Alt+Shift+Espaço",
+        ),
+    ]
+}
+
 fn normalize_hub_tab(tab: Option<&str>) -> &'static str {
     match tab {
         Some("inicio") => "inicio",
@@ -87,13 +110,29 @@ fn set_click_through(window: WebviewWindow, ignore: bool) -> Result<(), String> 
 }
 
 #[tauri::command]
-fn set_island_layer(window: WebviewWindow, on_top: bool, focus: bool) -> Result<(), String> {
+fn get_active_shortcut(state: State<'_, ActiveShortcutState>) -> String {
+    state
+        .0
+        .lock()
+        .map(|s| s.clone())
+        .unwrap_or_else(|_| "Ctrl+Shift+Espaço".to_string())
+}
+
+#[tauri::command]
+fn set_island_layer(
+    window: WebviewWindow,
+    layer_state: State<'_, IslandLayerState>,
+    on_top: bool,
+    focus: bool,
+) -> Result<(), String> {
     let (always_on_top, always_on_bottom) = resolve_island_layer_flags(on_top);
+    layer_state.0.store(always_on_top, Ordering::SeqCst);
     if always_on_top {
         let _ = window.set_always_on_bottom(false);
         window
             .set_always_on_top(true)
             .map_err(|err| err.to_string())?;
+        let _ = window.unminimize();
         let _ = window.show();
         if focus {
             let _ = window.set_focus();
@@ -385,11 +424,12 @@ fn spawn_open_hub(app: &AppHandle, tab: &'static str) {
     });
 }
 
-fn setup_system_tray(app: &tauri::App) -> tauri::Result<()> {
+fn setup_system_tray(app: &tauri::App, shortcut_label: &str) -> tauri::Result<()> {
+    let toggle_label = format!("Chamar Sexta-Feira ({shortcut_label})");
     let toggle_island = MenuItem::with_id(
         app,
         "tray_toggle_island",
-        "Chamar Sexta-Feira (Win+Alt+Espaço)",
+        &toggle_label,
         true,
         None::<&str>,
     )?;
@@ -471,9 +511,16 @@ fn setup_system_tray(app: &tauri::App) -> tauri::Result<()> {
 pub fn run() {
     let hitbox_arc = Arc::new(Mutex::new(IslandHitbox::default()));
     let watcher_hitbox = Arc::clone(&hitbox_arc);
+    let layer_arc = Arc::new(AtomicBool::new(false));
+    let shortcut_layer = Arc::clone(&layer_arc);
+    let active_shortcut_arc = Arc::new(Mutex::new("Ctrl+Shift+Espaço".to_string()));
+    let setup_shortcut_arc = Arc::clone(&active_shortcut_arc);
 
     tauri::Builder::default()
         .manage(HitboxState(hitbox_arc))
+        .manage(IslandLayerState(layer_arc))
+        .manage(ActiveShortcutState(active_shortcut_arc))
+        .manage(voice::VoiceState::default())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
@@ -501,28 +548,53 @@ pub fn run() {
                 spawn_click_through_watcher(island, watcher_hitbox);
             }
 
-            let _ = setup_system_tray(app);
+            // Registra atalho global confiavel no Windows 11 (sem MOD_WIN bloqueado pelo Shell)
+            // e sobe a janela imediatamente dentro do callback nativo para furar o Foreground Lock do Windows
+            let mut registered_label = "Ctrl+Shift+Espaço".to_string();
+            for (candidate, label) in shortcut_candidates() {
+                let handle_summon = app.handle().clone();
+                let layer_flag = Arc::clone(&shortcut_layer);
+                let result =
+                    app.global_shortcut()
+                        .on_shortcut(candidate, move |_app, _shortcut, event| {
+                            if event.state == ShortcutState::Pressed {
+                                if !layer_flag.load(Ordering::SeqCst) {
+                                    if let Some(island) = handle_summon.get_webview_window("main") {
+                                        let _ = island.set_always_on_bottom(false);
+                                        let _ = island.set_always_on_top(true);
+                                        let _ = island.unminimize();
+                                        let _ = island.show();
+                                        let _ = island.set_focus();
+                                        layer_flag.store(true, Ordering::SeqCst);
+                                    }
+                                }
+                                let _ = handle_summon.emit("island:toggle", ());
+                            }
+                        });
 
-            // Atalho global unico sem conflito no Windows/Opera/Chrome/VS Code/ABNT2 para chamar a Sexta-Feira a frente naquele momento
-            let shortcut_summon =
-                Shortcut::new(Some(Modifiers::SUPER | Modifiers::ALT), Code::Space);
-            let handle_summon = app.handle().clone();
-            let _ = app
-                .global_shortcut()
-                .on_shortcut(shortcut_summon, move |_app, _shortcut, event| {
-                    if event.state == ShortcutState::Pressed {
-                        let _ = handle_summon.emit("island:toggle", ());
-                    }
-                });
+                if result.is_ok() {
+                    registered_label = label.to_string();
+                    break;
+                }
+            }
+
+            if let Ok(mut guard) = setup_shortcut_arc.lock() {
+                *guard = registered_label.clone();
+            }
+
+            let _ = setup_system_tray(app, &registered_label);
 
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             get_app_version,
+            get_active_shortcut,
             set_click_through,
             set_island_layer,
             update_island_hitbox,
-            open_hub_window
+            open_hub_window,
+            voice::start_native_voice_recognition,
+            voice::stop_native_voice_recognition
         ])
         .run(tauri::generate_context!())
         .expect("erro ao executar o aplicativo Sexta-Feira");
@@ -578,6 +650,15 @@ mod tests {
         assert_eq!(rect.width, 264.0);
         assert_eq!(rect.height, 48.0);
         assert_eq!(rect.x * 2.0 + rect.width, ISLAND_WINDOW_WIDTH);
+    }
+
+    #[test]
+    fn shortcut_candidates_prioritize_non_win_key_combos() {
+        let candidates = shortcut_candidates();
+        assert_eq!(candidates.len(), 3);
+        assert_eq!(candidates[0].1, "Ctrl+Shift+Espaço");
+        assert_eq!(candidates[1].1, "Ctrl+Alt+Espaço");
+        assert_eq!(candidates[2].1, "Alt+Shift+Espaço");
     }
 
     #[test]
