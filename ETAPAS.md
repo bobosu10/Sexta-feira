@@ -1,0 +1,68 @@
+# Etapas do Projeto — Assistente Virtual Sexta-Feira
+
+> **Versão atual:** `0.1.0`  
+> **Legenda:** `[x]` Concluído · `[ ]` Pendente  
+> Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
+
+---
+
+## Etapa 0 — Planejamento, Assets e Fundação do Repositório (`v0.1.0`)
+- [x] Definir visão do produto, referências visuais e arquitetura desktop leve (Tauri v2 + React + TypeScript + Tailwind + Motion + SQLite)
+- [x] Criar pasta `assets/` separada por categoria (`animacoes`, `efeitos-sonoros`, `imagens`, `icones`, `fontes`, `projetos-fonte`) e salvar referências visuais
+- [x] Inicializar repositório Git na branch `main` e configurar `.gitignore`
+- [x] Vincular repositório remoto GitHub (`https://github.com/bobosu10/Sexta-feira.git`)
+- [x] Definir arquitetura de inteligência híbrida (Modo Sem IA estilo Alexa + Modo IA na Nuvem com seleção de modelo e nível de pensamento)
+- [x] Configurar controle de versionamento SemVer (`VERSION`, `CHANGELOG.md`, `AGENTS.md`) e este checklist (`ETAPAS.md`)
+
+## Etapa 1 — Preparação do Ambiente no Windows (`v0.1.1`)
+- [ ] Instalar e validar Node.js (LTS) e `pnpm`
+- [ ] Instalar e validar Rust (`rustup` / `cargo`) e Visual Studio C++ Build Tools (para Tauri v2)
+- [ ] Validar runtime Microsoft Edge WebView2 no Windows
+
+## Etapa 2 — Esqueleto do Aplicativo Tauri v2 + Frontend (`v0.2.0`)
+- [ ] Criar base do frontend com React 19 + TypeScript + Vite + Tailwind CSS v4 + Motion + Zustand
+- [ ] Criar backend Rust com Tauri v2 e plugins oficiais (`autostart`, `global-shortcut`, `notification`, `sql`, `tray-icon`)
+- [ ] Sincronizar versionamento SemVer entre `VERSION`, `package.json`, `Cargo.toml` e `tauri.conf.json`
+
+## Etapa 3 — Ilha Dinâmica + Mascote Minimalista + Iluminação por Estado (`v0.3.0`)
+- [ ] Configurar janela da Ilha Dinâmica no topo da tela (`transparent`, `alwaysOnTop`, `decorations: false`, `skipTaskbar`)
+- [ ] Implementar `click-through` dinâmico para cliques fora da pílula passarem normalmente para o desktop
+- [ ] Criar componente modular do Mascote Minimalista (SVG + Motion, inspirado no Poro e referências) pronto para receber Rive/Lottie no futuro
+- [ ] Implementar animações dos estados: normal (respirando/piscando), acenando, pensando, digitando, ouvindo, celebrando, alerta e foco
+- [ ] Implementar sistema de luz dinâmica por estado com **roxo** como cor padrão
+- [ ] Adicionar micro-sons sutis da pasta `assets/efeitos-sonoros/` com controle de mudo na própria ilha
+- [ ] Implementar expansão fluida da Ilha (estilo Dynamic Island) com caixa de comando rápida e botão para abrir o Hub em Tela Cheia
+
+## Etapa 4 — Hub em Tela Cheia + Menu Lateral + SQLite + Tray/Autostart (`v0.4.0`)
+- [ ] Criar janela do Hub Tela Cheia sob demanda (destruída ao fechar para economizar RAM)
+- [ ] Construir layout com menu lateral esquerdo animado (Início, Treinos, Agenda, Financeiro, Configurações)
+- [ ] Criar banco de dados SQLite local e estrutura de tabelas/migrações
+- [ ] Configurar ícone na bandeja do Windows (System Tray), atalho global e inicialização automática com o PC
+
+## Etapa 5 — Módulo de Treinos: Academia & Corrida (`v0.5.0`)
+- [ ] Criar editor de treinos de musculação (fichas customizadas, exercícios, séries, repetições, carga e descanso)
+- [ ] Criar editor e registro de treinos de corrida (rodagem, tiros/intervalados, longão, distância, tempo e cálculo automático de pace)
+- [ ] Integrar timer de descanso e cronômetro de treino com exibição ao vivo na Ilha Dinâmica
+- [ ] Criar painel de histórico e gráficos de evolução (cargas e pace/distância)
+
+## Etapa 6 — Módulo de Agenda & Calendário (`v0.6.0`)
+- [ ] Implementar calendário interativo com visões Mensal, Semanal e Diária
+- [ ] Implementar cadastro de compromissos, tarefas e rotinas recorrentes com cores/categorias
+- [ ] Integrar alertas agendados disparando notificação animada na Ilha Dinâmica (luz Âmbar + efeito sonoro)
+
+## Etapa 7 — Módulo de Investimentos & Financeiro (`v0.7.0`)
+- [ ] Implementar controle de receitas, despesas, categorias e orçamento mensal
+- [ ] Implementar carteira de investimentos (Renda Fixa, Ações, FIIs, ETFs, Cripto, preço médio e metas)
+- [ ] Criar gráficos interativos de distribuição da carteira e evolução patrimonial
+
+## Etapa 8 — Inteligência do Sexta-Feira: Modo Sem IA + IA na Nuvem (`v0.8.0`)
+- [ ] Criar motor local **Sem IA (estilo Alexa)** para utilitários gratuitos e instantâneos: clima atual/previsão (Open-Meteo), hora/data, timers, cálculos, buscas rápidas e comandos locais nos módulos do app
+- [ ] Criar motor de **IA na Nuvem** inspirado no Antigravity: seleção de provedor, modelo, nível de pensamento (*thinking/reasoning*) e alternância fácil entre Modo Com IA e Modo Sem IA
+- [ ] Conectar *tool calling* da IA aos módulos locais (criar treino, agendar evento, registrar gasto/aporte, consultar resumo do dia)
+- [ ] Integrar estados visuais do mascote em tempo real durante as consultas (Ouvindo → Pensando → Digitando → Concluído)
+- [ ] Adicionar suporte opcional de voz (entrada por microfone e leitura de respostas)
+
+## Etapa 9 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)
+- [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações quando inativo
+- [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, backup/restauração do SQLite, chaves de API seguras)
+- [ ] Gerar instalador otimizado para Windows (`.exe` / `.msi`) e lançar release `v1.0.0`

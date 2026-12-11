@@ -1,0 +1,19 @@
+# Changelog — Projeto Sexta-Feira
+
+Todas as alterações notáveis deste projeto são documentadas neste arquivo seguindo o padrão [Semantic Versioning (SemVer)](https://semver.org/lang/pt-BR/) no formato `MAJOR.MINOR.PATCH` (`X.Y.Z`):
+
+- **MAJOR (`X.0.0`):** mudanças incompatíveis na arquitetura, banco de dados ou APIs internas.
+- **MINOR (`0.Y.0`):** novas funcionalidades, módulos ou melhorias relevantes compatíveis.
+- **PATCH (`0.0.Z`):** correções de bugs, ajustes visuais pontuais ou melhorias de documentação/manutenção.
+
+---
+
+## [0.1.0] - 2026-12-11
+
+### Adicionado
+- Estrutura inicial do repositório Git na branch `main` e `.gitignore` configurado para Tauri/Node/Rust/SQLite.
+- Pasta [`assets/`](assets/README.md) organizada em subpastas (`animacoes`, `efeitos-sonoros`, `imagens`, `icones`, `fontes`, `projetos-fonte`) com as 5 imagens de referência salvas.
+- Checklist principal de acompanhamento em [`ETAPAS.md`](ETAPAS.md).
+- Regras locais do projeto e política de versionamento SemVer em [`AGENTS.md`](AGENTS.md) e arquivo [`VERSION`](VERSION).
+- Vínculo com o repositório remoto `https://github.com/bobosu10/Sexta-feira.git`.
+- Definição da arquitetura final: Tauri v2 + React + TypeScript + Tailwind CSS v4 + Motion + SQLite, mascote minimalista com iluminação dinâmica (padrão roxo) e modo híbrido de inteligência (Sem IA estilo Alexa + IA na nuvem com escolha de modelo e nível de pensamento).
