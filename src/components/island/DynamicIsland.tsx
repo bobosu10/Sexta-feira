@@ -464,7 +464,7 @@ export function DynamicIsland() {
   };
 
   return (
-    <div className="flex w-full justify-center pt-2">
+    <div className="flex w-full justify-center px-12 pt-4 pb-12">
       <motion.div
         ref={containerRef}
         layout
@@ -487,7 +487,7 @@ export function DynamicIsland() {
         }
         className={`relative overflow-hidden border bg-[#0A0A0F]/95 text-[#F4F4F8] backdrop-blur-xl outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
           isExpanded
-            ? "w-[544px] rounded-[26px] px-4 pt-3 pb-3.5"
+            ? "flex max-h-[556px] w-[544px] flex-col rounded-[26px] px-4 pt-3 pb-3.5"
             : hasActiveAlert
               ? "h-[48px] w-[328px] cursor-pointer rounded-[24px] px-3"
               : hasActiveTimer
@@ -496,8 +496,8 @@ export function DynamicIsland() {
         }`}
         style={{
           borderColor: `rgba(${meta.rgb}, ${isExpanded ? 0.34 : 0.28})`,
-          boxShadow: `0 12px 32px rgba(0, 0, 0, 0.52), 0 0 26px rgba(${meta.rgb}, ${
-            mascotState === "focus" ? 0.14 : 0.26
+          boxShadow: `0 6px 18px -6px rgba(0, 0, 0, 0.45), 0 2px 12px -4px rgba(${meta.rgb}, ${
+            mascotState === "focus" ? 0.12 : 0.24
           }), inset 0 1px 0 rgba(255, 255, 255, 0.08)`,
         }}
       >
@@ -601,7 +601,7 @@ export function DynamicIsland() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: -4 }}
               transition={{ duration: 0.18 }}
-              className="relative z-10 flex flex-col gap-3"
+              className="relative z-10 flex min-h-0 flex-col gap-2.5"
             >
               {/* Barra superior de navegacao e controles (estilo Referencia 5) */}
               <div className="flex items-center justify-between">
@@ -939,7 +939,9 @@ export function DynamicIsland() {
                   </form>
 
                   <p className="truncate text-[11px] text-[#8E8EA6]">
-                    {statusMessage || meta.hint}
+                    {lastReply && statusMessage === lastReply.text
+                      ? meta.hint
+                      : statusMessage || meta.hint}
                   </p>
                 </div>
               </div>
@@ -948,14 +950,19 @@ export function DynamicIsland() {
               {lastReply && (
                 <div
                   data-testid="island-reply-card"
-                  className={`flex flex-col gap-2 rounded-2xl border px-3.5 py-2.5 text-[12px] leading-relaxed ${
+                  className={`flex min-h-0 flex-col gap-2 rounded-2xl border px-3.5 py-2.5 text-[12px] leading-relaxed ${
                     lastReply.isError
                       ? "border-amber-400/40 bg-amber-500/12 text-amber-100"
                       : "border-white/[0.08] bg-[#14141F]/95 text-[#E8E8F4]"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="whitespace-pre-line break-words">{lastReply.text}</p>
+                    <div
+                      data-testid="island-reply-scroll"
+                      className="island-scroll max-h-[168px] min-w-0 flex-1 overflow-y-auto pr-1"
+                    >
+                      <p className="whitespace-pre-line break-words">{lastReply.text}</p>
+                    </div>
                     <div className="flex shrink-0 items-center gap-1">
                       <button
                         type="button"

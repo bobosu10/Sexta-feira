@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.8.1] - 2026-12-11
+
+### Corrigido
+- **Recorte inferior e perda das bordas arredondadas na Ilha Dinâmica** (`src-tauri/tauri.conf.json`, `DynamicIsland.tsx`, `src/index.css`): ampliada a área transparente da janela da Ilha de `580×290` para `640×620` (com tudo fora da hitbox permanecendo 100% *click-through*), adicionado limite de altura (`max-h-[556px]`) preservando os cantos arredondados (`rounded-[26px]`) e a barra inferior de estados, e incluída rolagem suave dedicada (`island-scroll`, `max-h-[168px]`) para respostas longas no cartão de chat.
+- **Sombra preta retangular ao redor da Ilha** (`DynamicIsland.tsx`, `src-tauri/src/lib.rs`): adicionadas margens transparentes generosas (`px-12 pt-4 pb-12` — 48px laterais, 16px no topo e 48px na base), recalibrada a `box-shadow` para desaparecer completamente antes das bordas da janela sem recorte retangular, desativada explicitamente a sombra nativa DWM (`set_shadow(false)`) no setup Rust e ajustada a hitbox padrão centralizada (`x: 188`, `y: 16`).
+- **Polimento visual do cartão de resposta** (`DynamicIsland.tsx`): eliminada a duplicação do texto completo da resposta na linha de dica acima do cartão quando a resposta já está exibida.
+- **Cobertura de testes ampliada:** 29 testes automatizados Vitest + 4 testes unitários Rust validando hitbox centralizada, preservação de bordas arredondadas e área rolável de resposta.
+
+---
+
 ## [0.8.0] - 2026-12-11
 
 ### Adicionado

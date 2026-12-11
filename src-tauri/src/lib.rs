@@ -17,12 +17,16 @@ struct IslandHitbox {
     height: f64,
 }
 
+const ISLAND_WINDOW_WIDTH: f64 = 640.0;
+const ISLAND_DEFAULT_WIDTH: f64 = 264.0;
+const ISLAND_DEFAULT_TOP: f64 = 16.0;
+
 impl Default for IslandHitbox {
     fn default() -> Self {
         Self {
-            x: 158.0,
-            y: 8.0,
-            width: 264.0,
+            x: (ISLAND_WINDOW_WIDTH - ISLAND_DEFAULT_WIDTH) / 2.0,
+            y: ISLAND_DEFAULT_TOP,
+            width: ISLAND_DEFAULT_WIDTH,
             height: 48.0,
         }
     }
@@ -432,6 +436,7 @@ pub fn run() {
         )
         .setup(move |app| {
             if let Some(island) = app.get_webview_window("main") {
+                let _ = island.set_shadow(false);
                 position_island_top_center(&island);
                 spawn_click_through_watcher(island, watcher_hitbox);
             }
@@ -500,6 +505,16 @@ mod tests {
             rect,
             10.0
         ));
+    }
+
+    #[test]
+    fn default_hitbox_is_centered_within_island_window() {
+        let rect = IslandHitbox::default();
+        assert_eq!(rect.x, 188.0);
+        assert_eq!(rect.y, 16.0);
+        assert_eq!(rect.width, 264.0);
+        assert_eq!(rect.height, 48.0);
+        assert_eq!(rect.x * 2.0 + rect.width, ISLAND_WINDOW_WIDTH);
     }
 
     #[test]

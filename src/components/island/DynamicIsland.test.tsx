@@ -209,4 +209,33 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
     expect(useAgendaAlertStore.getState().activeAlert).toBeNull();
     expect(useAssistantStore.getState().mascotState).toBe("idle");
   });
+
+  it("preserva bordas arredondadas, área rolável na resposta e barra inferior sem duplicar texto", async () => {
+    const user = userEvent.setup();
+    useAssistantStore.setState({ isExpanded: true });
+    render(<DynamicIsland />);
+
+    const input = screen.getByPlaceholderText(/Pergunte as horas/i);
+    await user.type(input, "25 + 17");
+    await user.click(screen.getByRole("button", { name: /Enviar comando/i }));
+
+    const replyCard = await screen.findByTestId("island-reply-card");
+    expect(replyCard).toHaveTextContent("Resultado: 42.");
+
+    // Área de resposta deve ter rolagem controlada para não estourar a altura da janela
+    const scrollArea = screen.getByTestId("island-reply-scroll");
+    expect(scrollArea.className).toContain("overflow-y-auto");
+    expect(scrollArea.className).toContain("max-h-[168px]");
+
+    // Container principal mantém limite de altura e bordas arredondadas completas
+    const region = screen.getByRole("region", { name: /Ilha Dinâmica Sexta-Feira/i });
+    expect(region.className).toContain("rounded-[26px]");
+    expect(region.className).toContain("max-h-[556px]");
+
+    // Seletor inferior de estados permanece acessível junto com a resposta
+    expect(screen.getByRole("button", { name: "Foco" })).toBeInTheDocument();
+
+    // Não duplica o texto da resposta na linha de dica acima do cartão
+    expect(screen.getAllByText(/Resultado: 42\./)).toHaveLength(1);
+  });
 });

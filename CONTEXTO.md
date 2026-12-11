@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.8.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.7.0`; `v0.8.0` pronto localmente)
-- **Última entrega concluída:** **Etapa 8 (`v0.8.0`)** — Inteligência Híbrida do Sexta-Feira (Modo Sem IA estilo Alexa com Open-Meteo, hora/data, timers, calculadora segura, busca local e ações nos módulos + Modo IA na Nuvem com Gemini/OpenAI/Claude/Custom, nível de pensamento, *tool calling* local real, transições do mascote em tempo real e voz opcional) validado via `pnpm verify` (28 testes Vitest + build + 3 testes Rust).
+- **Versão:** `0.8.1`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.7.0`; `v0.8.0` e `v0.8.1` prontos localmente)
+- **Última entrega concluída:** **Hotfix Visual da Ilha Dinâmica (`v0.8.1`)** — corrigido recorte inferior/perda das bordas arredondadas ao exibir respostas no chat (janela transparente ampliada para `640×620` mantendo *click-through* + `max-h-[556px]` + rolagem suave `island-scroll`), eliminada a sombra preta retangular externa (`set_shadow(false)` + margens transparentes `48px/16px/48px` + `box-shadow` calibrada) e removida duplicação do texto na dica, validado via `pnpm verify` (29 testes Vitest + build + 4 testes Rust).
 - **Próximo passo exato:** **Etapa 9 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)** (auditoria de consumo RAM/CPU em idle + suspensão inteligente de animações quando inativo, Configurações completas com cores de luz + backup/restauração do SQLite + atalhos, e geração do instalador Windows `.exe`/`.msi` para release `v1.0.0`).
-- **Pendências:** Push da tag `v0.8.0` aguardando autorização explícita do usuário.
+- **Pendências:** Push das tags `v0.8.0` e `v0.8.1` aguardando autorização explícita do usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Atalho global da Ilha: `Ctrl + Shift + Espaço`)
