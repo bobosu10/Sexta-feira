@@ -26,17 +26,21 @@ vi.mock("@/lib/database", () => ({
 }));
 
 vi.mock("@/lib/tauriBridge", () => ({
-  getAppVersion: vi.fn().mockResolvedValue("0.5.0"),
+  getAppVersion: vi.fn().mockResolvedValue("0.6.0"),
   getAutostartEnabled: vi.fn().mockResolvedValue(false),
   setAutostartEnabled: (...args: unknown[]) => mockSetAutostartEnabled(...args),
   sendDesktopNotification: (...args: unknown[]) => mockSendNotification(...args),
   broadcastSettings: (...args: unknown[]) => mockBroadcastSettings(...args),
   broadcastWorkoutTimer: vi.fn().mockResolvedValue(undefined),
+  broadcastAgendaChanged: vi.fn().mockResolvedValue(undefined),
+  broadcastAgendaAlert: vi.fn().mockResolvedValue(undefined),
   onHubNavigate: vi.fn().mockResolvedValue(null),
   onSettingsUpdated: vi.fn().mockResolvedValue(null),
   onWorkoutTimerUpdate: vi.fn().mockResolvedValue(null),
   requestWorkoutTimerSync: vi.fn().mockResolvedValue(undefined),
   onWorkoutTimerSyncRequest: vi.fn().mockResolvedValue(null),
+  onAgendaChanged: vi.fn().mockResolvedValue(null),
+  onAgendaAlert: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock("@/lib/soundEngine", () => ({

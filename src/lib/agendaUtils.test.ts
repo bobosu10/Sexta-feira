@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import {
+  doesEventOccurOnDate,
+  expandEventsForRange,
+  findDueAgendaAlerts,
+  getMonthGridDates,
+  getWeekDates,
+  type AgendaEvent,
+} from "./agendaUtils";
+
+function makeEvent(overrides: Partial<AgendaEvent>): AgendaEvent {
+  return {
+    id: "evt_1",
+    title: "Reunião",
+    description: "",
+    category: "trabalho",
+    color: "#38BDF8",
+    startAt: new Date(2026, 11, 11, 14, 0, 0).toISOString(), // 11 dez 2026 (Sexta) 14:00
+    endAt: null,
+    isTask: false,
+    completed: false,
+    remindBeforeMin: 10,
+    recurrence: "none",
+    recurrenceDays: [],
+    lastRemindedOccurrence: null,
+    createdAt: new Date(2026, 11, 1).toISOString(),
+    ...overrides,
+  };
+}
+
+describe("agendaUtils — calendário, recorrências e alertas agendados", () => {
+  it("gera grades de 42 dias (Mensal) e 7 dias (Semanal)", () => {
+    const anchor = new Date(2026, 11, 11);
+    const monthGrid = getMonthGridDates(anchor);
+    const weekGrid = getWeekDates(anchor);
+
+    expect(monthGrid).toHaveLength(42);
+    expect(monthGrid[0].getDay()).toBe(0); // Domingo
+    expect(weekGrid).toHaveLength(7);
+    expect(weekGrid[0].getDay()).toBe(0);
+    expect(weekGrid[6].getDay()).toBe(6);
+  });
+
+  it("expande corretamente rotinas diárias, dias úteis, semanais e mensais", () => {
+    const daily = makeEvent({ id: "d", recurrence: "daily" });
+    expect(doesEventOccurOnDate(daily, new Date(2026, 11, 10))).toBe(false); // antes do inicio
+    expect(doesEventOccurOnDate(daily, new Date(2026, 11, 11))).toBe(true);
+    expect(doesEventOccurOnDate(daily, new Date(2026, 11, 13))).toBe(true);
+
+    const weekdays = makeEvent({ id: "wd", recurrence: "weekdays" });
+    expect(doesEventOccurOnDate(weekdays, new Date(2026, 11, 11))).toBe(true); // Sexta
+    expect(doesEventOccurOnDate(weekdays, new Date(2026, 11, 12))).toBe(false); // Sabado
+    expect(doesEventOccurOnDate(weekdays, new Date(2026, 11, 14))).toBe(true); // Segunda
+
+    // Semanal apenas Seg (1) e Sex (5)
+    const weekly = makeEvent({ id: "wk", recurrence: "weekly", recurrenceDays: [1, 5] });
+    expect(doesEventOccurOnDate(weekly, new Date(2026, 11, 14))).toBe(true); // Seg
+    expect(doesEventOccurOnDate(weekly, new Date(2026, 11, 15))).toBe(false); // Ter
+    expect(doesEventOccurOnDate(weekly, new Date(2026, 11, 18))).toBe(true); // Sex
+
+    // Mensal no dia 31 -> em fevereiro (28 dias) ajusta para dia 28
+    const monthly = makeEvent({
+      id: "mo",
+      startAt: new Date(2026, 0, 31, 9, 0, 0).toISOString(),
+      recurrence: "monthly",
+    });
+    expect(doesEventOccurOnDate(monthly, new Date(2026, 1, 28))).toBe(true);
+
+    const expanded = expandEventsForRange(
+      [weekdays],
+      new Date(2026, 11, 11),
+      new Date(2026, 11, 15)
+    );
+    // Sex 11, Seg 14, Ter 15 => 3 ocorrencias
+    expect(expanded).toHaveLength(3);
+  });
+
+  it("detecta alertas pendentes na janela de antecedência sem duplicar ocorrências já avisadas", () => {
+    const start = new Date(2026, 11, 11, 14, 0, 0);
+    const ev = makeEvent({ startAt: start.toISOString(), remindBeforeMin: 10 });
+
+    // 13:45 (15 min antes) -> ainda nao vence
+    expect(findDueAgendaAlerts([ev], new Date(2026, 11, 11, 13, 45, 0))).toHaveLength(0);
+
+    // 13:52 (8 min antes) -> dispara alerta
+    const due = findDueAgendaAlerts([ev], new Date(2026, 11, 11, 13, 52, 0));
+    expect(due).toHaveLength(1);
+    expect(due[0].title).toBe("Reunião");
+    expect(due[0].minutesUntilStart).toBe(8);
+
+    // Ja avisado nesta ocorrencia -> nao duplica
+    const alreadyReminded = { ...ev, lastRemindedOccurrence: due[0].occurrenceKey };
+    expect(findDueAgendaAlerts([alreadyReminded], new Date(2026, 11, 11, 13, 55, 0))).toHaveLength(0);
+
+    // Tarefa concluida ou sem alerta -> nao dispara
+    const doneTask = makeEvent({ isTask: true, completed: true });
+    const silentEv = makeEvent({ remindBeforeMin: -1 });
+    expect(findDueAgendaAlerts([doneTask, silentEv], new Date(2026, 11, 11, 13, 55, 0))).toHaveLength(0);
+  });
+});

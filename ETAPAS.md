@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.5.0`  
+> **Versão atual:** `0.6.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -48,9 +48,9 @@
 - [x] Criar painel de histórico e gráficos de evolução (cargas e pace/distância)
 
 ## Etapa 6 — Módulo de Agenda & Calendário (`v0.6.0`)
-- [ ] Implementar calendário interativo com visões Mensal, Semanal e Diária
-- [ ] Implementar cadastro de compromissos, tarefas e rotinas recorrentes com cores/categorias
-- [ ] Integrar alertas agendados disparando notificação animada na Ilha Dinâmica (luz Âmbar + efeito sonoro)
+- [x] Implementar calendário interativo com visões Mensal, Semanal e Diária
+- [x] Implementar cadastro de compromissos, tarefas e rotinas recorrentes com cores/categorias
+- [x] Integrar alertas agendados disparando notificação animada na Ilha Dinâmica (luz Âmbar + efeito sonoro)
 
 ## Etapa 7 — Módulo de Investimentos & Financeiro (`v0.7.0`)
 - [ ] Implementar controle de receitas, despesas, categorias e orçamento mensal

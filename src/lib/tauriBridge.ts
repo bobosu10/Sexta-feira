@@ -7,6 +7,7 @@ import {
   sendNotification,
 } from "@tauri-apps/plugin-notification";
 import type { AssistantMode } from "@/stores/assistantStore";
+import type { AgendaAlertPayload } from "./agendaUtils";
 import type { WorkoutTimerSnapshot } from "./workoutUtils";
 
 export type HubTabId = "inicio" | "treinos" | "agenda" | "financeiro" | "configuracoes";
@@ -51,11 +52,11 @@ export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
 }
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauriRuntime()) return "0.5.0";
+  if (!isTauriRuntime()) return "0.6.0";
   try {
     return await invoke<string>("get_app_version");
   } catch {
-    return "0.5.0";
+    return "0.6.0";
   }
 }
 
@@ -138,6 +139,46 @@ export async function onWorkoutTimerSyncRequest(
   if (!isTauriRuntime()) return null;
   try {
     return await listen("workout:timer:request-sync", () => handler());
+  } catch {
+    return null;
+  }
+}
+
+export async function broadcastAgendaChanged(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await emit("agenda:changed", { updatedAt: Date.now() });
+  } catch {
+    // Sem ouvintes ativos
+  }
+}
+
+export async function onAgendaChanged(handler: () => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen("agenda:changed", () => handler());
+  } catch {
+    return null;
+  }
+}
+
+export async function broadcastAgendaAlert(payload: AgendaAlertPayload): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await emit("agenda:alert", payload);
+  } catch {
+    // Sem ouvintes ativos
+  }
+}
+
+export async function onAgendaAlert(
+  handler: (payload: AgendaAlertPayload) => void
+): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen<AgendaAlertPayload>("agenda:alert", (event) => {
+      if (event.payload) handler(event.payload);
+    });
   } catch {
     return null;
   }

@@ -193,75 +193,6 @@ function StatusItem({
   );
 }
 
-export function AgendaPreviewView({ counts }: { counts: DashboardCounts }) {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const today = now.getDate();
-  const monthLabel = now.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-  const firstDayOfWeek = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const cells: Array<number | null> = [
-    ...Array.from({ length: firstDayOfWeek }, () => null),
-    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
-  ];
-
-  return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.07] pb-4">
-        <div>
-          <h2 className="text-xl font-semibold tracking-[-0.025em] text-[#F4F4F8]">
-            Agenda & Calendário
-          </h2>
-          <p className="mt-1 text-[13px] text-[#8E8EA6]">
-            Tabela `agenda_events` pronta no SQLite. Cadastro completo, visões semanal/diária e
-            alertas na Ilha entram na Etapa 6.
-          </p>
-        </div>
-        <span className="tabular-nums rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[12px] font-medium text-amber-300">
-          {counts.agendaEvents} compromissos salvos
-        </span>
-      </div>
-
-      <div className="rounded-2xl border border-white/[0.07] bg-[#111119] p-5">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-[15px] font-semibold capitalize text-[#F4F4F8]">{monthLabel}</h3>
-          <span className="text-[12px] text-[#8A8AA2]">Hoje: dia {today}</span>
-        </div>
-
-        <div className="grid grid-cols-7 gap-2 text-center text-[11px] font-medium text-[#76768E]">
-          {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d) => (
-            <div key={d} className="py-1">
-              {d}
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-1 grid grid-cols-7 gap-2">
-          {cells.map((day, idx) => {
-            const isToday = day === today;
-            return (
-              <div
-                key={idx}
-                className={`tabular-nums flex h-12 items-center justify-center rounded-xl text-[13px] ${
-                  day === null
-                    ? "bg-transparent"
-                    : isToday
-                      ? "border border-violet-400/50 bg-violet-500/20 font-semibold text-violet-200"
-                      : "border border-white/[0.04] bg-white/[0.02] text-[#C8C8D8]"
-                }`}
-              >
-                {day ?? ""}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function FinanceiroPreviewView({ counts }: { counts: DashboardCounts }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
@@ -502,7 +433,7 @@ export function ConfiguracoesView({
             </p>
             <p className="text-[12px] text-[#7D7D95]">
               {counts.engine === "sqlite"
-                ? "Banco inicializado com 9 tabelas e migrações v1–v2 aplicadas com sucesso."
+                ? "Banco inicializado com 9 tabelas e migrações v1–v3 aplicadas com sucesso."
                 : "Executando fora do Tauri (modo preview no navegador)."}
             </p>
           </div>

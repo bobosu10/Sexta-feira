@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
+  BellRing,
   Calendar,
   Cpu,
   Dumbbell,
@@ -20,7 +21,9 @@ import {
   X,
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
+import { useAgendaAlertWatcher } from "@/hooks/useAgendaAlertWatcher";
 import { useWorkoutTimerTick } from "@/hooks/useWorkoutTimerTick";
+import { formatTimeHHMM } from "@/lib/agendaUtils";
 import { getSetting, setSetting } from "@/lib/database";
 import { soundEngine } from "@/lib/soundEngine";
 import {
@@ -33,6 +36,7 @@ import {
   type HubTabId,
 } from "@/lib/tauriBridge";
 import { formatDurationClock, type WorkoutTimerSnapshot } from "@/lib/workoutUtils";
+import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
 import {
   MASCOT_STATE_META,
   MASCOT_STATE_ORDER,
@@ -99,7 +103,28 @@ export function DynamicIsland() {
     onRestFinished: handleRestFinished,
   });
 
+  useAgendaAlertWatcher();
+  const activeAlert = useAgendaAlertStore((s) => s.activeAlert);
+  const dismissAlert = useAgendaAlertStore((s) => s.dismissAlert);
+
   const hasActiveTimer = workoutTimer.status !== "idle";
+  const hasActiveAlert = activeAlert !== null;
+
+  const handleDismissAlert = () => {
+    dismissAlert();
+    if (mascotState === "alert") {
+      setMascotState("idle", null);
+    }
+    soundEngine.play("close", muted);
+  };
+
+  const handleOpenAlertInAgenda = () => {
+    dismissAlert();
+    if (mascotState === "alert") {
+      setMascotState("idle", null);
+    }
+    void launchHub("agenda");
+  };
 
   // Hidrata preferencias do SQLite e sincroniza alteracoes vindas do Hub
   useEffect(() => {
@@ -169,7 +194,7 @@ export function DynamicIsland() {
       observer.disconnect();
       window.removeEventListener("resize", pushHitbox);
     };
-  }, [pushHitbox, isExpanded, hasActiveTimer]);
+  }, [pushHitbox, isExpanded, hasActiveTimer, hasActiveAlert]);
 
   // Escuta atalho global Ctrl+Shift+Space vindo do Tauri v2
   useEffect(() => {
@@ -401,9 +426,11 @@ export function DynamicIsland() {
         className={`relative overflow-hidden border bg-[#0A0A0F]/95 text-[#F4F4F8] backdrop-blur-xl outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
           isExpanded
             ? "w-[544px] rounded-[26px] px-4 pt-3 pb-3.5"
-            : hasActiveTimer
-              ? "h-[48px] w-[308px] cursor-pointer rounded-[24px] px-3"
-              : "h-[48px] w-[264px] cursor-pointer rounded-[24px] px-3"
+            : hasActiveAlert
+              ? "h-[48px] w-[328px] cursor-pointer rounded-[24px] px-3"
+              : hasActiveTimer
+                ? "h-[48px] w-[308px] cursor-pointer rounded-[24px] px-3"
+                : "h-[48px] w-[264px] cursor-pointer rounded-[24px] px-3"
         }`}
         style={{
           borderColor: `rgba(${meta.rgb}, ${isExpanded ? 0.34 : 0.28})`,
@@ -466,9 +493,17 @@ export function DynamicIsland() {
                 </div>
               </div>
 
-              {/* Indicador compacto de timer ao vivo OU os 4 pontos dos modulos */}
+              {/* Indicador compacto de lembrete Âmbar, timer ao vivo OU os 4 pontos dos modulos */}
               <div className="flex items-center gap-2.5">
-                {hasActiveTimer ? (
+                {activeAlert ? (
+                  <div
+                    data-testid="island-compact-alert"
+                    className="inline-flex max-w-[148px] items-center gap-1.5 rounded-full border border-amber-400/55 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200"
+                  >
+                    <BellRing className="h-3 w-3 shrink-0 animate-pulse text-amber-300" />
+                    <span className="truncate">{activeAlert.title}</span>
+                  </div>
+                ) : hasActiveTimer ? (
                   <div
                     data-testid="island-compact-timer"
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold ${
@@ -587,6 +622,57 @@ export function DynamicIsland() {
                   </button>
                 </div>
               </div>
+
+              {/* Banner animado de alerta da Agenda (luz Ambar) */}
+              {activeAlert && (
+                <motion.div
+                  data-testid="island-agenda-alert"
+                  initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-amber-400/45 bg-amber-500/14 px-3.5 py-2.5"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300">
+                      <BellRing className="h-4 w-4 animate-pulse" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: activeAlert.color }}
+                        />
+                        <p className="truncate text-[12.5px] font-semibold text-[#FFF7E6]">
+                          {activeAlert.title}
+                        </p>
+                      </div>
+                      <p className="tabular-nums text-[10.5px] text-amber-200/85">
+                        {activeAlert.minutesUntilStart <= 0
+                          ? `Começando agora (${formatTimeHHMM(new Date(activeAlert.startAt))})`
+                          : `Em ${activeAlert.minutesUntilStart} min · ${formatTimeHHMM(new Date(activeAlert.startAt))}`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleOpenAlertInAgenda}
+                      aria-label="Ver lembrete na Agenda"
+                      className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-semibold text-[#140F04] transition-opacity hover:opacity-90 active:scale-95"
+                    >
+                      Ver Agenda
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDismissAlert}
+                      aria-label="Dispensar lembrete"
+                      className="rounded-lg border border-amber-300/25 bg-black/20 px-2 py-1 text-[11px] font-medium text-amber-100 hover:bg-black/35 active:scale-95"
+                    >
+                      Dispensar
+                    </button>
+                  </div>
+                </motion.div>
+              )}
 
               {/* Barra de Timer de Descanso / Cronometro de Treino ao vivo */}
               {hasActiveTimer && (

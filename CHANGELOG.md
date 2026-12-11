@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.6.0] - 2026-12-11
+
+### Adicionado
+- **Módulo completo de Agenda & Calendário** (`AgendaView`, `AgendaCalendar`, `AgendaFormPanel`):
+  - **Calendário interativo com 3 visões:** **Mensal** (grade de 42 dias com chips coloridos), **Semanal** (7 colunas com cards ordenados por horário e toggle rápido de tarefas) e **Diária** (linha do dia detalhada com descrição, categoria, recorrência e antecedência do alerta), além de navegação Anterior / Hoje / Próximo.
+  - **Cadastro completo de compromissos, tarefas e rotinas recorrentes** (`agendaDb.ts`, `agendaUtils.ts`): suporte a categorias (`Pessoal`, `Trabalho`, `Saúde`, `Estudos`, `Finanças`), paleta de cores personalizável, marcação de conclusão de tarefas, recorrência (`Único`, `Diária`, `Dias úteis`, `Semanal` com seleção dos dias da semana e `Mensal`) e configuração de antecedência do lembrete.
+  - **Alertas agendados animados na Ilha Dinâmica** (`useAgendaAlertWatcher`, `agendaAlertStore`, `DynamicIsland.tsx`): monitor leve 24/7 na Ilha que sincroniza via `agenda:changed` / `agenda:alert`, dispara **luz Âmbar (`#F59E0B`)**, **efeito sonoro**, **notificação nativa do Windows** e banner interativo na Ilha (compacta e expandida) com ações **Ver Agenda** e **Dispensar**, além do botão **Testar alerta na Ilha** no Hub.
+- **Migração SQLite v3** em `src-tauri/src/lib.rs`: novas colunas `recurrence`, `recurrence_days` e `last_reminded_occurrence` em `agenda_events` para suportar rotinas recorrentes e evitar disparos duplicados de alertas.
+- **Cobertura de testes ampliada:** 19 testes automatizados Vitest (`agendaUtils.test.ts`, `AgendaView.test.tsx`, `DynamicIsland.test.tsx`, `HubApp.test.tsx`, `TreinosView.test.tsx`, `workoutUtils.test.ts`) + 3 testes unitários Rust validando migrações v1, v2 e v3.
+
+---
+
 ## [0.5.0] - 2026-12-11
 
 ### Adicionado

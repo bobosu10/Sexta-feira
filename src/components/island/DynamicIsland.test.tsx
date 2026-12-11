@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DynamicIsland } from "./DynamicIsland";
+import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
 import { MASCOT_STATE_META, MASCOT_STATE_ORDER, useAssistantStore } from "@/stores/assistantStore";
 import { INITIAL_WORKOUT_TIMER, useWorkoutTimerStore } from "@/stores/workoutTimerStore";
 
@@ -23,9 +24,12 @@ vi.mock("@/lib/tauriBridge", () => ({
   onWorkoutTimerUpdate: vi.fn().mockResolvedValue(null),
   requestWorkoutTimerSync: vi.fn().mockResolvedValue(undefined),
   onWorkoutTimerSyncRequest: vi.fn().mockResolvedValue(null),
+  onAgendaChanged: vi.fn().mockResolvedValue(null),
+  onAgendaAlert: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock("@/lib/database", () => ({
+  getDb: vi.fn().mockResolvedValue(null),
   getSetting: vi.fn().mockImplementation((_key: string, fallback: string) => Promise.resolve(fallback)),
   setSetting: (...args: unknown[]) => mockSetSetting(...args),
 }));
@@ -47,6 +51,7 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
       statusMessage: null,
     });
     useWorkoutTimerStore.setState({ timer: { ...INITIAL_WORKOUT_TIMER } });
+    useAgendaAlertStore.setState({ activeAlert: null });
     window.localStorage.clear();
   });
 
@@ -166,5 +171,36 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
     await user.click(screen.getByRole("button", { name: /Encerrar timer de treino/i }));
     expect(useWorkoutTimerStore.getState().timer.status).toBe("idle");
     expect(mockBroadcastWorkoutTimer).toHaveBeenCalled();
+  });
+
+  it("exibe alerta animado da Agenda (luz Âmbar) na Ilha e permite abrir ou dispensar", async () => {
+    const user = userEvent.setup();
+    useAssistantStore.setState({ mascotState: "alert" });
+    useAgendaAlertStore.setState({
+      activeAlert: {
+        eventId: "evt_1",
+        occurrenceKey: "2026-12-11T16:00",
+        title: "Dentista",
+        category: "saude",
+        color: "#10B981",
+        startAt: new Date(2026, 11, 11, 16, 0, 0).toISOString(),
+        remindBeforeMin: 10,
+        minutesUntilStart: 10,
+        triggeredAtMs: Date.now(),
+      },
+    });
+    render(<DynamicIsland />);
+
+    // Modo compacto mostra alerta Ambar
+    expect(screen.getByTestId("island-compact-alert")).toHaveTextContent("Dentista");
+
+    // Expande e verifica banner de alerta com acoes
+    await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
+    expect(screen.getByTestId("island-agenda-alert")).toBeInTheDocument();
+
+    // Dispensa alerta -> volta mascote ao idle
+    await user.click(screen.getByRole("button", { name: /Dispensar lembrete/i }));
+    expect(useAgendaAlertStore.getState().activeAlert).toBeNull();
+    expect(useAssistantStore.getState().mascotState).toBe("idle");
   });
 });

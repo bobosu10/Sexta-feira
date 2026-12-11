@@ -290,6 +290,16 @@ fn build_migrations() -> Vec<Migration> {
         "#,
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 3,
+            description: "adiciona_recorrencia_e_alertas_agenda",
+            sql: r#"
+            ALTER TABLE agenda_events ADD COLUMN recurrence TEXT NOT NULL DEFAULT 'none';
+            ALTER TABLE agenda_events ADD COLUMN recurrence_days TEXT;
+            ALTER TABLE agenda_events ADD COLUMN last_reminded_occurrence TEXT;
+        "#,
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -475,7 +485,7 @@ mod tests {
     #[test]
     fn migrations_include_all_core_tables() {
         let migrations = build_migrations();
-        assert_eq!(migrations.len(), 2);
+        assert_eq!(migrations.len(), 3);
         let sql_v1 = migrations[0].sql;
         for table in [
             "app_settings",
@@ -498,6 +508,15 @@ mod tests {
             "workout_exercise_logs",
         ] {
             assert!(sql_v2.contains(token), "Estrutura ausente na migracao v2: {token}");
+        }
+
+        let sql_v3 = migrations[2].sql;
+        for token in [
+            "recurrence",
+            "recurrence_days",
+            "last_reminded_occurrence",
+        ] {
+            assert!(sql_v3.contains(token), "Estrutura ausente na migracao v3: {token}");
         }
     }
 }
