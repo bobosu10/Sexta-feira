@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.7.0] - 2026-12-11
+
+### Adicionado
+- **Módulo completo de Investimentos & Financeiro** (`FinanceiroView`, `CashflowTab`, `PortfolioTab`, `FinanceAnalyticsTab`):
+  - **Fluxo de Caixa & Orçamento Mensal:** controle de receitas e despesas por mês (navegação mensal, saldo, taxa de poupança, filtros por tipo) e definição de tetos mensais por categoria com barras de progresso dinâmicas (verde/âmbar/vermelho).
+  - **Carteira de Investimentos & Metas Patrimoniais** (`financeDb.ts`, `financeUtils.ts`): suporte a **Renda Fixa**, **Ações**, **FIIs**, **ETFs** e **Cripto**, cálculo automático de custo, valor atual, rentabilidade (`R$` e `%`), função **Aporte** com recálculo automático de **preço médio ponderado**, e painel de **Metas Patrimoniais** com aportes rápidos e acompanhamento percentual.
+  - **Gráficos Interativos Recharts:** gráfico Donut de **Distribuição da Carteira** por classe de ativo com legenda percentual, gráfico de **Evolução Patrimonial** (com alternância para **Receitas × Despesas** mensais) e ranking de **Despesas por Categoria**.
+- **Migração SQLite v4** em `src-tauri/src/lib.rs`: novas tabelas `finance_budgets` (orçamentos mensais) e `finance_snapshots` (histórico mensal de evolução patrimonial), totalizando 11 tabelas locais offline-first.
+- **Cobertura de testes ampliada:** 24 testes automatizados Vitest (`financeUtils.test.ts`, `FinanceiroView.test.tsx`, `agendaUtils.test.ts`, `AgendaView.test.tsx`, `workoutUtils.test.ts`, `TreinosView.test.tsx`, `DynamicIsland.test.tsx`, `HubApp.test.tsx`) + 3 testes unitários Rust validando migrações v1–v4.
+
+---
+
 ## [0.6.0] - 2026-12-11
 
 ### Adicionado

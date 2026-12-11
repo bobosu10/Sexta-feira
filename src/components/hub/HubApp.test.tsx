@@ -26,7 +26,7 @@ vi.mock("@/lib/database", () => ({
 }));
 
 vi.mock("@/lib/tauriBridge", () => ({
-  getAppVersion: vi.fn().mockResolvedValue("0.6.0"),
+  getAppVersion: vi.fn().mockResolvedValue("0.7.0"),
   getAutostartEnabled: vi.fn().mockResolvedValue(false),
   setAutostartEnabled: (...args: unknown[]) => mockSetAutostartEnabled(...args),
   sendDesktopNotification: (...args: unknown[]) => mockSendNotification(...args),

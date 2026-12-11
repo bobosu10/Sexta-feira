@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.6.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.5.0`; `v0.6.0` pronto localmente)
-- **Última entrega concluída:** **Etapa 6 (`v0.6.0`)** — Módulo de Agenda & Calendário (visões Mensal, Semanal e Diária, CRUD de compromissos/tarefas/rotinas recorrentes com cores e categorias, Migração SQLite v3 e monitor 24/7 de alertas disparando luz Âmbar + som + notificação nativa na Ilha Dinâmica) validado via `pnpm verify` (19 testes Vitest + build + 3 testes Rust).
-- **Próximo passo exato:** **Etapa 7 — Módulo de Investimentos & Financeiro (`v0.7.0`)** (controle de receitas/despesas/categorias/orçamento mensal, carteira de investimentos com Renda Fixa/Ações/FIIs/ETFs/Cripto + preço médio e metas patrimoniais, e gráficos Recharts de distribuição e evolução patrimonial).
-- **Pendências:** Push da tag `v0.6.0` aguardando autorização explícita do usuário.
+- **Versão:** `0.7.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.6.0`; `v0.7.0` pronto localmente)
+- **Última entrega concluída:** **Etapa 7 (`v0.7.0`)** — Módulo de Investimentos & Financeiro (Fluxo de Caixa + Orçamento Mensal, Carteira de Investimentos com Renda Fixa/Ações/FIIs/ETFs/Cripto e recálculo automático de preço médio, Metas Patrimoniais, Migração SQLite v4 com 11 tabelas e gráficos Recharts de distribuição e evolução patrimonial) validado via `pnpm verify` (24 testes Vitest + build + 3 testes Rust).
+- **Próximo passo exato:** **Etapa 8 — Inteligência do Sexta-Feira: Modo Sem IA + IA na Nuvem (`v0.8.0`)** (motor local Sem IA estilo Alexa para clima Open-Meteo, hora/data, timers, cálculos e comandos nos módulos locais + motor de IA na Nuvem com seleção de provedor, modelo, nível de pensamento e *tool calling* + estados visuais em tempo real + suporte opcional de voz).
+- **Pendências:** Push da tag `v0.7.0` aguardando autorização explícita do usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Atalho global da Ilha: `Ctrl + Shift + Espaço`)
@@ -21,8 +21,8 @@
 
 ## Mapa de Arquivos Principais
 - `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` — Regras, rotina de testes e SemVer.
-- `src-tauri/src/lib.rs` / `src-tauri/capabilities/default.json` — Ilha + `click-through`, `open_hub_window` async, Tray, SQLite v1–v3 (9 tabelas) e testes unitários Rust.
-- `src/lib/database.ts`, `src/lib/workoutsDb.ts`, `src/lib/workoutUtils.ts` (+ `.test.ts`), `src/lib/agendaDb.ts`, `src/lib/agendaUtils.ts` (+ `.test.ts`) e `src/lib/tauriBridge.ts`.
-- `src/stores/assistantStore.ts`, `src/stores/workoutTimerStore.ts`, `src/stores/agendaAlertStore.ts`, `src/hooks/useWorkoutTimerTick.ts` e `src/hooks/useAgendaAlertWatcher.ts`.
+- `src-tauri/src/lib.rs` / `src-tauri/capabilities/default.json` — Ilha + `click-through`, `open_hub_window` async, Tray, SQLite v1–v4 (11 tabelas) e testes unitários Rust.
+- `src/lib/` — `database.ts`, `tauriBridge.ts`, `workoutsDb.ts` / `workoutUtils.ts`, `agendaDb.ts` / `agendaUtils.ts`, `financeDb.ts` / `financeUtils.ts`.
+- `src/stores/` & `src/hooks/` — `assistantStore`, `workoutTimerStore`, `agendaAlertStore`, `useWorkoutTimerTick`, `useAgendaAlertWatcher`.
 - `src/components/island/DynamicIsland.tsx` (+ `.test.tsx`) e `src/components/mascot/` — Ilha Dinâmica com timer de treino e alertas Âmbar da Agenda.
-- `src/components/hub/HubApp.tsx` (+ `.test.tsx`), `HubSidebar.tsx`, `HubViews.tsx`, `src/components/hub/treinos/` e `src/components/hub/agenda/` (`AgendaView`, `AgendaCalendar`, `AgendaFormPanel`, `AgendaView.test.tsx`).
+- `src/components/hub/` — `HubApp.tsx` (+ `.test.tsx`), `HubSidebar.tsx`, `HubViews.tsx`, `treinos/`, `agenda/` e `financeiro/` (`FinanceiroView`, `CashflowTab`, `PortfolioTab`, `FinanceAnalyticsTab`, `FinanceiroView.test.tsx`).

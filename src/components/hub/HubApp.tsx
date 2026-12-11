@@ -20,12 +20,9 @@ import {
 } from "@/lib/tauriBridge";
 import { type AssistantMode, useAssistantStore } from "@/stores/assistantStore";
 import { HUB_NAV_ITEMS, HubSidebar } from "./HubSidebar";
-import {
-  ConfiguracoesView,
-  FinanceiroPreviewView,
-  InicioView,
-} from "./HubViews";
+import { ConfiguracoesView, InicioView } from "./HubViews";
 import { AgendaView } from "./agenda/AgendaView";
+import { FinanceiroView } from "./financeiro/FinanceiroView";
 import { TreinosView } from "./treinos/TreinosView";
 
 interface HubAppProps {
@@ -46,7 +43,7 @@ export function HubApp({ initialTab }: HubAppProps) {
   const { muted, assistantMode, setMuted, setAssistantMode } = useAssistantStore();
   const [activeTab, setActiveTab] = useState<HubTabId>(initialTab);
   const [collapsed, setCollapsed] = useState(false);
-  const [version, setVersion] = useState("0.6.0");
+  const [version, setVersion] = useState("0.7.0");
   const [counts, setCounts] = useState<DashboardCounts>(EMPTY_COUNTS);
   const [autostartEnabled, setAutostartState] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
@@ -230,7 +227,7 @@ export function HubApp({ initialTab }: HubAppProps) {
               )}
               {activeTab === "treinos" && <TreinosView onDataChanged={refreshData} />}
               {activeTab === "agenda" && <AgendaView onDataChanged={refreshData} />}
-              {activeTab === "financeiro" && <FinanceiroPreviewView counts={counts} />}
+              {activeTab === "financeiro" && <FinanceiroView onDataChanged={refreshData} />}
               {activeTab === "configuracoes" && (
                 <ConfiguracoesView
                   counts={counts}

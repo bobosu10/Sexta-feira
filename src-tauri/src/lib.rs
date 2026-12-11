@@ -300,6 +300,26 @@ fn build_migrations() -> Vec<Migration> {
         "#,
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 4,
+            description: "adiciona_orcamento_e_evolucao_patrimonial",
+            sql: r#"
+            CREATE TABLE IF NOT EXISTS finance_budgets (
+                category TEXT PRIMARY KEY,
+                monthly_limit REAL NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS finance_snapshots (
+                month TEXT PRIMARY KEY,
+                invested_total REAL NOT NULL DEFAULT 0,
+                cash_balance REAL NOT NULL DEFAULT 0,
+                net_worth REAL NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL
+            );
+        "#,
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -485,7 +505,7 @@ mod tests {
     #[test]
     fn migrations_include_all_core_tables() {
         let migrations = build_migrations();
-        assert_eq!(migrations.len(), 3);
+        assert_eq!(migrations.len(), 4);
         let sql_v1 = migrations[0].sql;
         for table in [
             "app_settings",
@@ -517,6 +537,11 @@ mod tests {
             "last_reminded_occurrence",
         ] {
             assert!(sql_v3.contains(token), "Estrutura ausente na migracao v3: {token}");
+        }
+
+        let sql_v4 = migrations[3].sql;
+        for table in ["finance_budgets", "finance_snapshots"] {
+            assert!(sql_v4.contains(table), "Tabela ausente na migracao v4: {table}");
         }
     }
 }

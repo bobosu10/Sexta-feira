@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.6.0`  
+> **Versão atual:** `0.7.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -53,9 +53,9 @@
 - [x] Integrar alertas agendados disparando notificação animada na Ilha Dinâmica (luz Âmbar + efeito sonoro)
 
 ## Etapa 7 — Módulo de Investimentos & Financeiro (`v0.7.0`)
-- [ ] Implementar controle de receitas, despesas, categorias e orçamento mensal
-- [ ] Implementar carteira de investimentos (Renda Fixa, Ações, FIIs, ETFs, Cripto, preço médio e metas)
-- [ ] Criar gráficos interativos de distribuição da carteira e evolução patrimonial
+- [x] Implementar controle de receitas, despesas, categorias e orçamento mensal
+- [x] Implementar carteira de investimentos (Renda Fixa, Ações, FIIs, ETFs, Cripto, preço médio e metas)
+- [x] Criar gráficos interativos de distribuição da carteira e evolução patrimonial
 
 ## Etapa 8 — Inteligência do Sexta-Feira: Modo Sem IA + IA na Nuvem (`v0.8.0`)
 - [ ] Criar motor local **Sem IA (estilo Alexa)** para utilitários gratuitos e instantâneos: clima atual/previsão (Open-Meteo), hora/data, timers, cálculos, buscas rápidas e comandos locais nos módulos do app

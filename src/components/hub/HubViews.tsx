@@ -6,14 +6,11 @@ import {
   Database,
   Dumbbell,
   Keyboard,
-  PiggyBank,
   Power,
   Sparkles,
-  Target,
   TrendingUp,
   Volume2,
   VolumeX,
-  Wallet,
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import type { DashboardCounts } from "@/lib/database";
@@ -144,7 +141,7 @@ export function InicioView({
         <StatusItem
           icon={Database}
           label="Banco SQLite"
-          value={counts.engine === "sqlite" ? "Conectado (9 tabelas)" : "Modo Preview"}
+          value={counts.engine === "sqlite" ? "Conectado (11 tabelas)" : "Modo Preview"}
           ok={counts.engine === "sqlite"}
         />
         <StatusItem
@@ -188,64 +185,6 @@ function StatusItem({
       <div className="min-w-0">
         <p className="text-[11px] text-[#7B7B93]">{label}</p>
         <p className="truncate text-[12.5px] font-medium text-[#E4E4F0]">{value}</p>
-      </div>
-    </div>
-  );
-}
-
-export function FinanceiroPreviewView({ counts }: { counts: DashboardCounts }) {
-  return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.07] pb-4">
-        <div>
-          <h2 className="text-xl font-semibold tracking-[-0.025em] text-[#F4F4F8]">
-            Investimentos & Financeiro
-          </h2>
-          <p className="mt-1 text-[13px] text-[#8E8EA6]">
-            Tabelas SQLite prontas (`finance_transactions`, `finance_investments`, `finance_goals`).
-            Fluxo de caixa, carteira e gráficos entram na Etapa 7.
-          </p>
-        </div>
-        <span className="tabular-nums rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-[12px] font-medium text-sky-300">
-          {counts.financeTransactions} lançamentos · {counts.financeInvestments} ativos
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {[
-          {
-            icon: Wallet,
-            title: "Fluxo de Caixa Mensal",
-            desc: "Receitas, despesas fixas e variáveis, categorias customizadas e orçamento.",
-            color: "text-emerald-300 bg-emerald-500/15",
-          },
-          {
-            icon: PiggyBank,
-            title: "Carteira de Investimentos",
-            desc: "Renda Fixa, Ações, FIIs, ETFs e Cripto com preço médio e alocação visual.",
-            color: "text-sky-300 bg-sky-500/15",
-          },
-          {
-            icon: Target,
-            title: "Metas Patrimoniais",
-            desc: "Acompanhamento de objetivos com progresso e projeção mensal.",
-            color: "text-violet-300 bg-violet-500/15",
-          },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <div
-              key={item.title}
-              className="rounded-2xl border border-white/[0.07] bg-[#111119] p-5"
-            >
-              <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${item.color}`}>
-                <Icon className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 text-[15px] font-semibold text-[#F4F4F8]">{item.title}</h3>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#8E8EA6]">{item.desc}</p>
-            </div>
-          );
-        })}
       </div>
     </div>
   );
@@ -433,7 +372,7 @@ export function ConfiguracoesView({
             </p>
             <p className="text-[12px] text-[#7D7D95]">
               {counts.engine === "sqlite"
-                ? "Banco inicializado com 9 tabelas e migrações v1–v3 aplicadas com sucesso."
+                ? "Banco inicializado com 11 tabelas e migrações v1–v4 aplicadas com sucesso."
                 : "Executando fora do Tauri (modo preview no navegador)."}
             </p>
           </div>
