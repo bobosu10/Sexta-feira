@@ -8,6 +8,11 @@
   --ink-muted: #9898ad;
   --mascot-glow: #8b5cf6;
   --mascot-glow-rgb: 139, 92, 246;
+  --chart-emerald: #10b981;
+  --chart-sky: #38bdf8;
+  --chart-violet: #8b5cf6;
+  --chart-amber: #f59e0b;
+  --chart-grid: rgba(255, 255, 255, 0.07);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }

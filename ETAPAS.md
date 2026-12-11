@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.4.1`  
+> **Versão atual:** `0.5.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -42,10 +42,10 @@
 - [x] Corrigir abertura assíncrona do Hub no Windows, liberar escrita SQLite (`sql:allow-execute`) e instituir rotina obrigatória de testes automatizados (`pnpm verify`: Vitest + Build + `cargo test`)
 
 ## Etapa 5 — Módulo de Treinos: Academia & Corrida (`v0.5.0`)
-- [ ] Criar editor de treinos de musculação (fichas customizadas, exercícios, séries, repetições, carga e descanso)
-- [ ] Criar editor e registro de treinos de corrida (rodagem, tiros/intervalados, longão, distância, tempo e cálculo automático de pace)
-- [ ] Integrar timer de descanso e cronômetro de treino com exibição ao vivo na Ilha Dinâmica
-- [ ] Criar painel de histórico e gráficos de evolução (cargas e pace/distância)
+- [x] Criar editor de treinos de musculação (fichas customizadas, exercícios, séries, repetições, carga e descanso)
+- [x] Criar editor e registro de treinos de corrida (rodagem, tiros/intervalados, longão, distância, tempo e cálculo automático de pace)
+- [x] Integrar timer de descanso e cronômetro de treino com exibição ao vivo na Ilha Dinâmica
+- [x] Criar painel de histórico e gráficos de evolução (cargas e pace/distância)
 
 ## Etapa 6 — Módulo de Agenda & Calendário (`v0.6.0`)
 - [ ] Implementar calendário interativo com visões Mensal, Semanal e Diária

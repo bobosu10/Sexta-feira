@@ -7,6 +7,7 @@ import {
   sendNotification,
 } from "@tauri-apps/plugin-notification";
 import type { AssistantMode } from "@/stores/assistantStore";
+import type { WorkoutTimerSnapshot } from "./workoutUtils";
 
 export type HubTabId = "inicio" | "treinos" | "agenda" | "financeiro" | "configuracoes";
 
@@ -50,11 +51,11 @@ export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
 }
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauriRuntime()) return "0.4.0";
+  if (!isTauriRuntime()) return "0.5.0";
   try {
     return await invoke<string>("get_app_version");
   } catch {
-    return "0.4.0";
+    return "0.5.0";
   }
 }
 
@@ -95,6 +96,48 @@ export async function onSettingsUpdated(
     return await listen<SyncedSettingsPayload>("settings:updated", (event) => {
       if (event.payload) handler(event.payload);
     });
+  } catch {
+    return null;
+  }
+}
+
+export async function broadcastWorkoutTimer(snapshot: WorkoutTimerSnapshot): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await emit("workout:timer", snapshot);
+  } catch {
+    // Sem ouvintes ativos
+  }
+}
+
+export async function onWorkoutTimerUpdate(
+  handler: (snapshot: WorkoutTimerSnapshot) => void
+): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen<WorkoutTimerSnapshot>("workout:timer", (event) => {
+      if (event.payload) handler(event.payload);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function requestWorkoutTimerSync(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await emit("workout:timer:request-sync", { requestedAt: Date.now() });
+  } catch {
+    // Sem ouvintes ativos
+  }
+}
+
+export async function onWorkoutTimerSyncRequest(
+  handler: () => void
+): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen("workout:timer:request-sync", () => handler());
   } catch {
     return null;
   }

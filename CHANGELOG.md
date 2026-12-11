@@ -8,6 +8,19 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.5.0] - 2026-12-11
+
+### Adicionado
+- **Módulo completo de Treinos — Academia & Corrida** (`TreinosView`, `GymTab`, `RunningTab`, `WorkoutAnalyticsTab`):
+  - **Musculação:** editor completo de fichas customizadas (CRUD, reordenação de exercícios, séries, repetições, carga em kg, descanso em segundos, modelos prontos A/B/C e registro de sessões concluídas com atualização opcional das cargas na ficha).
+  - **Corrida:** editor e registro de corridas por subtipo (**Rodagem**, **Tiros / Intervalados**, **Longão**, **Tempo / Prova**), modelos reutilizáveis e **calculadora automática de pace (min/km)**, velocidade média e projeções 5K/10K em tempo real.
+  - **Timer de descanso & cronômetro ao vivo na Ilha Dinâmica:** sincronização em tempo real entre Hub e Ilha via eventos Tauri (`workout:timer` / `workout:timer:request-sync`) + timestamps leves sem polling em idle; controles de pausar, retomar, `+15s` e encerrar tanto na Ilha (compacta e expandida) quanto no Hub, com alerta sonoro e notificação nativa ao concluir o descanso, além de comandos rápidos (`descanso 60`, `cronometro`) na Ilha.
+  - **Histórico & Gráficos de Evolução (Recharts):** KPIs consolidados, gráfico de evolução de cargas por exercício ou volume total (kg), gráfico de corrida com alternância entre Distância (km) e Pace (min/km), e histórico filtrável com exclusão.
+- **Migração SQLite v2** em `src-tauri/src/lib.rs`: novas colunas `run_subtype`, `duration_seconds` e `total_volume_kg` em `workout_logs`, além da tabela `workout_exercise_logs` para progressão histórica de cargas por exercício.
+- **Cobertura de testes ampliada:** 13 testes automatizados Vitest (`workoutUtils.test.ts`, `TreinosView.test.tsx`, `DynamicIsland.test.tsx`, `HubApp.test.tsx`) + 3 testes unitários Rust validando migrações v1 e v2.
+
+---
+
 ## [0.4.1] - 2026-12-11
 
 ### Corrigido

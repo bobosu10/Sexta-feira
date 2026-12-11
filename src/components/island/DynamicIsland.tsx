@@ -8,13 +8,19 @@ import {
   Home,
   Maximize2,
   Mic,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
   Sparkles,
+  Timer,
   TrendingUp,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
+import { useWorkoutTimerTick } from "@/hooks/useWorkoutTimerTick";
 import { getSetting, setSetting } from "@/lib/database";
 import { soundEngine } from "@/lib/soundEngine";
 import {
@@ -22,15 +28,18 @@ import {
   onIslandShortcutToggle,
   onSettingsUpdated,
   openHubWindow,
+  sendDesktopNotification,
   syncIslandHitbox,
   type HubTabId,
 } from "@/lib/tauriBridge";
+import { formatDurationClock, type WorkoutTimerSnapshot } from "@/lib/workoutUtils";
 import {
   MASCOT_STATE_META,
   MASCOT_STATE_ORDER,
   type MascotState,
   useAssistantStore,
 } from "@/stores/assistantStore";
+import { useWorkoutTimerStore } from "@/stores/workoutTimerStore";
 
 const ISLAND_SPRING = {
   type: "spring" as const,
@@ -60,6 +69,37 @@ export function DynamicIsland() {
 
   const [commandText, setCommandText] = useState("");
   const [look, setLook] = useState({ x: 0, y: 0 });
+
+  const startRestTimer = useWorkoutTimerStore((s) => s.startRestTimer);
+  const startStopwatch = useWorkoutTimerStore((s) => s.startStopwatch);
+  const pauseTimer = useWorkoutTimerStore((s) => s.pauseTimer);
+  const resumeTimer = useWorkoutTimerStore((s) => s.resumeTimer);
+  const addRestSeconds = useWorkoutTimerStore((s) => s.addRestSeconds);
+  const resetTimer = useWorkoutTimerStore((s) => s.resetTimer);
+
+  const handleRestFinished = useCallback(
+    (finishedTimer: WorkoutTimerSnapshot) => {
+      const currentMuted = useAssistantStore.getState().muted;
+      setMascotState("alert", `Descanso concluído: ${finishedTimer.label}`);
+      soundEngine.play("alert", currentMuted);
+      void sendDesktopNotification(
+        "Descanso concluído!",
+        `${finishedTimer.label} — pronto para a próxima série.`
+      );
+    },
+    [setMascotState]
+  );
+
+  const {
+    timer: workoutTimer,
+    displaySeconds: timerSeconds,
+    progressRatio: timerProgress,
+  } = useWorkoutTimerTick({
+    respondToSync: true,
+    onRestFinished: handleRestFinished,
+  });
+
+  const hasActiveTimer = workoutTimer.status !== "idle";
 
   // Hidrata preferencias do SQLite e sincroniza alteracoes vindas do Hub
   useEffect(() => {
@@ -129,7 +169,7 @@ export function DynamicIsland() {
       observer.disconnect();
       window.removeEventListener("resize", pushHitbox);
     };
-  }, [pushHitbox, isExpanded]);
+  }, [pushHitbox, isExpanded, hasActiveTimer]);
 
   // Escuta atalho global Ctrl+Shift+Space vindo do Tauri v2
   useEffect(() => {
@@ -284,7 +324,15 @@ export function DynamicIsland() {
         void launchHub("inicio");
         return;
       }
-      if (lower.includes("hora") || lower.includes("horas")) {
+      if (lower.startsWith("descanso") || lower.startsWith("timer")) {
+        const matchSec = lower.match(/\d+/);
+        const seconds = matchSec ? Math.max(5, Number.parseInt(matchSec[0], 10)) : 60;
+        startRestTimer(seconds, `Descanso ${seconds}s`);
+        reply = `Timer de descanso de ${seconds}s iniciado ao vivo na Ilha.`;
+      } else if (lower.includes("cronometro") || lower.includes("cronômetro")) {
+        startStopwatch("Treino ao vivo");
+        reply = "Cronômetro de treino iniciado na Ilha Dinâmica.";
+      } else if (lower.includes("hora") || lower.includes("horas")) {
         const now = new Date().toLocaleTimeString("pt-BR", {
           hour: "2-digit",
           minute: "2-digit",
@@ -353,7 +401,9 @@ export function DynamicIsland() {
         className={`relative overflow-hidden border bg-[#0A0A0F]/95 text-[#F4F4F8] backdrop-blur-xl outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
           isExpanded
             ? "w-[544px] rounded-[26px] px-4 pt-3 pb-3.5"
-            : "h-[48px] w-[264px] cursor-pointer rounded-[24px] px-3"
+            : hasActiveTimer
+              ? "h-[48px] w-[308px] cursor-pointer rounded-[24px] px-3"
+              : "h-[48px] w-[264px] cursor-pointer rounded-[24px] px-3"
         }`}
         style={{
           borderColor: `rgba(${meta.rgb}, ${isExpanded ? 0.34 : 0.28})`,
@@ -416,14 +466,34 @@ export function DynamicIsland() {
                 </div>
               </div>
 
-              {/* 4 mini indicadores de modulos (tributo direto a Referencia 4) */}
+              {/* Indicador compacto de timer ao vivo OU os 4 pontos dos modulos */}
               <div className="flex items-center gap-2.5">
-                <div className="grid grid-cols-2 gap-1" aria-hidden="true">
-                  <span className="h-2 w-2 rounded-full bg-violet-400/90" />
-                  <span className="h-2 w-2 rounded-full bg-emerald-400/90" />
-                  <span className="h-2 w-2 rounded-full bg-amber-400/90" />
-                  <span className="h-2 w-2 rounded-full bg-sky-400/90" />
-                </div>
+                {hasActiveTimer ? (
+                  <div
+                    data-testid="island-compact-timer"
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold ${
+                      workoutTimer.status === "finished"
+                        ? "border-amber-400/50 bg-amber-500/20 text-amber-200"
+                        : workoutTimer.mode === "rest"
+                          ? "border-emerald-400/45 bg-emerald-500/18 text-emerald-200"
+                          : "border-violet-400/45 bg-violet-500/18 text-violet-200"
+                    }`}
+                  >
+                    <Timer className="h-3 w-3 shrink-0" />
+                    <span className="tabular-nums">
+                      {workoutTimer.status === "finished"
+                        ? "Pronto!"
+                        : formatDurationClock(timerSeconds)}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-1" aria-hidden="true">
+                    <span className="h-2 w-2 rounded-full bg-violet-400/90" />
+                    <span className="h-2 w-2 rounded-full bg-emerald-400/90" />
+                    <span className="h-2 w-2 rounded-full bg-amber-400/90" />
+                    <span className="h-2 w-2 rounded-full bg-sky-400/90" />
+                  </div>
+                )}
               </div>
             </motion.div>
           ) : (
@@ -517,6 +587,121 @@ export function DynamicIsland() {
                   </button>
                 </div>
               </div>
+
+              {/* Barra de Timer de Descanso / Cronometro de Treino ao vivo */}
+              {hasActiveTimer && (
+                <div
+                  data-testid="island-expanded-timer"
+                  className={`flex flex-col gap-2 rounded-2xl border px-3.5 py-2.5 ${
+                    workoutTimer.status === "finished"
+                      ? "border-amber-400/45 bg-amber-500/12"
+                      : workoutTimer.mode === "rest"
+                        ? "border-emerald-400/35 bg-emerald-500/10"
+                        : "border-violet-400/35 bg-violet-500/10"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Timer
+                        className={`h-4 w-4 shrink-0 ${
+                          workoutTimer.status === "finished"
+                            ? "text-amber-300"
+                            : workoutTimer.mode === "rest"
+                              ? "text-emerald-300"
+                              : "text-violet-300"
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-[11.5px] font-semibold text-[#F4F4F8]">
+                          {workoutTimer.label}
+                        </p>
+                        <p className="text-[10px] text-[#9898AD]">
+                          {workoutTimer.mode === "rest"
+                            ? workoutTimer.status === "finished"
+                              ? "Descanso finalizado — próxima série!"
+                              : workoutTimer.status === "paused"
+                                ? "Descanso pausado"
+                                : "Descanso em andamento"
+                            : workoutTimer.status === "paused"
+                              ? "Cronômetro pausado"
+                              : "Cronômetro de treino"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <span className="tabular-nums mr-1 text-[16px] font-bold text-[#F4F4F8]">
+                        {formatDurationClock(timerSeconds)}
+                      </span>
+
+                      {workoutTimer.status === "running" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            pauseTimer();
+                            soundEngine.play("tick", muted);
+                          }}
+                          aria-label="Pausar timer de treino"
+                          title="Pausar"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/12 bg-white/[0.06] text-[#F4F4F8] hover:bg-white/[0.12] active:scale-95"
+                        >
+                          <Pause className="h-3.5 w-3.5" />
+                        </button>
+                      ) : workoutTimer.status === "paused" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            resumeTimer();
+                            soundEngine.play("tick", muted);
+                          }}
+                          aria-label="Retomar timer de treino"
+                          title="Retomar"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500 text-[#06130E] hover:opacity-90 active:scale-95"
+                        >
+                          <Play className="h-3.5 w-3.5" />
+                        </button>
+                      ) : null}
+
+                      {workoutTimer.mode === "rest" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            addRestSeconds(15);
+                            soundEngine.play("tick", muted);
+                          }}
+                          aria-label="Adicionar 15 segundos ao descanso"
+                          className="inline-flex h-7 items-center gap-0.5 rounded-lg border border-white/12 bg-white/[0.06] px-2 text-[10.5px] font-medium text-[#E4E4F0] hover:bg-white/[0.12] active:scale-95"
+                        >
+                          <Plus className="h-3 w-3" />
+                          <span>15s</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          resetTimer();
+                          soundEngine.play("close", muted);
+                        }}
+                        aria-label="Encerrar timer de treino"
+                        title="Encerrar timer"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-[#B8B8CC] hover:border-rose-400/40 hover:bg-rose-500/15 hover:text-rose-200 active:scale-95"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {workoutTimer.mode === "rest" && (
+                    <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                      <div
+                        className="h-full rounded-full bg-emerald-400 transition-[width] duration-200"
+                        style={{ width: `${Math.round(timerProgress * 100)}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Area central: Mascote + Comando Rapido */}
               <div className="flex items-center gap-3.5 rounded-2xl border border-white/[0.07] bg-[#12121A]/90 px-3.5 py-3">

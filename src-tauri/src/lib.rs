@@ -179,10 +179,11 @@ fn spawn_click_through_watcher(window: WebviewWindow, hitbox: Arc<Mutex<IslandHi
 }
 
 fn build_migrations() -> Vec<Migration> {
-    vec![Migration {
-        version: 1,
-        description: "cria_esquema_inicial_sexta_feira",
-        sql: r#"
+    vec![
+        Migration {
+            version: 1,
+            description: "cria_esquema_inicial_sexta_feira",
+            sql: r#"
             CREATE TABLE IF NOT EXISTS app_settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL,
@@ -266,8 +267,30 @@ fn build_migrations() -> Vec<Migration> {
                 created_at TEXT NOT NULL
             );
         "#,
-        kind: MigrationKind::Up,
-    }]
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 2,
+            description: "expande_treinos_corrida_e_cargas",
+            sql: r#"
+            ALTER TABLE workout_logs ADD COLUMN run_subtype TEXT;
+            ALTER TABLE workout_logs ADD COLUMN duration_seconds INTEGER;
+            ALTER TABLE workout_logs ADD COLUMN total_volume_kg REAL;
+
+            CREATE TABLE IF NOT EXISTS workout_exercise_logs (
+                id TEXT PRIMARY KEY,
+                log_id TEXT NOT NULL,
+                exercise_name TEXT NOT NULL,
+                sets INTEGER NOT NULL DEFAULT 3,
+                reps TEXT NOT NULL DEFAULT '10',
+                weight_kg REAL NOT NULL DEFAULT 0,
+                performed_at TEXT NOT NULL,
+                FOREIGN KEY (log_id) REFERENCES workout_logs(id) ON DELETE CASCADE
+            );
+        "#,
+            kind: MigrationKind::Up,
+        },
+    ]
 }
 
 fn spawn_open_hub(app: &AppHandle, tab: &'static str) {
@@ -452,8 +475,8 @@ mod tests {
     #[test]
     fn migrations_include_all_core_tables() {
         let migrations = build_migrations();
-        assert_eq!(migrations.len(), 1);
-        let sql = migrations[0].sql;
+        assert_eq!(migrations.len(), 2);
+        let sql_v1 = migrations[0].sql;
         for table in [
             "app_settings",
             "workout_plans",
@@ -464,7 +487,17 @@ mod tests {
             "finance_investments",
             "finance_goals",
         ] {
-            assert!(sql.contains(table), "Tabela ausente na migracao: {table}");
+            assert!(sql_v1.contains(table), "Tabela ausente na migracao v1: {table}");
+        }
+
+        let sql_v2 = migrations[1].sql;
+        for token in [
+            "run_subtype",
+            "duration_seconds",
+            "total_volume_kg",
+            "workout_exercise_logs",
+        ] {
+            assert!(sql_v2.contains(token), "Estrutura ausente na migracao v2: {token}");
         }
     }
 }

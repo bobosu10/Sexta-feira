@@ -3,9 +3,11 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DynamicIsland } from "./DynamicIsland";
 import { MASCOT_STATE_META, MASCOT_STATE_ORDER, useAssistantStore } from "@/stores/assistantStore";
+import { INITIAL_WORKOUT_TIMER, useWorkoutTimerStore } from "@/stores/workoutTimerStore";
 
 const mockOpenHubWindow = vi.fn().mockResolvedValue(undefined);
 const mockBroadcastSettings = vi.fn().mockResolvedValue(undefined);
+const mockBroadcastWorkoutTimer = vi.fn().mockResolvedValue(undefined);
 const mockSyncIslandHitbox = vi.fn().mockResolvedValue(undefined);
 const mockSetSetting = vi.fn().mockResolvedValue(undefined);
 
@@ -14,8 +16,13 @@ vi.mock("@/lib/tauriBridge", () => ({
   syncIslandHitbox: (...args: unknown[]) => mockSyncIslandHitbox(...args),
   openHubWindow: (...args: unknown[]) => mockOpenHubWindow(...args),
   broadcastSettings: (...args: unknown[]) => mockBroadcastSettings(...args),
+  broadcastWorkoutTimer: (...args: unknown[]) => mockBroadcastWorkoutTimer(...args),
+  sendDesktopNotification: vi.fn().mockResolvedValue(true),
   onIslandShortcutToggle: vi.fn().mockResolvedValue(null),
   onSettingsUpdated: vi.fn().mockResolvedValue(null),
+  onWorkoutTimerUpdate: vi.fn().mockResolvedValue(null),
+  requestWorkoutTimerSync: vi.fn().mockResolvedValue(undefined),
+  onWorkoutTimerSyncRequest: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock("@/lib/database", () => ({
@@ -39,6 +46,8 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
       assistantMode: "no-ai",
       statusMessage: null,
     });
+    useWorkoutTimerStore.setState({ timer: { ...INITIAL_WORKOUT_TIMER } });
+    window.localStorage.clear();
   });
 
   it("expande ao clicar na pílula compacta e recolhe ao clicar em Fechar", async () => {
@@ -130,5 +139,32 @@ describe("DynamicIsland — rotina de testes de todos os botões", () => {
       },
       { timeout: 1500 }
     );
+  });
+
+  it("exibe e controla timer de descanso ao vivo na Ilha compacta e expandida", async () => {
+    const user = userEvent.setup();
+    useWorkoutTimerStore.getState().startRestTimer(90, "Descanso · Supino Reto");
+    render(<DynamicIsland />);
+
+    // Modo compacto exibe selo do timer ao vivo
+    expect(screen.getByTestId("island-compact-timer")).toBeInTheDocument();
+
+    // Expande e testa Pausar, Retomar, +15s e Encerrar
+    await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
+    expect(screen.getByTestId("island-expanded-timer")).toBeInTheDocument();
+    expect(screen.getByText(/Descanso · Supino Reto/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Pausar timer de treino/i }));
+    expect(useWorkoutTimerStore.getState().timer.status).toBe("paused");
+
+    await user.click(screen.getByRole("button", { name: /Retomar timer de treino/i }));
+    expect(useWorkoutTimerStore.getState().timer.status).toBe("running");
+
+    await user.click(screen.getByRole("button", { name: /Adicionar 15 segundos ao descanso/i }));
+    expect(useWorkoutTimerStore.getState().timer.durationSec).toBe(105);
+
+    await user.click(screen.getByRole("button", { name: /Encerrar timer de treino/i }));
+    expect(useWorkoutTimerStore.getState().timer.status).toBe("idle");
+    expect(mockBroadcastWorkoutTimer).toHaveBeenCalled();
   });
 });

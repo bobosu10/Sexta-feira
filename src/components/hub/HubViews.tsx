@@ -5,7 +5,6 @@ import {
   Cpu,
   Database,
   Dumbbell,
-  Footprints,
   Keyboard,
   PiggyBank,
   Power,
@@ -145,7 +144,7 @@ export function InicioView({
         <StatusItem
           icon={Database}
           label="Banco SQLite"
-          value={counts.engine === "sqlite" ? "Conectado (8 tabelas)" : "Modo Preview"}
+          value={counts.engine === "sqlite" ? "Conectado (9 tabelas)" : "Modo Preview"}
           ok={counts.engine === "sqlite"}
         />
         <StatusItem
@@ -189,55 +188,6 @@ function StatusItem({
       <div className="min-w-0">
         <p className="text-[11px] text-[#7B7B93]">{label}</p>
         <p className="truncate text-[12.5px] font-medium text-[#E4E4F0]">{value}</p>
-      </div>
-    </div>
-  );
-}
-
-export function TreinosPreviewView({ counts }: { counts: DashboardCounts }) {
-  return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.07] pb-4">
-        <div>
-          <h2 className="text-xl font-semibold tracking-[-0.025em] text-[#F4F4F8]">
-            Treinos — Academia & Corrida
-          </h2>
-          <p className="mt-1 text-[13px] text-[#8E8EA6]">
-            Tabelas SQLite prontas (`workout_plans`, `workout_exercises`, `workout_logs`). Editor
-            interativo completo será construído na Etapa 5.
-          </p>
-        </div>
-        <span className="tabular-nums rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[12px] font-medium text-emerald-300">
-          {counts.workoutPlans} fichas · {counts.workoutLogs} registros
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-white/[0.07] bg-[#111119] p-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
-            <Dumbbell className="h-5 w-5" />
-          </div>
-          <h3 className="mt-4 text-[16px] font-semibold text-[#F4F4F8]">
-            Musculação & Fichas Customizadas
-          </h3>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[#9292AA]">
-            Monte fichas A/B/C ou Push/Pull/Legs com séries, repetições, carga em kg, progressão e
-            cronômetro de descanso rodando direto na Ilha Dinâmica.
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-white/[0.07] bg-[#111119] p-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300">
-            <Footprints className="h-5 w-5" />
-          </div>
-          <h3 className="mt-4 text-[16px] font-semibold text-[#F4F4F8]">
-            Corrida & Evolução de Pace
-          </h3>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[#9292AA]">
-            Planeje rodagens leves, intervalados/tiros e longões com cálculo automático de pace
-            (min/km), volume semanal e gráficos de evolução.
-          </p>
-        </div>
       </div>
     </div>
   );
@@ -552,7 +502,7 @@ export function ConfiguracoesView({
             </p>
             <p className="text-[12px] text-[#7D7D95]">
               {counts.engine === "sqlite"
-                ? "Banco inicializado com 8 tabelas e migração v1 aplicada com sucesso."
+                ? "Banco inicializado com 9 tabelas e migrações v1–v2 aplicadas com sucesso."
                 : "Executando fora do Tauri (modo preview no navegador)."}
             </p>
           </div>

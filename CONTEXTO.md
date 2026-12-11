@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.4.1`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.3.0`; `v0.4.0` e `v0.4.1` prontos localmente)
-- **Última entrega concluída:** Patch `v0.4.1` — corrigidos deadlock do WebView2 ao abrir Hub (`async fn` + `async_runtime::spawn`) e escrita SQLite (`sql:allow-execute`), mais rotina obrigatória de testes `pnpm verify` (7 testes Vitest + build + 3 testes Rust).
-- **Próximo passo exato:** **Etapa 5 — Módulo de Treinos: Academia & Corrida (`v0.5.0`)** (editor/CRUD de fichas de musculação com séries/reps/carga/descanso, registro de corridas com cálculo automático de pace, mini-timer de descanso ao vivo na Ilha Dinâmica + gráficos Recharts + testes automatizados de cada botão).
-- **Pendências:** Push das tags `v0.4.0` e `v0.4.1` aguardando autorização do usuário após re-teste no desktop.
+- **Versão:** `0.5.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.3.0`; `v0.4.0`, `v0.4.1` e `v0.5.0` prontos localmente)
+- **Última entrega concluída:** **Etapa 5 (`v0.5.0`)** — Módulo de Treinos (Musculação + Corrida com cálculo automático de pace, Migração SQLite v2 com `workout_exercise_logs`, Timer de descanso & Cronômetro sincronizados ao vivo na Ilha Dinâmica e gráficos Recharts de cargas/pace/distância) validado via `pnpm verify` (13 testes Vitest + build + 3 testes Rust).
+- **Próximo passo exato:** **Etapa 6 — Módulo de Agenda & Calendário (`v0.6.0`)** (calendário interativo Mensal/Semanal/Diário, CRUD de compromissos/tarefas/rotinas com cores e categorias no SQLite `agenda_events`, e alertas agendados disparando notificação animada na Ilha Dinâmica com luz Âmbar + efeito sonoro).
+- **Pendências:** Push das tags `v0.4.0`, `v0.4.1` e `v0.5.0` aguardando autorização explícita do usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Atalho global da Ilha: `Ctrl + Shift + Espaço`)
@@ -21,8 +21,8 @@
 
 ## Mapa de Arquivos Principais
 - `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` — Regras, rotina de testes e SemVer.
-- `vitest.config.ts` / `src/test/setup.ts` — Ambiente de testes automatizados Vitest + Testing Library.
-- `src-tauri/src/lib.rs` / `src-tauri/capabilities/default.json` — Ilha + `click-through`, `open_hub_window` async, Tray, SQLite v1 e testes unitários Rust.
-- `src/lib/database.ts` e `src/lib/tauriBridge.ts` — Acesso SQLite + Autostart + Notificações + eventos entre janelas.
-- `src/components/island/DynamicIsland.tsx` (+ `.test.tsx`) e `src/components/mascot/` — Ilha Dinâmica e Mascote Minimalista.
-- `src/components/hub/HubApp.tsx` (+ `.test.tsx`), `HubSidebar.tsx`, `HubViews.tsx` — Hub Tela Cheia e Configurações.
+- `src-tauri/src/lib.rs` / `src-tauri/capabilities/default.json` — Ilha + `click-through`, `open_hub_window` async, Tray, SQLite v1–v2 (9 tabelas) e testes unitários Rust.
+- `src/lib/database.ts`, `src/lib/workoutsDb.ts`, `src/lib/workoutUtils.ts` (+ `.test.ts`) e `src/lib/tauriBridge.ts` — Acesso SQLite, cálculos de treinos/pace e bridge de eventos entre janelas (`settings:updated`, `workout:timer`).
+- `src/stores/assistantStore.ts`, `src/stores/workoutTimerStore.ts` e `src/hooks/useWorkoutTimerTick.ts` — Estado do mascote e timer/cronômetro sincronizado por timestamps.
+- `src/components/island/DynamicIsland.tsx` (+ `.test.tsx`) e `src/components/mascot/` — Ilha Dinâmica com timer ao vivo e Mascote Minimalista.
+- `src/components/hub/HubApp.tsx` (+ `.test.tsx`), `HubSidebar.tsx`, `HubViews.tsx` e `src/components/hub/treinos/` (`TreinosView`, `GymTab`, `RunningTab`, `WorkoutAnalyticsTab`, `TreinosView.test.tsx`).

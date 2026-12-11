@@ -19,19 +19,24 @@ const mockSendNotification = vi.fn().mockResolvedValue(true);
 const mockBroadcastSettings = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("@/lib/database", () => ({
+  getDb: vi.fn().mockResolvedValue(null),
   getSetting: vi.fn().mockImplementation((_k: string, fb: string) => Promise.resolve(fb)),
   setSetting: (...args: unknown[]) => mockSetSetting(...args),
   getDashboardCounts: () => mockGetDashboardCounts(),
 }));
 
 vi.mock("@/lib/tauriBridge", () => ({
-  getAppVersion: vi.fn().mockResolvedValue("0.4.1"),
+  getAppVersion: vi.fn().mockResolvedValue("0.5.0"),
   getAutostartEnabled: vi.fn().mockResolvedValue(false),
   setAutostartEnabled: (...args: unknown[]) => mockSetAutostartEnabled(...args),
   sendDesktopNotification: (...args: unknown[]) => mockSendNotification(...args),
   broadcastSettings: (...args: unknown[]) => mockBroadcastSettings(...args),
+  broadcastWorkoutTimer: vi.fn().mockResolvedValue(undefined),
   onHubNavigate: vi.fn().mockResolvedValue(null),
   onSettingsUpdated: vi.fn().mockResolvedValue(null),
+  onWorkoutTimerUpdate: vi.fn().mockResolvedValue(null),
+  requestWorkoutTimerSync: vi.fn().mockResolvedValue(undefined),
+  onWorkoutTimerSyncRequest: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock("@/lib/soundEngine", () => ({
