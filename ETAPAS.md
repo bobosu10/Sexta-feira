@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.2.0`  
+> **Versão atual:** `0.3.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -26,13 +26,13 @@
 - [x] Sincronizar versionamento SemVer entre `VERSION`, `package.json`, `Cargo.toml` e `tauri.conf.json`
 
 ## Etapa 3 — Ilha Dinâmica + Mascote Minimalista + Iluminação por Estado (`v0.3.0`)
-- [ ] Configurar janela da Ilha Dinâmica no topo da tela (`transparent`, `alwaysOnTop`, `decorations: false`, `skipTaskbar`)
-- [ ] Implementar `click-through` dinâmico para cliques fora da pílula passarem normalmente para o desktop
-- [ ] Criar componente modular do Mascote Minimalista (SVG + Motion, inspirado no Poro e referências) pronto para receber Rive/Lottie no futuro
-- [ ] Implementar animações dos estados: normal (respirando/piscando), acenando, pensando, digitando, ouvindo, celebrando, alerta e foco
-- [ ] Implementar sistema de luz dinâmica por estado com **roxo** como cor padrão
-- [ ] Adicionar micro-sons sutis da pasta `assets/efeitos-sonoros/` com controle de mudo na própria ilha
-- [ ] Implementar expansão fluida da Ilha (estilo Dynamic Island) com caixa de comando rápida e botão para abrir o Hub em Tela Cheia
+- [x] Configurar janela da Ilha Dinâmica no topo da tela (`transparent`, `alwaysOnTop`, `decorations: false`, `skipTaskbar`)
+- [x] Implementar `click-through` dinâmico para cliques fora da pílula passarem normalmente para o desktop
+- [x] Criar componente modular do Mascote Minimalista (SVG + Motion, inspirado no Poro e referências) pronto para receber Rive/Lottie no futuro
+- [x] Implementar animações dos estados: normal (respirando/piscando), acenando, pensando, digitando, ouvindo, celebrando, alerta e foco
+- [x] Implementar sistema de luz dinâmica por estado com **roxo** como cor padrão
+- [x] Adicionar micro-sons sutis da pasta `assets/efeitos-sonoros/` com controle de mudo na própria ilha
+- [x] Implementar expansão fluida da Ilha (estilo Dynamic Island) com caixa de comando rápida e botão para abrir o Hub em Tela Cheia
 
 ## Etapa 4 — Hub em Tela Cheia + Menu Lateral + SQLite + Tray/Autostart (`v0.4.0`)
 - [ ] Criar janela do Hub Tela Cheia sob demanda (destruída ao fechar para economizar RAM)

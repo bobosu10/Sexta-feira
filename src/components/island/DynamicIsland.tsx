@@ -1,0 +1,564 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  ArrowUp,
+  Calendar,
+  Cpu,
+  Dumbbell,
+  Home,
+  Maximize2,
+  Mic,
+  Sparkles,
+  TrendingUp,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import { MascotRenderer } from "@/components/mascot/MascotRenderer";
+import { soundEngine } from "@/lib/soundEngine";
+import { onIslandShortcutToggle, syncIslandHitbox } from "@/lib/tauriBridge";
+import {
+  MASCOT_STATE_META,
+  MASCOT_STATE_ORDER,
+  type MascotState,
+  useAssistantStore,
+} from "@/stores/assistantStore";
+
+const ISLAND_SPRING = {
+  type: "spring" as const,
+  stiffness: 420,
+  damping: 32,
+  mass: 0.85,
+};
+
+export function DynamicIsland() {
+  const {
+    mascotState,
+    isExpanded,
+    muted,
+    assistantMode,
+    statusMessage,
+    setMascotState,
+    setExpanded,
+    toggleMuted,
+    toggleAssistantMode,
+    setStatusMessage,
+  } = useAssistantStore();
+
+  const meta = MASCOT_STATE_META[mascotState];
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const typingTimeoutRef = useRef<number | null>(null);
+  const responseTimeoutRef = useRef<number | null>(null);
+
+  const [commandText, setCommandText] = useState("");
+  const [look, setLook] = useState({ x: 0, y: 0 });
+
+  // Saudacao inicial ao abrir: acena brevemente e volta ao estado normal (roxo)
+  useEffect(() => {
+    const greetTimer = window.setTimeout(() => {
+      if (useAssistantStore.getState().mascotState === "waving") {
+        setMascotState("idle", null);
+      }
+    }, 3200);
+    return () => window.clearTimeout(greetTimer);
+  }, [setMascotState]);
+
+  // Sincroniza hitbox da Ilha com o backend Rust para click-through preciso
+  const pushHitbox = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    void syncIslandHitbox({
+      x: rect.left,
+      y: rect.top,
+      width: rect.width,
+      height: rect.height,
+    });
+  }, []);
+
+  useEffect(() => {
+    pushHitbox();
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(() => pushHitbox());
+    observer.observe(el);
+    window.addEventListener("resize", pushHitbox);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", pushHitbox);
+    };
+  }, [pushHitbox, isExpanded]);
+
+  // Escuta atalho global Ctrl+Shift+Space vindo do Tauri v2
+  useEffect(() => {
+    let cleanup: (() => void) | null = null;
+    void onIslandShortcutToggle(() => {
+      const curr = useAssistantStore.getState();
+      const next = !curr.isExpanded;
+      setExpanded(next);
+      soundEngine.play(next ? "open" : "close", curr.muted);
+    }).then((unlisten) => {
+      cleanup = unlisten;
+    });
+
+    return () => {
+      if (cleanup) cleanup();
+    };
+  }, [setExpanded]);
+
+  // Tecla Esc recolhe a ilha quando expandida
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isExpanded) {
+        setExpanded(false);
+        soundEngine.play("close", muted);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isExpanded, muted, setExpanded]);
+
+  // Foca o input ao expandir
+  useEffect(() => {
+    if (isExpanded) {
+      const id = window.setTimeout(() => inputRef.current?.focus(), 140);
+      return () => window.clearTimeout(id);
+    }
+  }, [isExpanded]);
+
+  // Limpa timers ao desmontar
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
+      if (responseTimeoutRef.current) window.clearTimeout(responseTimeoutRef.current);
+    };
+  }, []);
+
+  const handleOpen = () => {
+    if (isExpanded) return;
+    setExpanded(true);
+    soundEngine.play("open", muted);
+  };
+
+  const handleClose = () => {
+    setExpanded(false);
+    setLook({ x: 0, y: 0 });
+    soundEngine.play("close", muted);
+  };
+
+  const handleStateSelect = (nextState: MascotState) => {
+    setMascotState(nextState, null);
+    if (nextState === "celebrating") {
+      soundEngine.play("success", muted);
+    } else if (nextState === "alert") {
+      soundEngine.play("alert", muted);
+    } else {
+      soundEngine.play("tick", muted);
+    }
+  };
+
+  const handleQuickTab = (tabName: string) => {
+    soundEngine.play("tick", muted);
+    setStatusMessage(`Aba "${tabName}" será aberta no Hub em Tela Cheia (Etapa 4).`);
+  };
+
+  const handleOpenHub = () => {
+    soundEngine.play("open", muted);
+    setMascotState("waving", "Hub em Tela Cheia será ativado na Etapa 4.");
+    if (responseTimeoutRef.current) window.clearTimeout(responseTimeoutRef.current);
+    responseTimeoutRef.current = window.setTimeout(() => {
+      setMascotState("idle");
+    }, 2400);
+  };
+
+  const handleInputChange = (value: string) => {
+    setCommandText(value);
+    if (value.trim().length > 0) {
+      if (mascotState !== "typing") {
+        setMascotState("typing", null);
+      }
+      if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = window.setTimeout(() => {
+        if (useAssistantStore.getState().mascotState === "typing") {
+          setMascotState("idle", null);
+        }
+      }, 1150);
+    } else if (mascotState === "typing") {
+      setMascotState("idle", null);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = commandText.trim();
+    if (!text) return;
+
+    if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
+    if (responseTimeoutRef.current) window.clearTimeout(responseTimeoutRef.current);
+
+    setCommandText("");
+    soundEngine.play("send", muted);
+    setMascotState("thinking", `Analisando: "${text}"`);
+
+    responseTimeoutRef.current = window.setTimeout(() => {
+      const lower = text.toLowerCase();
+      let reply = `Comando recebido (${assistantMode === "no-ai" ? "Modo Sem IA" : "Modo IA Nuvem"}). Motor completo na Etapa 8.`;
+      if (lower.includes("hora") || lower.includes("horas")) {
+        const now = new Date().toLocaleTimeString("pt-BR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        reply = `Agora são ${now}.`;
+      } else if (lower.includes("oi") || lower.includes("olá") || lower.includes("ola")) {
+        reply = "Oi! Estou por aqui no topo da sua tela quando precisar.";
+      }
+
+      setMascotState("celebrating", reply);
+      soundEngine.play("success", muted);
+
+      responseTimeoutRef.current = window.setTimeout(() => {
+        setMascotState("idle");
+      }, 2600);
+    }, 950);
+  };
+
+  const handleMicToggle = () => {
+    if (mascotState === "listening") {
+      setMascotState("idle", null);
+      soundEngine.play("close", muted);
+    } else {
+      setMascotState("listening", "Ouvindo... (entrada de voz completa na Etapa 8)");
+      soundEngine.play("open", muted);
+    }
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isExpanded || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const normX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const normY = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    setLook({ x: normX, y: normY });
+  };
+
+  return (
+    <div className="flex w-full justify-center pt-2">
+      <motion.div
+        ref={containerRef}
+        layout
+        transition={ISLAND_SPRING}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={() => setLook({ x: 0, y: 0 })}
+        onClick={!isExpanded ? handleOpen : undefined}
+        role={!isExpanded ? "button" : "region"}
+        tabIndex={!isExpanded ? 0 : undefined}
+        aria-label={isExpanded ? "Ilha Dinâmica Sexta-Feira" : "Expandir Ilha Dinâmica Sexta-Feira"}
+        onKeyDown={
+          !isExpanded
+            ? (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleOpen();
+                }
+              }
+            : undefined
+        }
+        className={`relative overflow-hidden border bg-[#0A0A0F]/95 text-[#F4F4F8] backdrop-blur-xl outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
+          isExpanded
+            ? "w-[544px] rounded-[26px] px-4 pt-3 pb-3.5"
+            : "h-[48px] w-[264px] cursor-pointer rounded-[24px] px-3"
+        }`}
+        style={{
+          borderColor: `rgba(${meta.rgb}, ${isExpanded ? 0.34 : 0.28})`,
+          boxShadow: `0 12px 32px rgba(0, 0, 0, 0.52), 0 0 26px rgba(${meta.rgb}, ${
+            mascotState === "focus" ? 0.14 : 0.26
+          }), inset 0 1px 0 rgba(255, 255, 255, 0.08)`,
+        }}
+      >
+        {/* Luz superior sutil que acompanha a cor do estado atual */}
+        <div
+          className="pointer-events-none absolute inset-x-10 top-0 h-[1.5px] opacity-85"
+          style={{
+            background: `linear-gradient(90deg, transparent, ${meta.hex}, transparent)`,
+            transition: "background 220ms var(--ease-out)",
+          }}
+        />
+
+        {/* Halo interno difuso sobre o mascote */}
+        <div
+          className="pointer-events-none absolute -top-10 left-6 h-24 w-36 rounded-full blur-2xl"
+          style={{
+            background: `rgba(${meta.rgb}, ${mascotState === "focus" ? 0.14 : 0.24})`,
+            transition: "background 240ms var(--ease-out)",
+          }}
+        />
+
+        <AnimatePresence mode="popLayout" initial={false}>
+          {!isExpanded ? (
+            /* ================= MODO COMPACTO (PÍLULA) ================= */
+            <motion.div
+              key="compact"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.16 }}
+              className="relative z-10 flex h-full w-full items-center justify-between gap-2"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="relative">
+                  <MascotRenderer state={mascotState} size={32} />
+                  <span
+                    className="absolute -top-0.5 -left-0.5 h-2.5 w-2.5 rounded-full border border-[#0A0A0F]"
+                    style={{
+                      backgroundColor: meta.hex,
+                      boxShadow: `0 0 8px ${meta.hex}`,
+                    }}
+                  />
+                </div>
+
+                <div className="flex flex-col leading-tight">
+                  <span className="text-[12.5px] font-medium tracking-[-0.015em] text-[#F4F4F8]">
+                    Sexta-Feira
+                  </span>
+                  <span
+                    className="text-[10.5px] font-medium"
+                    style={{ color: meta.rimHex }}
+                  >
+                    {meta.shortLabel}
+                  </span>
+                </div>
+              </div>
+
+              {/* 4 mini indicadores de modulos (tributo direto a Referencia 4) */}
+              <div className="flex items-center gap-2.5">
+                <div className="grid grid-cols-2 gap-1" aria-hidden="true">
+                  <span className="h-2 w-2 rounded-full bg-violet-400/90" />
+                  <span className="h-2 w-2 rounded-full bg-emerald-400/90" />
+                  <span className="h-2 w-2 rounded-full bg-amber-400/90" />
+                  <span className="h-2 w-2 rounded-full bg-sky-400/90" />
+                </div>
+              </div>
+            </motion.div>
+          ) : (
+            /* ================= MODO EXPANDIDO (COMANDOS + CONTROLES) ================= */
+            <motion.div
+              key="expanded"
+              initial={{ opacity: 0, scale: 0.97, y: -4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: -4 }}
+              transition={{ duration: 0.18 }}
+              className="relative z-10 flex flex-col gap-3"
+            >
+              {/* Barra superior de navegacao e controles (estilo Referencia 5) */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1">
+                  {[
+                    { icon: Home, label: "Início" },
+                    { icon: Dumbbell, label: "Treinos" },
+                    { icon: Calendar, label: "Agenda" },
+                    { icon: TrendingUp, label: "Financeiro" },
+                  ].map(({ icon: Icon, label }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => handleQuickTab(label)}
+                      title={label}
+                      aria-label={label}
+                      className="flex h-8 w-8 items-center justify-center rounded-xl text-[#9898AD] transition-colors duration-150 hover:bg-white/[0.07] hover:text-[#F4F4F8] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70"
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={1.8} />
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {/* Alternador rapido Modo Sem IA / IA na Nuvem */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleAssistantMode();
+                      soundEngine.play("tick", muted);
+                    }}
+                    title="Alternar entre Modo Sem IA (Alexa) e IA na Nuvem"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 text-[11px] font-medium text-[#D4D4E0] transition-colors duration-150 hover:bg-white/[0.09] active:scale-95"
+                  >
+                    {assistantMode === "cloud-ai" ? (
+                      <Sparkles className="h-3 w-3 text-violet-400" />
+                    ) : (
+                      <Cpu className="h-3 w-3 text-sky-400" />
+                    )}
+                    <span>{assistantMode === "cloud-ai" ? "IA Nuvem" : "Sem IA"}</span>
+                  </button>
+
+                  {/* Botao dedicado para abrir o Hub em Tela Cheia */}
+                  <button
+                    type="button"
+                    onClick={handleOpenHub}
+                    title="Abrir Hub em Tela Cheia"
+                    aria-label="Abrir Hub em Tela Cheia"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium text-[#F4F4F8] transition-colors duration-150 hover:brightness-110 active:scale-95"
+                    style={{
+                      borderColor: `rgba(${meta.rgb}, 0.42)`,
+                      backgroundColor: `rgba(${meta.rgb}, 0.16)`,
+                    }}
+                  >
+                    <Maximize2 className="h-3 w-3" />
+                    <span>Hub</span>
+                  </button>
+
+                  {/* Botao de som / mudo */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextMuted = !muted;
+                      toggleMuted();
+                      if (!nextMuted) soundEngine.play("tick", false);
+                    }}
+                    title={muted ? "Ativar efeitos sonoros" : "Silenciar efeitos sonoros"}
+                    aria-label={muted ? "Ativar efeitos sonoros" : "Silenciar efeitos sonoros"}
+                    className="flex h-8 w-8 items-center justify-center rounded-xl text-[#9898AD] transition-colors duration-150 hover:bg-white/[0.07] hover:text-[#F4F4F8] active:scale-95"
+                  >
+                    {muted ? (
+                      <VolumeX className="h-4 w-4 text-zinc-500" strokeWidth={1.8} />
+                    ) : (
+                      <Volume2 className="h-4 w-4" strokeWidth={1.8} />
+                    )}
+                  </button>
+
+                  {/* Fechar / Recolher */}
+                  <button
+                    type="button"
+                    onClick={handleClose}
+                    title="Recolher Ilha (Esc)"
+                    aria-label="Recolher Ilha"
+                    className="flex h-8 w-8 items-center justify-center rounded-xl text-[#9898AD] transition-colors duration-150 hover:bg-white/[0.07] hover:text-[#F4F4F8] active:scale-95"
+                  >
+                    <X className="h-4 w-4" strokeWidth={1.8} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Area central: Mascote + Comando Rapido */}
+              <div className="flex items-center gap-3.5 rounded-2xl border border-white/[0.07] bg-[#12121A]/90 px-3.5 py-3">
+                <MascotRenderer
+                  state={mascotState}
+                  size={60}
+                  lookX={look.x}
+                  lookY={look.y}
+                />
+
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[13px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
+                        Sexta-Feira
+                      </span>
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium"
+                        style={{
+                          backgroundColor: `rgba(${meta.rgb}, 0.16)`,
+                          color: meta.rimHex,
+                        }}
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: meta.hex }}
+                        />
+                        {meta.label}
+                      </span>
+                    </div>
+                    <span className="tabular-nums text-[10.5px] text-[#78788F]">
+                      Ctrl+Shift+Espaço
+                    </span>
+                  </div>
+
+                  {/* Caixa de entrada de comando */}
+                  <form
+                    onSubmit={handleSubmit}
+                    className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#0A0A0F]/90 px-2.5 py-1.5 focus-within:border-white/20"
+                  >
+                    <input
+                      ref={inputRef}
+                      type="text"
+                      value={commandText}
+                      onChange={(e) => handleInputChange(e.target.value)}
+                      placeholder="Pergunte as horas, o clima ou peça algo..."
+                      className="min-w-0 flex-1 bg-transparent text-[12.5px] text-[#F4F4F8] placeholder-[#6F6F85] outline-none"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={handleMicToggle}
+                      title="Comando de voz"
+                      aria-label="Comando de voz"
+                      className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors duration-150 active:scale-95 ${
+                        mascotState === "listening"
+                          ? "bg-pink-500/20 text-pink-300"
+                          : "text-[#8F8FA5] hover:bg-white/[0.07] hover:text-[#F4F4F8]"
+                      }`}
+                    >
+                      <Mic className="h-3.5 w-3.5" />
+                    </button>
+
+                    <button
+                      type="submit"
+                      title="Enviar comando"
+                      aria-label="Enviar comando"
+                      disabled={!commandText.trim()}
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F4F4F8] text-[#0A0A0F] transition-opacity duration-150 hover:opacity-90 active:scale-95 disabled:opacity-35"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.4} />
+                    </button>
+                  </form>
+
+                  <p className="truncate text-[11px] text-[#8E8EA6]">
+                    {statusMessage || meta.hint}
+                  </p>
+                </div>
+              </div>
+
+              {/* Seletor rapido de estados e luzes do mascote */}
+              <div className="flex items-center justify-between gap-1 overflow-x-auto pt-0.5">
+                {MASCOT_STATE_ORDER.map((stateKey) => {
+                  const item = MASCOT_STATE_META[stateKey];
+                  const active = mascotState === stateKey;
+                  return (
+                    <button
+                      key={stateKey}
+                      type="button"
+                      onClick={() => handleStateSelect(stateKey)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-1 text-[10.5px] font-medium transition-colors duration-150 active:scale-95 ${
+                        active
+                          ? "text-[#F4F4F8]"
+                          : "border-transparent bg-transparent text-[#85859B] hover:bg-white/[0.05] hover:text-[#D4D4E2]"
+                      }`}
+                      style={
+                        active
+                          ? {
+                              borderColor: `rgba(${item.rgb}, 0.5)`,
+                              backgroundColor: `rgba(${item.rgb}, 0.18)`,
+                            }
+                          : undefined
+                      }
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{
+                          backgroundColor: item.hex,
+                          boxShadow: active ? `0 0 6px ${item.hex}` : undefined,
+                        }}
+                      />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    </div>
+  );
+}

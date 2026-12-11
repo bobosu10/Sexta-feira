@@ -1,8 +1,15 @@
 @import "tailwindcss";
 
 :root {
+  --bg-island: #0a0a0f;
+  --bg-island-elevated: #12121a;
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --ink-primary: #f4f4f8;
+  --ink-muted: #9898ad;
   --mascot-glow: #8b5cf6;
-  --mascot-glow-soft: rgba(139, 92, 246, 0.35);
+  --mascot-glow-rgb: 139, 92, 246;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html,
@@ -13,5 +20,22 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
-  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: transparent;
+  color: var(--ink-primary);
+  font-family: "Plus Jakarta Sans", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

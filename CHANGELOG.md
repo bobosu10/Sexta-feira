@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.3.0] - 2026-12-11
+
+### Adicionado
+- Janela da **Ilha Dinâmica** no topo central do monitor principal (`transparent: true`, `decorations: false`, `alwaysOnTop: true`, `skipTaskbar: true`, `resizable: false`, `shadow: false`) sem resize nativo pesado no DWM do Windows.
+- Sistema de **`click-through` inteligente** em Rust (`update_island_hitbox` + watcher leve de cursor com suporte a DPI scaling) e atalho global `Ctrl+Shift+Espaço` (`island:toggle`).
+- **Mascote Minimalista modular** (`MascotRenderer` + `MinimalistPoroMascot`) em SVG + Motion inspirado no Poro e referências visuais, com piscar orgânico, olhar seguindo o cursor, mãozinhas flutuantes e preparado para futuros arquivos `.riv`/`.lottie`.
+- **8 estados animados com iluminação dinâmica** (luz ambiente + reflexo nas bordas do mascote + aura na Ilha): Normal (**roxo `#8B5CF6` padrão**), Acenando, Pensando, Digitando, Ouvindo, Celebrando, Alerta e Foco.
+- **Ilha Dinâmica expansível** (`DynamicIsland`) com física de mola (*spring*), modo pílula compacta (com 4 indicadores coloridos), painel expandido com barra rápida, alternador Sem IA / IA Nuvem, botão do Hub Tela Cheia, caixa de comando com detecção de digitação, microfone e barra de teste de todos os estados.
+- Motor de **micro-sons sutis** via Web Audio API (`soundEngine.ts`) com botão de mudo sincronizado na própria Ilha.
+
+---
+
 ## [0.2.0] - 2026-12-11
 
 ### Adicionado
