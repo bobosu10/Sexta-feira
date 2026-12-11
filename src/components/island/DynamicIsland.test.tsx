@@ -1,0 +1,134 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { DynamicIsland } from "./DynamicIsland";
+import { MASCOT_STATE_META, MASCOT_STATE_ORDER, useAssistantStore } from "@/stores/assistantStore";
+
+const mockOpenHubWindow = vi.fn().mockResolvedValue(undefined);
+const mockBroadcastSettings = vi.fn().mockResolvedValue(undefined);
+const mockSyncIslandHitbox = vi.fn().mockResolvedValue(undefined);
+const mockSetSetting = vi.fn().mockResolvedValue(undefined);
+
+vi.mock("@/lib/tauriBridge", () => ({
+  isTauriRuntime: () => false,
+  syncIslandHitbox: (...args: unknown[]) => mockSyncIslandHitbox(...args),
+  openHubWindow: (...args: unknown[]) => mockOpenHubWindow(...args),
+  broadcastSettings: (...args: unknown[]) => mockBroadcastSettings(...args),
+  onIslandShortcutToggle: vi.fn().mockResolvedValue(null),
+  onSettingsUpdated: vi.fn().mockResolvedValue(null),
+}));
+
+vi.mock("@/lib/database", () => ({
+  getSetting: vi.fn().mockImplementation((_key: string, fallback: string) => Promise.resolve(fallback)),
+  setSetting: (...args: unknown[]) => mockSetSetting(...args),
+}));
+
+vi.mock("@/lib/soundEngine", () => ({
+  soundEngine: {
+    play: vi.fn(),
+  },
+}));
+
+describe("DynamicIsland — rotina de testes de todos os botões", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAssistantStore.setState({
+      mascotState: "idle",
+      isExpanded: false,
+      muted: false,
+      assistantMode: "no-ai",
+      statusMessage: null,
+    });
+  });
+
+  it("expande ao clicar na pílula compacta e recolhe ao clicar em Fechar", async () => {
+    const user = userEvent.setup();
+    render(<DynamicIsland />);
+
+    await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
+    expect(screen.getByPlaceholderText(/Pergunte as horas/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Recolher Ilha/i }));
+    await waitFor(() => {
+      expect(screen.queryByPlaceholderText(/Pergunte as horas/i)).not.toBeInTheDocument();
+    });
+  });
+
+  it("aciona openHubWindow com a aba correta nos 4 atalhos e no botão Hub", async () => {
+    const user = userEvent.setup();
+    render(<DynamicIsland />);
+
+    const cases: Array<{ label: RegExp; expectedTab: string }> = [
+      { label: /Abrir Início no Hub/i, expectedTab: "inicio" },
+      { label: /Abrir Treinos no Hub/i, expectedTab: "treinos" },
+      { label: /Abrir Agenda no Hub/i, expectedTab: "agenda" },
+      { label: /Abrir Financeiro no Hub/i, expectedTab: "financeiro" },
+      { label: /Abrir Hub em Tela Cheia/i, expectedTab: "inicio" },
+    ];
+
+    for (const item of cases) {
+      act(() => {
+        useAssistantStore.setState({ isExpanded: true });
+      });
+      const button = await screen.findByRole("button", { name: item.label });
+      await user.click(button);
+      await waitFor(() => {
+        expect(mockOpenHubWindow).toHaveBeenCalledWith(item.expectedTab);
+      });
+    }
+  });
+
+  it("alterna modo Sem IA / IA Nuvem e botão de som persistindo e sincronizando", async () => {
+    const user = userEvent.setup();
+    useAssistantStore.setState({ isExpanded: true });
+    render(<DynamicIsland />);
+
+    await user.click(screen.getByRole("button", { name: /Sem IA/i }));
+    expect(useAssistantStore.getState().assistantMode).toBe("cloud-ai");
+    expect(mockSetSetting).toHaveBeenCalledWith("assistantMode", "cloud-ai");
+    expect(mockBroadcastSettings).toHaveBeenCalledWith({ assistantMode: "cloud-ai" });
+
+    await user.click(screen.getByRole("button", { name: /Silenciar efeitos sonoros/i }));
+    expect(useAssistantStore.getState().muted).toBe(true);
+    expect(mockSetSetting).toHaveBeenCalledWith("muted", "true");
+    expect(mockBroadcastSettings).toHaveBeenCalledWith({ muted: true });
+  });
+
+  it("alterna microfone (Ouvindo) e valida todos os 8 botões de estado e luz", async () => {
+    const user = userEvent.setup();
+    useAssistantStore.setState({ isExpanded: true });
+    render(<DynamicIsland />);
+
+    await user.click(screen.getByRole("button", { name: /Comando de voz/i }));
+    expect(useAssistantStore.getState().mascotState).toBe("listening");
+
+    await user.click(screen.getByRole("button", { name: /Comando de voz/i }));
+    expect(useAssistantStore.getState().mascotState).toBe("idle");
+
+    for (const stateKey of MASCOT_STATE_ORDER) {
+      const label = MASCOT_STATE_META[stateKey].label;
+      await user.click(screen.getByRole("button", { name: label }));
+      expect(useAssistantStore.getState().mascotState).toBe(stateKey);
+    }
+  });
+
+  it("detecta digitação e responde comandos rápidos no formulário", async () => {
+    const user = userEvent.setup();
+    useAssistantStore.setState({ isExpanded: true });
+    render(<DynamicIsland />);
+
+    const input = screen.getByPlaceholderText(/Pergunte as horas/i);
+    await user.type(input, "que horas são?");
+    expect(useAssistantStore.getState().mascotState).toBe("typing");
+
+    await user.click(screen.getByRole("button", { name: /Enviar comando/i }));
+    expect(useAssistantStore.getState().mascotState).toBe("thinking");
+
+    await waitFor(
+      () => {
+        expect(screen.getByText(/Agora são/i)).toBeInTheDocument();
+      },
+      { timeout: 1500 }
+    );
+  });
+});

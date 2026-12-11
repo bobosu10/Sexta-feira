@@ -374,6 +374,7 @@ interface ConfiguracoesViewProps {
   counts: DashboardCounts;
   autostartEnabled: boolean;
   autostartBusy: boolean;
+  autostartFeedback: string | null;
   muted: boolean;
   assistantMode: AssistantMode;
   notificationFeedback: string | null;
@@ -387,6 +388,7 @@ export function ConfiguracoesView({
   counts,
   autostartEnabled,
   autostartBusy,
+  autostartFeedback,
   muted,
   assistantMode,
   notificationFeedback,
@@ -416,7 +418,8 @@ export function ConfiguracoesView({
             <div>
               <p className="text-[14px] font-medium text-[#F4F4F8]">Iniciar com o Windows</p>
               <p className="mt-0.5 text-[12.5px] text-[#8888A0]">
-                Mantém a Ilha Dinâmica leve no topo da tela e na bandeja do sistema desde o boot.
+                {autostartFeedback ??
+                  "Mantém a Ilha Dinâmica leve no topo da tela e na bandeja do sistema desde o boot."}
               </p>
             </div>
           </div>

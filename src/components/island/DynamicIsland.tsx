@@ -109,14 +109,23 @@ export function DynamicIsland() {
 
   useEffect(() => {
     pushHitbox();
+    const t1 = window.setTimeout(pushHitbox, 160);
+    const t2 = window.setTimeout(pushHitbox, 360);
     const el = containerRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
+    if (!el || typeof ResizeObserver === "undefined") {
+      return () => {
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+      };
+    }
 
     const observer = new ResizeObserver(() => pushHitbox());
     observer.observe(el);
     window.addEventListener("resize", pushHitbox);
 
     return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
       observer.disconnect();
       window.removeEventListener("resize", pushHitbox);
     };
@@ -190,16 +199,24 @@ export function DynamicIsland() {
     }
   };
 
-  const handleQuickTab = (tabId: HubTabId) => {
+  const launchHub = async (tabId: HubTabId) => {
     soundEngine.play("open", muted);
-    void openHubWindow(tabId);
-    setExpanded(false);
+    try {
+      await openHubWindow(tabId);
+      setExpanded(false);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setMascotState("alert", `Erro ao abrir Hub: ${msg}`);
+      soundEngine.play("alert", muted);
+    }
+  };
+
+  const handleQuickTab = (tabId: HubTabId) => {
+    void launchHub(tabId);
   };
 
   const handleOpenHub = () => {
-    soundEngine.play("open", muted);
-    void openHubWindow("inicio");
-    setExpanded(false);
+    void launchHub("inicio");
   };
 
   const handleToggleMode = () => {
@@ -250,12 +267,36 @@ export function DynamicIsland() {
     responseTimeoutRef.current = window.setTimeout(() => {
       const lower = text.toLowerCase();
       let reply = `Comando recebido (${assistantMode === "no-ai" ? "Modo Sem IA" : "Modo IA Nuvem"}). Motor completo na Etapa 8.`;
+
+      if (lower.includes("abrir treinos") || lower === "treinos") {
+        void launchHub("treinos");
+        return;
+      }
+      if (lower.includes("abrir agenda") || lower === "agenda") {
+        void launchHub("agenda");
+        return;
+      }
+      if (lower.includes("abrir financeiro") || lower === "financeiro") {
+        void launchHub("financeiro");
+        return;
+      }
+      if (lower.includes("abrir hub") || lower === "hub") {
+        void launchHub("inicio");
+        return;
+      }
       if (lower.includes("hora") || lower.includes("horas")) {
         const now = new Date().toLocaleTimeString("pt-BR", {
           hour: "2-digit",
           minute: "2-digit",
         });
         reply = `Agora são ${now}.`;
+      } else if (lower.includes("data") || lower.includes("que dia")) {
+        const today = new Date().toLocaleDateString("pt-BR", {
+          weekday: "long",
+          day: "2-digit",
+          month: "long",
+        });
+        reply = `Hoje é ${today}.`;
       } else if (lower.includes("oi") || lower.includes("olá") || lower.includes("ola")) {
         reply = "Oi! Estou por aqui no topo da sua tela quando precisar.";
       }
@@ -266,7 +307,7 @@ export function DynamicIsland() {
       responseTimeoutRef.current = window.setTimeout(() => {
         setMascotState("idle");
       }, 2600);
-    }, 950);
+    }, 650);
   };
 
   const handleMicToggle = () => {

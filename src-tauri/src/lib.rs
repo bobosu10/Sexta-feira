@@ -9,7 +9,7 @@ use tauri::{
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_sql::{Migration, MigrationKind};
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct IslandHitbox {
     x: f64,
     y: f64,
@@ -29,6 +29,36 @@ impl Default for IslandHitbox {
 }
 
 struct HitboxState(Arc<Mutex<IslandHitbox>>);
+
+fn normalize_hub_tab(tab: Option<&str>) -> &'static str {
+    match tab {
+        Some("inicio") => "inicio",
+        Some("treinos") => "treinos",
+        Some("agenda") => "agenda",
+        Some("financeiro") => "financeiro",
+        Some("configuracoes") => "configuracoes",
+        _ => "inicio",
+    }
+}
+
+fn is_cursor_inside_hitbox(
+    cursor_x: f64,
+    cursor_y: f64,
+    win_x: i32,
+    win_y: i32,
+    scale: f64,
+    rect: IslandHitbox,
+    pad: f64,
+) -> bool {
+    let safe_scale = if scale > 0.0 { scale } else { 1.0 };
+    let rel_x = (cursor_x - win_x as f64) / safe_scale;
+    let rel_y = (cursor_y - win_y as f64) / safe_scale;
+
+    rel_x >= (rect.x - pad)
+        && rel_x <= (rect.x + rect.width + pad)
+        && rel_y >= (rect.y - pad)
+        && rel_y <= (rect.y + rect.height + pad)
+}
 
 #[tauri::command]
 fn get_app_version(app: AppHandle) -> String {
@@ -50,6 +80,9 @@ fn update_island_hitbox(
     width: f64,
     height: f64,
 ) {
+    if width <= 0.0 || height <= 0.0 {
+        return;
+    }
     if let Ok(mut box_guard) = state.0.lock() {
         *box_guard = IslandHitbox {
             x,
@@ -61,11 +94,7 @@ fn update_island_hitbox(
 }
 
 fn open_or_focus_hub(app: &AppHandle, tab: Option<&str>) -> Result<(), String> {
-    let safe_tab = match tab {
-        Some("inicio") | Some("treinos") | Some("agenda") | Some("financeiro")
-        | Some("configuracoes") => tab.unwrap(),
-        _ => "inicio",
-    };
+    let safe_tab = normalize_hub_tab(tab);
 
     if let Some(existing) = app.get_webview_window("hub") {
         let _ = existing.unminimize();
@@ -92,8 +121,9 @@ fn open_or_focus_hub(app: &AppHandle, tab: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
+// IMPORTANTE: async fn evita deadlock do WebView2 na thread principal do Windows ao criar janelas
 #[tauri::command]
-fn open_hub_window(app: AppHandle, tab: Option<String>) -> Result<(), String> {
+async fn open_hub_window(app: AppHandle, tab: Option<String>) -> Result<(), String> {
     open_or_focus_hub(&app, tab.as_deref())
 }
 
@@ -117,7 +147,7 @@ fn spawn_click_through_watcher(window: WebviewWindow, hitbox: Arc<Mutex<IslandHi
         let mut last_ignored = false;
 
         loop {
-            std::thread::sleep(Duration::from_millis(40));
+            std::thread::sleep(Duration::from_millis(35));
 
             let scale = window.scale_factor().unwrap_or(1.0);
             let Ok(cursor) = window.cursor_position() else {
@@ -127,16 +157,16 @@ fn spawn_click_through_watcher(window: WebviewWindow, hitbox: Arc<Mutex<IslandHi
                 continue;
             };
 
-            let rel_x = (cursor.x - win_pos.x as f64) / scale;
-            let rel_y = (cursor.y - win_pos.y as f64) / scale;
-
             let rect = hitbox.lock().map(|g| *g).unwrap_or_default();
-
-            let pad = 6.0;
-            let inside = rel_x >= (rect.x - pad)
-                && rel_x <= (rect.x + rect.width + pad)
-                && rel_y >= (rect.y - pad)
-                && rel_y <= (rect.y + rect.height + pad);
+            let inside = is_cursor_inside_hitbox(
+                cursor.x,
+                cursor.y,
+                win_pos.x,
+                win_pos.y,
+                scale,
+                rect,
+                10.0,
+            );
 
             let should_ignore = !inside;
             if should_ignore != last_ignored {
@@ -240,6 +270,13 @@ fn build_migrations() -> Vec<Migration> {
     }]
 }
 
+fn spawn_open_hub(app: &AppHandle, tab: &'static str) {
+    let app_handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let _ = open_or_focus_hub(&app_handle, Some(tab));
+    });
+}
+
 fn setup_system_tray(app: &tauri::App) -> tauri::Result<()> {
     let toggle_island = MenuItem::with_id(
         app,
@@ -293,21 +330,11 @@ fn setup_system_tray(app: &tauri::App) -> tauri::Result<()> {
             "tray_toggle_island" => {
                 let _ = app.emit("island:toggle", ());
             }
-            "tray_open_hub" => {
-                let _ = open_or_focus_hub(app, Some("inicio"));
-            }
-            "tray_tab_treinos" => {
-                let _ = open_or_focus_hub(app, Some("treinos"));
-            }
-            "tray_tab_agenda" => {
-                let _ = open_or_focus_hub(app, Some("agenda"));
-            }
-            "tray_tab_financeiro" => {
-                let _ = open_or_focus_hub(app, Some("financeiro"));
-            }
-            "tray_tab_config" => {
-                let _ = open_or_focus_hub(app, Some("configuracoes"));
-            }
+            "tray_open_hub" => spawn_open_hub(app, "inicio"),
+            "tray_tab_treinos" => spawn_open_hub(app, "treinos"),
+            "tray_tab_agenda" => spawn_open_hub(app, "agenda"),
+            "tray_tab_financeiro" => spawn_open_hub(app, "financeiro"),
+            "tray_tab_config" => spawn_open_hub(app, "configuracoes"),
             "tray_quit" => {
                 app.exit(0);
             }
@@ -378,4 +405,66 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("erro ao executar o aplicativo Sexta-Feira");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalizes_known_and_unknown_hub_tabs() {
+        assert_eq!(normalize_hub_tab(Some("inicio")), "inicio");
+        assert_eq!(normalize_hub_tab(Some("treinos")), "treinos");
+        assert_eq!(normalize_hub_tab(Some("agenda")), "agenda");
+        assert_eq!(normalize_hub_tab(Some("financeiro")), "financeiro");
+        assert_eq!(normalize_hub_tab(Some("configuracoes")), "configuracoes");
+        assert_eq!(normalize_hub_tab(Some("invalida")), "inicio");
+        assert_eq!(normalize_hub_tab(None), "inicio");
+    }
+
+    #[test]
+    fn hitbox_handles_inside_outside_and_dpi_scaling() {
+        let rect = IslandHitbox {
+            x: 100.0,
+            y: 8.0,
+            width: 260.0,
+            height: 48.0,
+        };
+
+        // 100% DPI: ponto central dentro da pilula
+        assert!(is_cursor_inside_hitbox(220.0, 30.0, 0, 0, 1.0, rect, 10.0));
+        // Fora da pilula
+        assert!(!is_cursor_inside_hitbox(20.0, 30.0, 0, 0, 1.0, rect, 10.0));
+        assert!(!is_cursor_inside_hitbox(220.0, 120.0, 0, 0, 1.0, rect, 10.0));
+
+        // 150% DPI com janela deslocada em x=500
+        assert!(is_cursor_inside_hitbox(
+            500.0 + 200.0 * 1.5,
+            25.0 * 1.5,
+            500,
+            0,
+            1.5,
+            rect,
+            10.0
+        ));
+    }
+
+    #[test]
+    fn migrations_include_all_core_tables() {
+        let migrations = build_migrations();
+        assert_eq!(migrations.len(), 1);
+        let sql = migrations[0].sql;
+        for table in [
+            "app_settings",
+            "workout_plans",
+            "workout_exercises",
+            "workout_logs",
+            "agenda_events",
+            "finance_transactions",
+            "finance_investments",
+            "finance_goals",
+        ] {
+            assert!(sql.contains(table), "Tabela ausente na migracao: {table}");
+        }
+    }
 }

@@ -8,6 +8,19 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.4.1] - 2026-12-11
+
+### Corrigido
+- Corrigido deadlock no Windows/WebView2 ao abrir o Hub pelos botões da Ilha ou do System Tray: `open_hub_window` convertido para `async fn` e ações do Tray despachadas via `tauri::async_runtime::spawn`.
+- Adicionada permissão `"sql:allow-execute"` (junto a `core:event:default` e `core:window:default`) em `src-tauri/capabilities/default.json` — anteriormente `sql:default` liberava apenas leitura, bloqueando gravações em `app_settings`.
+- Adicionada resincronização da hitbox da Ilha após transições de mola e tratamento explícito de erro com feedback visual nos botões do Hub e de Autostart.
+
+### Adicionado
+- Rotina automatizada de testes pós-mudança (`pnpm verify` = `pnpm test` + `pnpm build` + `pnpm test:rust`) com **Vitest + React Testing Library** (`DynamicIsland.test.tsx`, `HubApp.test.tsx`) e **testes unitários Rust** (`cargo test` cobrindo hitbox/DPI, normalização de abas e migrações SQLite).
+- Diretriz obrigatória de testes pós-mudança e auditoria de `acl-manifests.json` registrada em [`AGENTS.md`](AGENTS.md).
+
+---
+
 ## [0.4.0] - 2026-12-11
 
 ### Adicionado

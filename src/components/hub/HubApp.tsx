@@ -50,23 +50,30 @@ export function HubApp({ initialTab }: HubAppProps) {
   const [counts, setCounts] = useState<DashboardCounts>(EMPTY_COUNTS);
   const [autostartEnabled, setAutostartState] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
+  const [autostartFeedback, setAutostartFeedback] = useState<string | null>(null);
   const [notificationFeedback, setNotificationFeedback] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [clockText, setClockText] = useState("");
 
   const refreshData = useCallback(async () => {
-    const [ver, dbCounts, autoOn, savedMuted, savedMode] = await Promise.all([
-      getAppVersion(),
-      getDashboardCounts(),
-      getAutostartEnabled(),
-      getSetting("muted", "false"),
-      getSetting("assistantMode", "no-ai"),
-    ]);
+    setRefreshing(true);
+    try {
+      const [ver, dbCounts, autoOn, savedMuted, savedMode] = await Promise.all([
+        getAppVersion(),
+        getDashboardCounts(),
+        getAutostartEnabled(),
+        getSetting("muted", "false"),
+        getSetting("assistantMode", "no-ai"),
+      ]);
 
-    setVersion(ver);
-    setCounts(dbCounts);
-    setAutostartState(autoOn);
-    setMuted(savedMuted === "true");
-    setAssistantMode(savedMode === "cloud-ai" ? "cloud-ai" : "no-ai");
+      setVersion(ver);
+      setCounts(dbCounts);
+      setAutostartState(autoOn);
+      setMuted(savedMuted === "true");
+      setAssistantMode(savedMode === "cloud-ai" ? "cloud-ai" : "no-ai");
+    } finally {
+      window.setTimeout(() => setRefreshing(false), 260);
+    }
   }, [setAssistantMode, setMuted]);
 
   useEffect(() => {
@@ -121,11 +128,18 @@ export function HubApp({ initialTab }: HubAppProps) {
 
   const handleToggleAutostart = async () => {
     setAutostartBusy(true);
+    setAutostartFeedback(null);
     try {
       const next = await setAutostartEnabled(!autostartEnabled);
       setAutostartState(next);
       await setSetting("autostart", String(next));
+      setAutostartFeedback(
+        next ? "Inicialização automática ativada." : "Inicialização automática desativada."
+      );
       soundEngine.play("tick", muted);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setAutostartFeedback(`Não foi possível alterar: ${msg}`);
     } finally {
       setAutostartBusy(false);
     }
@@ -191,7 +205,7 @@ export function HubApp({ initialTab }: HubAppProps) {
               aria-label="Atualizar dados do banco local"
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#9898AD] transition-colors duration-150 hover:bg-white/[0.08] hover:text-[#F4F4F8] active:scale-95"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
             </button>
           </div>
         </header>
@@ -222,6 +236,7 @@ export function HubApp({ initialTab }: HubAppProps) {
                   counts={counts}
                   autostartEnabled={autostartEnabled}
                   autostartBusy={autostartBusy}
+                  autostartFeedback={autostartFeedback}
                   muted={muted}
                   assistantMode={assistantMode}
                   notificationFeedback={notificationFeedback}

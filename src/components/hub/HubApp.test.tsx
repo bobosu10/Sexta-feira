@@ -1,0 +1,129 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HubApp } from "./HubApp";
+import { useAssistantStore } from "@/stores/assistantStore";
+
+const mockSetSetting = vi.fn().mockResolvedValue(undefined);
+const mockGetDashboardCounts = vi.fn().mockResolvedValue({
+  engine: "sqlite",
+  workoutPlans: 2,
+  workoutLogs: 5,
+  agendaEvents: 3,
+  financeTransactions: 4,
+  financeInvestments: 1,
+  financeGoals: 1,
+});
+const mockSetAutostartEnabled = vi.fn().mockResolvedValue(true);
+const mockSendNotification = vi.fn().mockResolvedValue(true);
+const mockBroadcastSettings = vi.fn().mockResolvedValue(undefined);
+
+vi.mock("@/lib/database", () => ({
+  getSetting: vi.fn().mockImplementation((_k: string, fb: string) => Promise.resolve(fb)),
+  setSetting: (...args: unknown[]) => mockSetSetting(...args),
+  getDashboardCounts: () => mockGetDashboardCounts(),
+}));
+
+vi.mock("@/lib/tauriBridge", () => ({
+  getAppVersion: vi.fn().mockResolvedValue("0.4.1"),
+  getAutostartEnabled: vi.fn().mockResolvedValue(false),
+  setAutostartEnabled: (...args: unknown[]) => mockSetAutostartEnabled(...args),
+  sendDesktopNotification: (...args: unknown[]) => mockSendNotification(...args),
+  broadcastSettings: (...args: unknown[]) => mockBroadcastSettings(...args),
+  onHubNavigate: vi.fn().mockResolvedValue(null),
+  onSettingsUpdated: vi.fn().mockResolvedValue(null),
+}));
+
+vi.mock("@/lib/soundEngine", () => ({
+  soundEngine: {
+    play: vi.fn(),
+  },
+}));
+
+describe("HubApp — rotina de testes de navegação e configurações", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAssistantStore.setState({
+      mascotState: "idle",
+      isExpanded: false,
+      muted: false,
+      assistantMode: "no-ai",
+      statusMessage: null,
+    });
+  });
+
+  it("navega por todas as 5 abas da sidebar e recolhe/expande o menu lateral", async () => {
+    const user = userEvent.setup();
+    render(<HubApp initialTab="inicio" />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/SQLite local ativo/i)).toBeInTheDocument();
+    });
+
+    const sidebarNav = screen.getByRole("navigation");
+
+    await user.click(within(sidebarNav).getByRole("button", { name: /Treinos/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Treinos — Academia & Corrida/i)).toBeInTheDocument();
+    });
+
+    await user.click(within(sidebarNav).getByRole("button", { name: /Agenda/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Agenda & Calendário/i)).toBeInTheDocument();
+    });
+
+    await user.click(within(sidebarNav).getByRole("button", { name: /Financeiro/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Investimentos & Financeiro/i)).toBeInTheDocument();
+    });
+
+    await user.click(within(sidebarNav).getByRole("button", { name: /Configurações/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Configurações do Sistema/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /Recolher menu lateral/i }));
+    expect(screen.getByRole("button", { name: /Expandir menu lateral/i })).toBeInTheDocument();
+  });
+
+  it("valida todos os controles interativos da aba Configurações e o botão Atualizar", async () => {
+    const user = userEvent.setup();
+    render(<HubApp initialTab="configuracoes" />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Configurações do Sistema/i)).toBeInTheDocument();
+    });
+
+    const switches = screen.getAllByRole("switch");
+    // 1. Iniciar com o Windows
+    await user.click(switches[0]);
+    await waitFor(() => {
+      expect(mockSetAutostartEnabled).toHaveBeenCalledWith(true);
+      expect(mockSetSetting).toHaveBeenCalledWith("autostart", "true");
+    });
+
+    // 2. Efeitos sonoros da Ilha
+    await user.click(switches[1]);
+    expect(mockSetSetting).toHaveBeenCalledWith("muted", "true");
+    expect(mockBroadcastSettings).toHaveBeenCalledWith({ muted: true });
+
+    // 3. Testar notificação nativa
+    await user.click(screen.getByRole("button", { name: /Testar notificação/i }));
+    await waitFor(() => {
+      expect(mockSendNotification).toHaveBeenCalled();
+      expect(screen.getByText(/Notificação enviada/i)).toBeInTheDocument();
+    });
+
+    // 4. Selecionar modo IA na Nuvem
+    await user.click(screen.getByRole("button", { name: /IA na Nuvem/i }));
+    expect(mockSetSetting).toHaveBeenCalledWith("assistantMode", "cloud-ai");
+    expect(mockBroadcastSettings).toHaveBeenCalledWith({ assistantMode: "cloud-ai" });
+
+    // 5. Botão Atualizar no cabeçalho
+    const beforeCalls = mockGetDashboardCounts.mock.calls.length;
+    await user.click(screen.getByRole("button", { name: /Atualizar dados do banco local/i }));
+    await waitFor(() => {
+      expect(mockGetDashboardCounts.mock.calls.length).toBeGreaterThan(beforeCalls);
+    });
+  });
+});

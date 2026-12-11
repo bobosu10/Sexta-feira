@@ -31,7 +31,22 @@ Sempre que adicionar funcionalidade, corrigir bug ou realizar mudança estrutura
   2. Atualize `CONTEXTO.md` com o novo estado e o próximo passo.
   3. Informe claramente ao usuário **quais etapas/itens foram concluídos**, **qual a versão atual (`vX.Y.Z`)** e **qual é o próximo passo**.
 
-## 4. Decisões Arquiteturais Fixadas
+## 4. Rotina Obrigatória de Testes Pós-Mudança
+
+Antes de concluir qualquer etapa, correção ou commit relevante, execute **obrigatoriamente**:
+
+1. **Suíte automatizada completa (`pnpm verify`):**
+   - `pnpm test` (Vitest + React Testing Library — toda nova tela ou botão interativo **deve** ter teste de clique/efeito).
+   - `pnpm build` (`tsc` sem erros + bundle de produção Vite).
+   - `pnpm test:rust` (`cargo test` no `src-tauri` cobrindo comandos, hitbox e migrações SQLite).
+2. **Auditoria de permissões Tauri v2 (`src-tauri/capabilities/default.json`):**
+   - Ao usar qualquer novo comando de plugin (`sql`, `autostart`, `notification`, `global-shortcut`, etc.), conferir em `src-tauri/gen/schemas/acl-manifests.json` se a permissão está realmente incluída (ex.: `sql:default` é somente leitura e exige `sql:allow-execute`).
+3. **Regra Windows / WebView2:**
+   - Comandos Rust que criam janelas (`WebviewWindowBuilder::build`) devem ser sempre `async fn` (ou despachados via `tauri::async_runtime::spawn` no Tray) para evitar deadlock na thread principal do Windows.
+4. **Sem falhas silenciosas em botões:**
+   - Todo botão que chama `invoke` ou plugin assíncrono deve tratar erros e exibir feedback visível ao usuário em caso de falha.
+
+## 5. Decisões Arquiteturais Fixadas
 
 - **Motor Desktop:** Tauri v2 (Rust + WebView2) com foco em baixo consumo de RAM/CPU para rodar 24/7 desde a inicialização do Windows.
 - **Frontend:** React + TypeScript + Vite + Tailwind CSS v4 + Motion + Zustand + Recharts.
