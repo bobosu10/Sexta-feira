@@ -1,20 +1,21 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.1.0`  
+> **Versão atual:** `0.1.1`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
-> Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
+> Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
 ---
 
-## Etapa 0 — Planejamento, Assets e Fundação do Repositório (`v0.1.0`)
+## Etapa 0 — Planejamento, Assets e Fundação do Repositório (`v0.1.0` → `v0.1.1`)
 - [x] Definir visão do produto, referências visuais e arquitetura desktop leve (Tauri v2 + React + TypeScript + Tailwind + Motion + SQLite)
 - [x] Criar pasta `assets/` separada por categoria (`animacoes`, `efeitos-sonoros`, `imagens`, `icones`, `fontes`, `projetos-fonte`) e salvar referências visuais
 - [x] Inicializar repositório Git na branch `main` e configurar `.gitignore`
 - [x] Vincular repositório remoto GitHub (`https://github.com/bobosu10/Sexta-feira.git`)
 - [x] Definir arquitetura de inteligência híbrida (Modo Sem IA estilo Alexa + Modo IA na Nuvem com seleção de modelo e nível de pensamento)
 - [x] Configurar controle de versionamento SemVer (`VERSION`, `CHANGELOG.md`, `AGENTS.md`) e este checklist (`ETAPAS.md`)
+- [x] Configurar sistema de continuidade entre chats com custo mínimo de créditos (`CONTEXTO.md` + regra de leitura enxuta em `AGENTS.md`)
 
-## Etapa 1 — Preparação do Ambiente no Windows (`v0.1.1`)
+## Etapa 1 — Preparação do Ambiente no Windows (`v0.1.2`)
 - [ ] Instalar e validar Node.js (LTS) e `pnpm`
 - [ ] Instalar e validar Rust (`rustup` / `cargo`) e Visual Studio C++ Build Tools (para Tauri v2)
 - [ ] Validar runtime Microsoft Edge WebView2 no Windows

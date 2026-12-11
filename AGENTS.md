@@ -18,14 +18,20 @@ Sempre que adicionar funcionalidade, corrigir bug ou realizar mudança estrutura
 3. Crie uma tag anotada correspondente (`git tag -a vX.Y.Z -m "..."`) no commit da entrega.
 4. **Nunca** faça `git push` automaticamente sem solicitação ou autorização explícita do usuário.
 
-## 2. Fluxo Passo a Passo e Checklist Vivo
+## 2. Economia de Créditos e Continuidade Entre Chats
+
+- **Ao iniciar um novo chat neste projeto:** leia **apenas** `CONTEXTO.md` e a seção ativa de `ETAPAS.md` antes de agir. Não varra o repositório inteiro nem leia `CHANGELOG.md` sem necessidade.
+- **Ao concluir cada etapa (ou marco relevante):** atualize `CONTEXTO.md` (mantendo-o enxuto, ~70 linhas, sobrescrevendo o estado anterior) com a versão atual, mapa de arquivos atualizado e o próximo passo exato.
+
+## 3. Fluxo Passo a Passo e Checklist Vivo
 
 - Trabalhe sempre **passo a passo**, sem pular etapas sem alinhamento.
 - Ao concluir cada etapa ou subetapa:
   1. Marque os itens concluídos com `[x]` em `ETAPAS.md`.
-  2. Informe claramente ao usuário **quais etapas/itens foram concluídos**, **qual a versão atual (`vX.Y.Z`)** e **qual é o próximo passo**.
+  2. Atualize `CONTEXTO.md` com o novo estado e o próximo passo.
+  3. Informe claramente ao usuário **quais etapas/itens foram concluídos**, **qual a versão atual (`vX.Y.Z`)** e **qual é o próximo passo**.
 
-## 3. Decisões Arquiteturais Fixadas
+## 4. Decisões Arquiteturais Fixadas
 
 - **Motor Desktop:** Tauri v2 (Rust + WebView2) com foco em baixo consumo de RAM/CPU para rodar 24/7 desde a inicialização do Windows.
 - **Frontend:** React + TypeScript + Vite + Tailwind CSS v4 + Motion + Zustand + Recharts.

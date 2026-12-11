@@ -8,6 +8,17 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.1.1] - 2026-12-11
+
+### Adicionado
+- Arquivo compacto [`CONTEXTO.md`](CONTEXTO.md) para passagem de bastão entre chats com consumo mínimo de créditos.
+
+### Alterado
+- Atualizadas as diretrizes em [`AGENTS.md`](AGENTS.md) para leitura direcionada de `CONTEXTO.md` e `ETAPAS.md` em novos chats.
+- Atualizado o cabeçalho de versão e checklist em [`ETAPAS.md`](ETAPAS.md).
+
+---
+
 ## [0.1.0] - 2026-12-11
 
 ### Adicionado
