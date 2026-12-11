@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.1.2`  
+> **Versão atual:** `0.2.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -21,9 +21,9 @@
 - [x] Validar runtime Microsoft Edge WebView2 no Windows (`158.0.4370.61`)
 
 ## Etapa 2 — Esqueleto do Aplicativo Tauri v2 + Frontend (`v0.2.0`)
-- [ ] Criar base do frontend com React 19 + TypeScript + Vite + Tailwind CSS v4 + Motion + Zustand
-- [ ] Criar backend Rust com Tauri v2 e plugins oficiais (`autostart`, `global-shortcut`, `notification`, `sql`, `tray-icon`)
-- [ ] Sincronizar versionamento SemVer entre `VERSION`, `package.json`, `Cargo.toml` e `tauri.conf.json`
+- [x] Criar base do frontend com React 19 + TypeScript + Vite + Tailwind CSS v4 + Motion + Zustand
+- [x] Criar backend Rust com Tauri v2 e plugins oficiais (`autostart`, `global-shortcut`, `notification`, `sql`, `tray-icon`)
+- [x] Sincronizar versionamento SemVer entre `VERSION`, `package.json`, `Cargo.toml` e `tauri.conf.json`
 
 ## Etapa 3 — Ilha Dinâmica + Mascote Minimalista + Iluminação por Estado (`v0.3.0`)
 - [ ] Configurar janela da Ilha Dinâmica no topo da tela (`transparent`, `alwaysOnTop`, `decorations: false`, `skipTaskbar`)

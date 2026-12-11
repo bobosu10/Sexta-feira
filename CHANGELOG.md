@@ -8,6 +8,21 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.2.0] - 2026-12-11
+
+### Adicionado
+- Esqueleto completo do frontend em React 19 + TypeScript + Vite + Tailwind CSS v4 + Motion + Zustand + Lucide Icons (`package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `src/`).
+- Backend desktop em Rust / Tauri v2 (`src-tauri/`) com plugins oficiais configurados: `autostart`, `global-shortcut`, `notification`, `sql` (SQLite) e `tray-icon`, além dos comandos iniciais `get_app_version` e `set_click_through`.
+- Permissões/capabilities padrão configuradas em `src-tauri/capabilities/default.json`.
+- Ícone minimalista inicial do Sexta-Feira (`assets/imagens/branding/icon-base.png`) e geração de todos os ícones nativos em `src-tauri/icons/`.
+- Script de sincronização automática de versão SemVer (`scripts/sync-version.mjs` via `pnpm version:sync`).
+
+### Validado
+- Build de produção do frontend (`tsc && vite build`) sem erros.
+- Compilação do backend Rust (`cargo check`) com todos os plugins Tauri v2 sem erros ou avisos.
+
+---
+
 ## [0.1.2] - 2026-12-11
 
 ### Alterado
