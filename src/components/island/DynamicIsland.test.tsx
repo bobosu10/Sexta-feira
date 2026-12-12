@@ -22,6 +22,9 @@ const mockSetSetting = vi.fn().mockResolvedValue(undefined);
 
 let hubReturnedCallback: (() => void) | null = null;
 let summonCallback: ((open: boolean) => void) | null = null;
+let settingsUpdatedCallback:
+  | ((payload: { muted?: boolean; assistantMode?: "no-ai" | "cloud-ai"; aiConfigUpdated?: boolean }) => void)
+  | null = null;
 
 vi.mock("@/lib/tauriBridge", () => ({
   isTauriRuntime: () => false,
@@ -46,7 +49,20 @@ vi.mock("@/lib/tauriBridge", () => ({
       hubReturnedCallback = null;
     });
   }),
-  onSettingsUpdated: vi.fn().mockResolvedValue(null),
+  onSettingsUpdated: vi.fn().mockImplementation(
+    (
+      cb: (payload: {
+        muted?: boolean;
+        assistantMode?: "no-ai" | "cloud-ai";
+        aiConfigUpdated?: boolean;
+      }) => void
+    ) => {
+      settingsUpdatedCallback = cb;
+      return Promise.resolve(() => {
+        settingsUpdatedCallback = null;
+      });
+    }
+  ),
   onWorkoutTimerUpdate: vi.fn().mockResolvedValue(null),
   requestWorkoutTimerSync: vi.fn().mockResolvedValue(undefined),
   onWorkoutTimerSyncRequest: vi.fn().mockResolvedValue(null),
@@ -82,6 +98,7 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     vi.clearAllMocks();
     hubReturnedCallback = null;
     summonCallback = null;
+    settingsUpdatedCallback = null;
     useAssistantStore.setState({
       mascotState: "idle",
       isExpanded: false,
@@ -712,14 +729,29 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     expect(within(homeView).queryByText(/Motor atual/i)).not.toBeInTheDocument();
     expect(within(homeView).queryByText(/4 IAs/i)).not.toBeInTheDocument();
 
-    // Grade 2x2 com os 4 mini-mascotes selecionáveis
+    // Grade 2x2 com os 4 mini-mascotes selecionáveis (troca em 1 único clique mesmo com eco assíncrono de settings:updated)
     const grid = within(homeView).getByTestId("island-home-power-grid");
     await user.click(within(grid).getByRole("button", { name: /Selecionar fonte de poder OpenAI/i }));
 
     expect(screen.getByTestId("power-mini-mascot-openai")).toHaveAttribute("data-selected", "true");
     expect(screen.getByTestId("power-selected-check-openai")).toBeInTheDocument();
+    expect(screen.getByTestId("power-glow-effect-openai")).toBeInTheDocument();
+    expect(screen.getByTestId("power-channel-glow")).toBeInTheDocument();
     expect(mockSetSetting).toHaveBeenCalledWith("ai_provider", "openai");
     expect(useAssistantStore.getState().assistantMode).toBe("cloud-ai");
+
+    // Simula eco atrasado de settings:updated enquanto usuário troca para Claude em 1 clique
+    act(() => {
+      settingsUpdatedCallback?.({ aiConfigUpdated: true });
+    });
+    await user.click(within(grid).getByRole("button", { name: /Selecionar fonte de poder Claude/i }));
+    expect(screen.getByTestId("power-mini-mascot-anthropic")).toHaveAttribute("data-selected", "true");
+    expect(screen.getByTestId("power-glow-effect-anthropic")).toBeInTheDocument();
+    expect(mockSetSetting).toHaveBeenCalledWith("ai_provider", "anthropic");
+
+    // Troca em 1 clique de volta para OpenAI
+    await user.click(within(grid).getByRole("button", { name: /Selecionar fonte de poder OpenAI/i }));
+    expect(screen.getByTestId("power-mini-mascot-openai")).toHaveAttribute("data-selected", "true");
 
     // Botão Expandir (↗) amplia o painel da IA atual e empilha os 4 mini-mascotes verticalmente à direita
     await user.click(screen.getByRole("button", { name: /Expandir atividade da IA/i }));

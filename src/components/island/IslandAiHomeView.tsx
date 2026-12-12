@@ -274,17 +274,20 @@ export function IslandAiHomeView({
           }) 52%, transparent 80%)`,
         }}
       >
-        {/* Onda sutil de energia ao trocar a fonte de poder */}
+        {/* Onda luminosa de energia ao trocar a fonte de poder */}
         <AnimatePresence>
           {channelPulse > 0 && (
             <motion.div
               key={channelPulse}
-              initial={{ opacity: 0.45, scale: 0.7 }}
-              animate={{ opacity: 0, scale: 1.45 }}
+              data-testid="power-channel-glow"
+              initial={{ opacity: 0.72, scale: 0.65 }}
+              animate={{ opacity: 0, scale: 1.7 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.55, ease: "easeOut" }}
-              className="pointer-events-none absolute left-7 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full blur-xl"
-              style={{ backgroundColor: `rgba(${ambientColor.rgb}, 0.55)` }}
+              transition={{ duration: 0.68, ease: "easeOut" }}
+              className="pointer-events-none absolute left-7 top-1/2 h-28 w-28 -translate-y-1/2 rounded-full blur-2xl"
+              style={{
+                background: `radial-gradient(circle, rgba(${ambientColor.rgb}, 0.85) 0%, rgba(255,255,255,0.28) 42%, transparent 72%)`,
+              }}
             />
           )}
         </AnimatePresence>
@@ -293,14 +296,14 @@ export function IslandAiHomeView({
         <div className="relative z-10 shrink-0">
           <MascotRenderer
             state={pendingPermission ? "alert" : mascotState}
-            size={effectiveExpanded ? 64 : 58}
+            size={effectiveExpanded ? 74 : 66}
             interactive
             trackPointer
             musicVibing={isSpotifyPlaying}
             accentOverride={ambientColor}
             badgeBubble={Boolean(pendingPermission) || isRunning}
             badgeVariant={pendingPermission ? "alert" : "dots"}
-            glowIntensity={pendingPermission ? "intense" : "normal"}
+            glowIntensity={pendingPermission || channelPulse > 0 ? "intense" : "normal"}
           />
         </div>
 
@@ -494,6 +497,7 @@ export function IslandAiHomeView({
         >
           {AI_POWER_SOURCES.map((source) => {
             const isSelected = isCloud && aiConfig.provider === source.provider;
+            const isBursting = isSelected && burstCounter > 0;
             return (
               <button
                 key={source.provider}
@@ -502,13 +506,28 @@ export function IslandAiHomeView({
                 aria-pressed={isSelected}
                 aria-label={`Selecionar fonte de poder ${source.label}`}
                 title={source.label}
-                className="flex h-7 w-7 items-center justify-center rounded-full transition-transform hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                className="relative flex h-7 w-7 items-center justify-center rounded-full transition-transform hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 style={{
                   backgroundColor: isSelected
-                    ? `rgba(${source.rgb}, 0.22)`
+                    ? `rgba(${source.rgb}, 0.24)`
                     : "transparent",
+                  boxShadow: isSelected
+                    ? `0 0 16px -1px rgba(${source.rgb}, 0.65)`
+                    : "none",
                 }}
               >
+                {isBursting && (
+                  <motion.span
+                    key={`stack-glow-${burstCounter}`}
+                    initial={{ opacity: 0.85, scale: 0.7 }}
+                    animate={{ opacity: 0, scale: 1.85 }}
+                    transition={{ duration: 0.55, ease: "easeOut" }}
+                    className="pointer-events-none absolute inset-0 rounded-full"
+                    style={{
+                      boxShadow: `0 0 14px 2px rgba(${source.rgb}, 0.85)`,
+                    }}
+                  />
+                )}
                 <PowerMiniMascotIcon
                   source={source}
                   selected={isSelected}
@@ -528,6 +547,7 @@ export function IslandAiHomeView({
         >
           {AI_POWER_SOURCES.map((source) => {
             const isSelected = isCloud && aiConfig.provider === source.provider;
+            const isBursting = isSelected && burstCounter > 0;
             return (
               <button
                 key={source.provider}
@@ -538,13 +558,53 @@ export function IslandAiHomeView({
                 className="group relative flex h-9 items-center gap-2 overflow-visible rounded-full px-2.5 text-left transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 style={{
                   backgroundColor: isSelected
-                    ? `rgba(${source.rgb}, 0.22)`
+                    ? `rgba(${source.rgb}, 0.24)`
                     : "rgba(6, 6, 10, 0.72)",
                   boxShadow: isSelected
-                    ? `0 0 18px -4px rgba(${source.rgb}, 0.48), inset 0 0 0 1px rgba(${source.rgb}, 0.42)`
+                    ? `0 0 24px -3px rgba(${source.rgb}, 0.68), 0 0 10px -2px rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(${source.rgb}, 0.5)`
                     : "inset 0 0 0 1px rgba(255, 255, 255, 0.04)",
                 }}
               >
+                {/* Feixe de brilho deslizante (shimmer sweep) e halo luminoso ao selecionar */}
+                {isSelected && (
+                  <span
+                    data-testid={`power-glow-effect-${source.provider}`}
+                    className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+                    aria-hidden="true"
+                  >
+                    <motion.span
+                      key={`shimmer-${burstCounter}`}
+                      initial={{ x: "-120%", opacity: 0.95 }}
+                      animate={{ x: "145%", opacity: [0, 0.95, 0] }}
+                      transition={{ duration: 0.68, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-y-0 w-1/2 -skew-x-12"
+                      style={{
+                        background: `linear-gradient(90deg, transparent, rgba(255,255,255,0.55), rgba(${source.rgb},0.65), transparent)`,
+                      }}
+                    />
+                    <span
+                      className="absolute inset-0 rounded-full opacity-55"
+                      style={{
+                        background: `radial-gradient(ellipse 80% 100% at 24% 50%, rgba(${source.rgb}, 0.42), transparent 74%)`,
+                      }}
+                    />
+                  </span>
+                )}
+
+                {/* Anel de expansão luminosa no instante do clique */}
+                {isBursting && (
+                  <motion.span
+                    key={`ring-${burstCounter}`}
+                    initial={{ opacity: 0.85, scale: 0.94 }}
+                    animate={{ opacity: 0, scale: 1.14 }}
+                    transition={{ duration: 0.55, ease: "easeOut" }}
+                    className="pointer-events-none absolute inset-0 rounded-full"
+                    style={{
+                      boxShadow: `0 0 22px 2px rgba(${source.rgb}, 0.72)`,
+                    }}
+                  />
+                )}
+
                 <PowerMiniMascotIcon
                   source={source}
                   selected={isSelected}
@@ -552,7 +612,7 @@ export function IslandAiHomeView({
                   size={21}
                 />
                 <span
-                  className={`truncate text-[11.5px] transition-colors ${
+                  className={`relative z-10 truncate text-[11.5px] transition-colors ${
                     isSelected
                       ? "font-semibold text-white"
                       : "font-medium text-white/65 group-hover:text-white/95"

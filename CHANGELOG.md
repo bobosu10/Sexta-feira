@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.13.1] - 2026-12-12
+
+### Corrigido e Aprimorado
+- **Corrigido bug de 2 cliques para trocar entre as 4 IAs dos mini-pets** (`src/components/island/DynamicIsland.tsx`, `DynamicIsland.test.tsx`):
+  - `handleSelectAiProvider`, `handleCycleThinkingLevel` e `handleToggleMode` agora aguardam a conclusão de `saveAiConfig`/`setSetting` no SQLite antes de disparar `broadcastSettings`, protegidos por contador monotônico (`aiConfigVersionRef`) contra leituras atrasadas de `onSettingsUpdated` — a troca agora ocorre instantaneamente no 1º clique.
+- **Efeito de brilho luminoso na seleção dos 4 mini-pets** (`src/components/island/IslandAiHomeView.tsx`):
+  - Adicionado feixe deslizante de brilho (*shimmer sweep*), anel expansivo luminoso colorido na pílula/ícone selecionado e pulso de energia reforçado na Sexta-Feira.
+- **Tamanho do pet da Sexta-Feira levemente aumentado** (`DynamicIsland.tsx`, `IslandAiHomeView.tsx`):
+  - Aumentada suavemente a presença do mascote no modo compacto (`32px → 36px`), retorno do Hub (`38px → 42px`), Chat (`60px → 68px`) e Casinha (`58px/64px → 66px/74px`).
+
+---
+
 ## [0.13.0] - 2026-12-12
 
 ### Adicionado e Aprimorado — Etapa 12: Central de IA (Casinha), 4 Mini-Mascotes "Fontes de Poder", `Deny`/`Allow`/`Always` & Visual Soft Sem Bordas

@@ -103,6 +103,7 @@ export function DynamicIsland() {
   const typingTimeoutRef = useRef<number | null>(null);
   const responseTimeoutRef = useRef<number | null>(null);
   const hubReturnTimeoutRef = useRef<number | null>(null);
+  const aiConfigVersionRef = useRef<number>(0);
   const expandedAtRef = useRef<number>(0);
   const summonedAtRef = useRef<number>(0);
 
@@ -217,14 +218,17 @@ export function DynamicIsland() {
   // Hidrata preferencias do SQLite, atalho ativo no Windows e sincroniza alteracoes vindas do Hub
   useEffect(() => {
     const hydrate = () => {
+      const readVersion = aiConfigVersionRef.current;
       void Promise.all([
         getSetting("muted", "false"),
         loadAiConfig(),
         getActiveShortcut(),
       ]).then(([savedMuted, loadedAi, activeShortcut]) => {
         setMuted(savedMuted === "true");
-        setAssistantMode(loadedAi.assistantMode);
-        setAiConfig(loadedAi);
+        if (aiConfigVersionRef.current === readVersion) {
+          setAssistantMode(loadedAi.assistantMode);
+          setAiConfig(loadedAi);
+        }
         if (activeShortcut) setShortcutLabel(activeShortcut);
       });
     };
@@ -241,7 +245,9 @@ export function DynamicIsland() {
         setAiConfig((prev) => ({ ...prev, assistantMode: payload.assistantMode! }));
       }
       if (payload.aiConfigUpdated) {
+        const readVersion = aiConfigVersionRef.current;
         void loadAiConfig().then((loadedAi) => {
+          if (aiConfigVersionRef.current !== readVersion) return;
           setAiConfig(loadedAi);
           setAssistantMode(loadedAi.assistantMode);
         });
@@ -584,35 +590,45 @@ export function DynamicIsland() {
 
   const handleToggleMode = () => {
     const nextMode = assistantMode === "no-ai" ? "cloud-ai" : "no-ai";
+    const writeVersion = ++aiConfigVersionRef.current;
     setAssistantMode(nextMode);
     setAiConfig((prev) => ({ ...prev, assistantMode: nextMode }));
     if (nextMode === "no-ai") setAiPickerOpen(false);
-    void setSetting("assistantMode", nextMode);
-    void broadcastSettings({ assistantMode: nextMode });
     soundEngine.play("tick", muted);
+    void setSetting("assistantMode", nextMode).then(() => {
+      if (aiConfigVersionRef.current !== writeVersion) return;
+      void broadcastSettings({ assistantMode: nextMode });
+    });
   };
 
   const handleSelectAiProvider = (provider: AiProviderId, model?: string) => {
     const nextModel = model ?? AI_PROVIDER_PRESETS[provider].defaultModel;
+    const writeVersion = ++aiConfigVersionRef.current;
+    const modeChanged = assistantMode !== "cloud-ai";
     setAiConfig((prev) => ({ ...prev, provider, model: nextModel, assistantMode: "cloud-ai" }));
-    if (assistantMode !== "cloud-ai") {
+    if (modeChanged) {
       setAssistantMode("cloud-ai");
-      void setSetting("assistantMode", "cloud-ai");
-      void broadcastSettings({ assistantMode: "cloud-ai", aiConfigUpdated: true });
-    } else {
-      void broadcastSettings({ aiConfigUpdated: true });
     }
-    void saveAiConfig({ provider, model: nextModel, assistantMode: "cloud-ai" });
     soundEngine.play("tick", muted);
+    // Persiste no SQLite ANTES de emitir broadcastSettings para evitar sobrescrita por leitura atrasada
+    void saveAiConfig({ provider, model: nextModel, assistantMode: "cloud-ai" }).then(() => {
+      if (aiConfigVersionRef.current !== writeVersion) return;
+      void broadcastSettings(
+        modeChanged ? { assistantMode: "cloud-ai", aiConfigUpdated: true } : { aiConfigUpdated: true }
+      );
+    });
   };
 
   const handleCycleThinkingLevel = () => {
     const idx = THINKING_LEVEL_ORDER.indexOf(aiConfig.thinkingLevel);
     const nextLevel = THINKING_LEVEL_ORDER[(idx + 1) % THINKING_LEVEL_ORDER.length];
+    const writeVersion = ++aiConfigVersionRef.current;
     setAiConfig((prev) => ({ ...prev, thinkingLevel: nextLevel }));
-    void saveAiConfig({ thinkingLevel: nextLevel });
-    void broadcastSettings({ aiConfigUpdated: true });
     soundEngine.play("tick", muted);
+    void saveAiConfig({ thinkingLevel: nextLevel }).then(() => {
+      if (aiConfigVersionRef.current !== writeVersion) return;
+      void broadcastSettings({ aiConfigUpdated: true });
+    });
   };
 
   const handleToggleMute = () => {
@@ -952,7 +968,7 @@ export function DynamicIsland() {
               className="relative z-10 flex h-full w-full items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3">
-                <MascotRenderer state="idle" size={38} />
+                <MascotRenderer state="idle" size={42} />
                 <span className="text-[13px] font-semibold tracking-[-0.015em] text-[#F4F4F8]">
                   Sexta-Feira
                 </span>
@@ -1006,7 +1022,7 @@ export function DynamicIsland() {
                     <div className="relative">
                       <MascotRenderer
                         state={mascotState}
-                        size={32}
+                        size={36}
                         trackPointer={isHovered}
                         musicVibing={isSpotifyPlayingCompact}
                       />
@@ -1466,10 +1482,10 @@ export function DynamicIsland() {
                         }) 0%, rgba(${ambientGlow.rgb}, 0.06) 50%, transparent 78%)`,
                       }}
                     >
-                      <div className="pt-1">
+                      <div className="pt-0.5">
                         <MascotRenderer
                           state={mascotState}
-                          size={60}
+                          size={68}
                           interactive
                           trackPointer
                           musicVibing={isSpotifyPlayingCompact}
