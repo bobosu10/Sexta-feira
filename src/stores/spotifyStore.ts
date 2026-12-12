@@ -28,6 +28,7 @@ interface SpotifyStoreState {
   actionBusy: boolean;
   errorMessage: string | null;
   lastSyncedAt: number;
+  seekLockUntil: number;
   setAudioPeak: (peak: number) => void;
   refreshAuth: () => Promise<SpotifyAuthState>;
   refreshPlayback: (silent?: boolean) => Promise<UnifiedSpotifyPlayback>;
@@ -50,6 +51,7 @@ export const useSpotifyStore = create<SpotifyStoreState>((set, get) => ({
   actionBusy: false,
   errorMessage: null,
   lastSyncedAt: 0,
+  seekLockUntil: 0,
 
   setAudioPeak: (peak) => {
     const safe = Number.isFinite(peak) ? Math.max(0, Math.min(1, peak)) : 0;
@@ -69,20 +71,47 @@ export const useSpotifyStore = create<SpotifyStoreState>((set, get) => ({
         loadSpotifyAuth(),
         getUnifiedSpotifyPlayback(),
       ]);
+      const prevState = get();
+      const now = Date.now();
+      const sameTrack =
+        prevState.playback.available &&
+        playback.available &&
+        prevState.playback.title === playback.title &&
+        prevState.playback.artist === playback.artist;
+
+      // Protege contra snapshot atrasado do SMTC/API sobrescrevendo o seek recem-feito pelo usuario
+      let mergedPlayback = playback;
+      if (sameTrack && now < prevState.seekLockUntil) {
+        const elapsed =
+          prevState.playback.isPlaying && prevState.playback.syncedAtMs > 0
+            ? Math.max(0, now - prevState.playback.syncedAtMs)
+            : 0;
+        const lockedPos = Math.min(
+          playback.durationMs || prevState.playback.durationMs || Number.MAX_SAFE_INTEGER,
+          prevState.playback.progressMs + elapsed
+        );
+        mergedPlayback = {
+          ...playback,
+          progressMs: lockedPos,
+          syncedAtMs: now,
+        };
+      }
+
       const nextNonZero =
-        typeof playback.volumePercent === "number" && playback.volumePercent > 0
-          ? playback.volumePercent
-          : get().lastNonZeroVolume;
+        typeof mergedPlayback.volumePercent === "number" && mergedPlayback.volumePercent > 0
+          ? mergedPlayback.volumePercent
+          : prevState.lastNonZeroVolume;
 
       set({
         auth,
-        playback,
-        audioPeak: playback.isPlaying ? playback.audioPeak : 0,
+        playback: mergedPlayback,
+        audioPeak: mergedPlayback.isPlaying ? mergedPlayback.audioPeak : 0,
         lastNonZeroVolume: nextNonZero,
-        lastSyncedAt: Date.now(),
+        lastSyncedAt: now,
+        ...(sameTrack ? {} : { seekLockUntil: 0 }),
         ...(silent ? {} : { loading: false }),
       });
-      return playback;
+      return mergedPlayback;
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro ao atualizar Spotify.";
       if (!silent) {
@@ -219,18 +248,23 @@ export const useSpotifyStore = create<SpotifyStoreState>((set, get) => ({
 
   seekTo: async (positionMs) => {
     const duration = get().playback.durationMs;
-    const clamped = Math.max(0, duration > 0 ? Math.min(duration, Math.round(positionMs)) : Math.round(positionMs));
+    const clamped = Math.max(
+      0,
+      duration > 0 ? Math.min(duration, Math.round(positionMs)) : Math.round(positionMs)
+    );
     const now = Date.now();
     set((s) => ({
       errorMessage: null,
+      seekLockUntil: now + 1850,
       playback: { ...s.playback, progressMs: clamped, syncedAtMs: now },
     }));
     try {
       await seekHybridSpotify(clamped);
       window.setTimeout(() => {
         void get().refreshPlayback(true);
-      }, 420);
+      }, 1900);
     } catch (err) {
+      set({ seekLockUntil: 0 });
       const msg = err instanceof Error ? err.message : "Erro ao alterar ponto da música.";
       set({ errorMessage: msg });
       throw err;

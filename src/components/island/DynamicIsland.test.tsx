@@ -563,14 +563,14 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
 
     render(<DynamicIsland />);
 
-    // Modo repouso musical: mantém o pet da Sexta-Feira usando headset + capa ao lado + ondas de áudio
+    // Modo repouso estilo Apple limpo: apenas capa da música + ondas de áudio (sem o pet no repouso)
     const compactSpotify = screen.getByTestId("island-compact-spotify");
     expect(compactSpotify).toHaveAttribute("aria-label", expect.stringContaining("Starboy"));
-    expect(within(compactSpotify).getByTestId("mascot-music-headset")).toBeInTheDocument();
+    expect(within(compactSpotify).queryByTestId("mascot-music-headset")).not.toBeInTheDocument();
     expect(within(compactSpotify).getByAltText("Capa de Starboy")).toBeInTheDocument();
     expect(within(compactSpotify).getByTestId("spotify-audio-waveform")).toBeInTheDocument();
 
-    // Expande e valida pet com headset + mini-player verde Spotify com controles brancos e barras sem lag
+    // Expande e valida pet curtindo a música com headset + mini-player verde Spotify sem lag
     await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
     const expandedPet = screen.getByTestId("mascot-pet-trigger");
     expect(within(expandedPet).getByTestId("mascot-music-headset")).toBeInTheDocument();

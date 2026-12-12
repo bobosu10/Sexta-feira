@@ -809,7 +809,7 @@ export function DynamicIsland() {
                     : hasActiveTimer
                       ? "h-[48px] w-[310px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
                       : showAppleCompactMusic
-                        ? "h-[48px] w-[264px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
+                        ? "h-[48px] w-[236px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
                         : "h-[48px] w-[264px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
           }`}
           style={{
@@ -881,36 +881,25 @@ export function DynamicIsland() {
               className="relative z-10 flex h-full w-full items-center justify-between gap-2"
             >
               {showAppleCompactMusic ? (
-                /* Modo repouso musical: pet da Sexta-Feira com headset + capa ao lado + ondas no ritmo à direita */
+                /* Modo repouso estilo Apple Dynamic Island: capa da musica à esquerda + ondas ao vivo à direita */
                 <div
                   data-testid="island-compact-spotify"
                   aria-label={`Tocando agora: ${spotifyPlayback.title}${spotifyPlayback.artist ? ` — ${spotifyPlayback.artist}` : ""}`}
                   title={`${spotifyPlayback.title}${spotifyPlayback.artist ? ` — ${spotifyPlayback.artist}` : ""}`}
-                  className="flex h-full w-full items-center justify-between gap-2.5 px-0.5"
+                  className="flex h-full w-full items-center justify-between gap-3 px-0.5"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <div className="relative">
-                      <MascotRenderer
-                        state={mascotState}
-                        size={32}
-                        trackPointer={isHovered}
-                        musicVibing
+                  <div className="h-[30px] w-[30px] shrink-0 overflow-hidden rounded-[8px] bg-[#142018] shadow-sm ring-1 ring-white/15">
+                    {spotifyPlayback.artworkUrl ? (
+                      <img
+                        src={spotifyPlayback.artworkUrl}
+                        alt={`Capa de ${spotifyPlayback.title}`}
+                        className="h-full w-full object-cover"
                       />
-                    </div>
-
-                    <div className="h-[28px] w-[28px] shrink-0 overflow-hidden rounded-[7px] bg-[#142018] shadow-sm ring-1 ring-white/15">
-                      {spotifyPlayback.artworkUrl ? (
-                        <img
-                          src={spotifyPlayback.artworkUrl}
-                          alt={`Capa de ${spotifyPlayback.title}`}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-[#148A3E] text-white">
-                          <SpotifyIcon className="h-3.5 w-3.5" />
-                        </div>
-                      )}
-                    </div>
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-[#148A3E] text-white">
+                        <SpotifyIcon className="h-4 w-4" />
+                      </div>
+                    )}
                   </div>
 
                   <SpotifyWaveform

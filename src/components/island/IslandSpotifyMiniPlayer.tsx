@@ -38,6 +38,8 @@ export function IslandSpotifyMiniPlayer({
 }: IslandSpotifyMiniPlayerProps) {
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const volumeBarRef = useRef<HTMLDivElement | null>(null);
+  const isDraggingProgressRef = useRef(false);
+  const isDraggingVolumeRef = useRef(false);
   const lastLiveVolumeSentRef = useRef<number>(0);
 
   const [dragProgressMs, setDragProgressMs] = useState<number | null>(null);
@@ -63,23 +65,33 @@ export function IslandSpotifyMiniPlayer({
 
   const handleProgressPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (durationMs <= 0) return;
+    isDraggingProgressRef.current = true;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const ratio = calcRatio(e.clientX, progressBarRef.current);
     setDragProgressMs(Math.round(ratio * durationMs));
   };
 
   const handleProgressPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragProgressMs === null || durationMs <= 0) return;
+    if (!isDraggingProgressRef.current || durationMs <= 0) return;
     const ratio = calcRatio(e.clientX, progressBarRef.current);
     setDragProgressMs(Math.round(ratio * durationMs));
   };
 
   const handleProgressPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragProgressMs === null || durationMs <= 0) return;
+    if (!isDraggingProgressRef.current || durationMs <= 0) return;
+    isDraggingProgressRef.current = false;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
+    }
     const ratio = calcRatio(e.clientX, progressBarRef.current);
     const targetMs = Math.round(ratio * durationMs);
     setDragProgressMs(null);
     onSeek(targetMs);
+  };
+
+  const handleProgressPointerCancel = () => {
+    isDraggingProgressRef.current = false;
+    setDragProgressMs(null);
   };
 
   const handleProgressKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -95,6 +107,7 @@ export function IslandSpotifyMiniPlayer({
   };
 
   const handleVolumePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    isDraggingVolumeRef.current = true;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const pct = Math.round(calcRatio(e.clientX, volumeBarRef.current) * 100);
     setDragVolumePct(pct);
@@ -103,7 +116,7 @@ export function IslandSpotifyMiniPlayer({
   };
 
   const handleVolumePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragVolumePct === null) return;
+    if (!isDraggingVolumeRef.current) return;
     const pct = Math.round(calcRatio(e.clientX, volumeBarRef.current) * 100);
     setDragVolumePct(pct);
     const now = performance.now();
@@ -114,10 +127,19 @@ export function IslandSpotifyMiniPlayer({
   };
 
   const handleVolumePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragVolumePct === null) return;
+    if (!isDraggingVolumeRef.current) return;
+    isDraggingVolumeRef.current = false;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
+    }
     const pct = Math.round(calcRatio(e.clientX, volumeBarRef.current) * 100);
     setDragVolumePct(null);
     onVolumeChange(pct);
+  };
+
+  const handleVolumePointerCancel = () => {
+    isDraggingVolumeRef.current = false;
+    setDragVolumePct(null);
   };
 
   const handleVolumeKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -256,6 +278,7 @@ export function IslandSpotifyMiniPlayer({
             onPointerDown={handleVolumePointerDown}
             onPointerMove={handleVolumePointerMove}
             onPointerUp={handleVolumePointerUp}
+            onPointerCancel={handleVolumePointerCancel}
             onKeyDown={handleVolumeKeyDown}
             className="group/vol relative flex h-5 w-[64px] cursor-pointer touch-none items-center outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-full"
           >
@@ -298,6 +321,7 @@ export function IslandSpotifyMiniPlayer({
             onPointerDown={handleProgressPointerDown}
             onPointerMove={handleProgressPointerMove}
             onPointerUp={handleProgressPointerUp}
+            onPointerCancel={handleProgressPointerCancel}
             onKeyDown={handleProgressKeyDown}
             className="group/prog relative flex h-4 flex-1 cursor-pointer touch-none items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/80"
           >

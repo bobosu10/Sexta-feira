@@ -8,6 +8,17 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.10.4] - 2026-12-11
+
+### Corrigido e Ajustado
+- **Eliminado bug visual / pulo ao mexer na barra de progresso da música** (`src/hooks/useInterpolatedTrackProgress.ts`, `src/stores/spotifyStore.ts`, `src/components/island/IslandSpotifyMiniPlayer.tsx`):
+  - Cálculo de `useInterpolatedTrackProgress` tornado síncrono durante o render (eliminando o flash de 1 frame de volta para o tempo antigo ao soltar o arraste).
+  - Adicionado bloqueio temporário pós-seek (`seekLockUntil` de 1,85s para a mesma faixa) na store para impedir que leituras atrasadas do SMTC puxem a barra de volta logo após o clique/arraste, além de rastreamento via `ref` para cliques rápidos e `onPointerCancel`.
+- **Modo repouso musical restaurado ao visual limpo estilo Apple** (`src/components/island/DynamicIsland.tsx`):
+  - No repouso compacto durante música, volta a exibir apenas a **capa quadrada arredondada à esquerda** e as **ondas ao vivo à direita**, mantendo o **pet da Sexta-Feira usando headset curtindo a música no modo expandido**.
+
+---
+
 ## [0.10.3] - 2026-12-11
 
 ### Aprimorado — Pet com Headset na Vibe Musical, Repouso com Pet + Capa e Sliders Instantâneos

@@ -84,11 +84,11 @@ export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
 }
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauriRuntime()) return "0.10.3";
+  if (!isTauriRuntime()) return "0.10.4";
   try {
     return await invoke<string>("get_app_version");
   } catch {
-    return "0.10.3";
+    return "0.10.4";
   }
 }
 
