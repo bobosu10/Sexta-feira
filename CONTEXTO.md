@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.15.6`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.15.6` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Planejamento das Etapas 18 e 20 (`v0.15.6`)** — adicionadas ao `ETAPAS.md` a **Etapa 18 (`v0.19.0`)** (integração real e testes ao vivo das IAs com *tool calling* e voz), a **Etapa 20 (`v0.21.0`)** (revisão geral de ideias, UX e melhorias do projeto), mantendo Segurança como **Etapa 19** e Otimização 24/7 + Release Final `v1.0.0` como **Etapa 21**.
-- **Próximo passo exato:** **Etapa 15 — Customização do Mascote Sexta-Feira (`v0.16.0`)** — implementar botão e transição rotacionada na aba `Início`, palco interativo com animações aleatórias, sistema modular de acessórios/fantasias sincronizado entre Hub e Ilha, e efeito especial de carregar o Ki com o cabelo Super Saiyajin.
-- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.15.6`) quando autorizado pelo usuário.
+- **Versão:** `0.16.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.16.0` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Etapa 15 — Customização do Mascote Sexta-Feira (`v0.16.0`)** — botão `Customizar Sexta-Feira` na aba `Início` com transição rotacionada 3D, estúdio com palco grande e animações divertidas aleatórias (`MascotCustomizerStudio.tsx`), 11 acessórios/visuais vetoriais combináveis por slot (`MascotAccessories.tsx`) persistidos no SQLite e sincronizados em tempo real com a Ilha, e efeito especial aleatório de carregar o Ki com o Cabelo Super Saiyajin; validado via `pnpm verify` (65 testes Vitest + build + 11 testes Rust).
+- **Próximo passo exato:** **Etapa 16 — Redesign Visual Premium das Abas Treinos, Agenda e Financeiro (`v0.17.0`)** — elevar as três abas ao padrão visual atual do Sexta-Feira (superfícies soft sem bordas rígidas, Liquid Glass seletivo, hierarquia tipográfica, gráficos limpos e micro-interações fluidas).
+- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.16.0`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
@@ -23,7 +23,7 @@
 ## Mapa de Arquivos Principais
 - `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` — Regras, rotina de testes e SemVer.
 - `src-tauri/src/lib.rs` / `src-tauri/src/spotify.rs` / `src-tauri/capabilities/default.json` — Ilha + `click-through`, `open_hub_window` async, Tray, SQLite v1–v5 (13 tabelas), Windows SMTC + callback OAuth PKCE + protocolo `whatsapp://` e 11 testes unitários Rust.
-- `src/lib/` — `database.ts`, `tauriBridge.ts`, `voiceEngine.ts`, `workoutsDb.ts`, `agendaDb.ts`, `financeDb.ts`, `src/lib/spotify/` (`spotifyAuth`, `spotifyApi`, `spotifyService`, `lyricsService`, `.test.ts`), `src/lib/whatsapp/` (`gowaClient`, `whatsappDb`, `whatsappService`, `.test.ts`) e `src/lib/ai/` (`aiConfig`, `localTools`, `noAiEngine`, `cloudAiEngine`, `assistantOrchestrator`, `aiEngines.test.ts`).
-- `src/stores/` & `src/hooks/` — `assistantStore`, `aiActivityStore`, `workoutTimerStore`, `agendaAlertStore`, `spotifyStore`, `whatsappStore`, `useWorkoutTimerTick`, `useAgendaAlertWatcher`, `useSpotifyPoller`, `useInterpolatedTrackProgress`.
-- `src/components/island/DynamicIsland.tsx` (+ `IslandAiHomeView.tsx`, `IslandChatAiSelector.tsx`, `IslandWhatsAppView.tsx`, `IslandIntroStage.tsx`, `IslandSpotifyMiniPlayer.tsx`, `introCanvasRenderer.ts`, `.test.tsx`), `src/components/ui/` (`LiquidGlassButton.tsx`, `liquidGlassShader.ts`, `.test.tsx`), `src/components/icons/SolidIcons.tsx`, `src/components/spotify/` (`SpotifyIcon.tsx`, `SpotifyWaveform.tsx`) e `src/components/mascot/`.
-- `src/components/hub/` — `HubApp.tsx` (+ `.test.tsx`), `HubSidebar.tsx`, `HubViews.tsx` (Início + Configurações de IA), `treinos/`, `agenda/`, `financeiro/`, `spotify/` e `whatsapp/` (`WhatsAppView.tsx`, `.test.tsx`).
+- `src/lib/` — `database.ts`, `tauriBridge.ts`, `voiceEngine.ts`, `mascotCustomization.ts`, `workoutsDb.ts`, `agendaDb.ts`, `financeDb.ts`, `src/lib/spotify/` (`spotifyAuth`, `spotifyApi`, `spotifyService`, `lyricsService`, `.test.ts`), `src/lib/whatsapp/` (`gowaClient`, `whatsappDb`, `whatsappService`, `.test.ts`) e `src/lib/ai/` (`aiConfig`, `localTools`, `noAiEngine`, `cloudAiEngine`, `assistantOrchestrator`, `aiEngines.test.ts`).
+- `src/stores/` & `src/hooks/` — `assistantStore`, `mascotCustomizationStore`, `aiActivityStore`, `workoutTimerStore`, `agendaAlertStore`, `spotifyStore`, `whatsappStore`, `useWorkoutTimerTick`, `useAgendaAlertWatcher`, `useSpotifyPoller`, `useInterpolatedTrackProgress`.
+- `src/components/island/DynamicIsland.tsx` (+ `IslandAiHomeView.tsx`, `IslandChatAiSelector.tsx`, `IslandWhatsAppView.tsx`, `IslandIntroStage.tsx`, `IslandSpotifyMiniPlayer.tsx`, `introCanvasRenderer.ts`, `.test.tsx`), `src/components/ui/` (`LiquidGlassButton.tsx`, `liquidGlassShader.ts`, `.test.tsx`), `src/components/icons/SolidIcons.tsx`, `src/components/spotify/` (`SpotifyIcon.tsx`, `SpotifyWaveform.tsx`) e `src/components/mascot/` (`MascotRenderer.tsx`, `MinimalistPoroMascot.tsx`, `MascotAccessories.tsx`, `MiniMascotSquad.tsx`).
+- `src/components/hub/` — `HubApp.tsx` (+ `.test.tsx`), `HubSidebar.tsx`, `HubViews.tsx` (Início + transição rotacionada + Configurações de IA), `MascotCustomizerStudio.tsx` (+ `.test.tsx`), `treinos/`, `agenda/`, `financeiro/`, `spotify/` e `whatsapp/` (`WhatsAppView.tsx`, `.test.tsx`).

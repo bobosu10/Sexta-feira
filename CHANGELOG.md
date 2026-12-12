@@ -8,6 +8,26 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.16.0] - 2026-12-12
+
+### Adicionado — Etapa 15: Customização do Mascote Sexta-Feira (Estúdio Visual, Acessórios e Ki Super Saiyajin)
+- **Transição rotacionada na aba `Início` do Hub** (`src/components/hub/HubViews.tsx`):
+  - Adicionado botão `Customizar Sexta-Feira` em Liquid Glass no banner principal da aba `Início`.
+  - Ao abrir o Estúdio, o painel atual da aba `Início` rotaciona saindo para a esquerda (`rotateY`/`rotateZ` + perspectiva 3D) enquanto o Estúdio de Customização entra rotacionando da direita, com transição reversa suave ao clicar em `Voltar`.
+- **Estúdio de Customização com palco grande e animações aleatórias** (`src/components/hub/MascotCustomizerStudio.tsx`):
+  - Palco interativo à esquerda exibindo a Sexta-Feira em destaque (`size={188}`), executando animações divertidas aleatórias periodicamente (piscadinha, dançando, orgulhosa com estrelinhas, apaixonada com corações, acenando, bocejando, surpresa e tontinha) e reagindo instantaneamente a cada acessório equipado.
+  - Catálogo à direita com filtros por categoria (`Todos`, `Cabeça & Cabelo`, `Rosto & Óculos`, `Pescoço`, `Fantasia`), prévias vivas da Sexta-Feira em cada cartão e botões rápidos `Aleatório` e `Limpar`.
+- **11 acessórios e visuais vetoriais combináveis + sincronização Hub ↔ Ilha** (`src/components/mascot/MascotAccessories.tsx`, `src/lib/mascotCustomization.ts`, `src/stores/mascotCustomizationStore.ts`, `src/components/mascot/MinimalistPoroMascot.tsx`, `src/lib/tauriBridge.ts`):
+  - **Cabeça / Cabelo:** Cabelo Super Saiyajin (Goku), Coroa Real, Chapéu de Natal, Chapéu de Bruxa, Touca Azul, Chapéu de Festa e Lacinho Rosa.
+  - **Rosto:** Óculos Escuros e Óculos Redondos.
+  - **Pescoço / Fantasia:** Cachecol listrado e Fantasia de Abóbora.
+  - Persistidos no SQLite (`settings.mascot_appearance`) e sincronizados ao vivo entre Hub e Ilha Dinâmica via `settings:updated`.
+- **Efeito especial de carregar o Ki (Dragon Ball)** (`src/components/mascot/MascotAccessories.tsx`, `src/components/mascot/MinimalistPoroMascot.tsx`, `src/lib/soundEngine.ts`):
+  - Com o Cabelo Super Saiyajin equipado, clicar na Sexta-Feira tem chance aleatória (~42%) de disparar a aura flamejante dourada vertical, linhas de energia subindo, raios elétricos, tremor de poder, olhos determinados verde-esmeralda e efeito sonoro crescente `ki` (além do botão `Carregar Ki` no estúdio para prévia imediata).
+- **Testes automatizados** (`src/components/hub/MascotCustomizerStudio.test.tsx`): cobertura da transição rotacionada, combinação de slots, persistência/broadcast e trigger aleatório de Ki vs carinho.
+
+---
+
 ## [0.15.6] - 2026-12-12
 
 ### Planejamento

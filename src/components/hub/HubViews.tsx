@@ -17,8 +17,10 @@ import {
   TrendingUp,
   Volume2,
   VolumeX,
+  Wand2,
 } from "lucide-react";
 import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import {
@@ -30,8 +32,10 @@ import {
   type AiProviderId,
 } from "@/lib/ai/aiConfig";
 import type { DashboardCounts } from "@/lib/database";
+import { soundEngine } from "@/lib/soundEngine";
 import type { HubTabId } from "@/lib/tauriBridge";
-import type { AssistantMode } from "@/stores/assistantStore";
+import { type AssistantMode, useAssistantStore } from "@/stores/assistantStore";
+import { MascotCustomizerStudio } from "./MascotCustomizerStudio";
 
 interface SharedViewProps {
   counts: DashboardCounts;
@@ -47,6 +51,8 @@ export function InicioView({
   autostartEnabled: boolean;
   assistantMode: AssistantMode;
 }) {
+  const muted = useAssistantStore((s) => s.muted);
+  const [showCustomizer, setShowCustomizer] = useState(false);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
 
@@ -81,99 +87,145 @@ export function InicioView({
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      {/* Banner de boas-vindas com o mascote */}
-      <section className="relative overflow-hidden rounded-3xl bg-[#181820] p-6">
-        <div
-          className="pointer-events-none absolute -top-16 right-12 h-44 w-72 rounded-full blur-3xl"
-          style={{ background: "rgba(139, 92, 246, 0.24)" }}
-        />
-
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
-          <div className="flex items-center gap-5">
-            <MascotRenderer state="idle" size={68} interactive trackPointer />
-            <div>
-              <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-violet-300/90">
-                Central Pessoal · Sexta-Feira
-              </p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-[#F4F4F8]">
-                {greeting}! Tudo pronto no seu espaço.
-              </h1>
-              <p className="mt-1 text-[13.5px] text-[#9898AD]">
-                A Ilha Dinâmica continua leve no topo da tela. Ao fechar este Hub, a memória dele é
-                liberada automaticamente.
-              </p>
-            </div>
-          </div>
-
-          <LiquidGlassButton
-            variant="accent"
-            onClick={() => onNavigate("configuracoes")}
-            className="inline-flex h-10 items-center gap-2 rounded-full px-5 text-[13px] font-medium"
+    <div style={{ perspective: 1400 }} className="mx-auto w-full max-w-5xl">
+      <AnimatePresence mode="wait" initial={false}>
+        {showCustomizer ? (
+          <motion.div
+            key="inicio-customizer"
+            data-testid="inicio-customizer-panel"
+            initial={{ opacity: 0, x: 96, rotateY: 26, rotateZ: 2.8, scale: 0.94 }}
+            animate={{ opacity: 1, x: 0, rotateY: 0, rotateZ: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 96, rotateY: 26, rotateZ: 2.8, scale: 0.94 }}
+            transition={{ duration: 0.34, ease: [0.23, 1, 0.32, 1] }}
+            style={{ transformOrigin: "right center" }}
           >
-            <span>Ajustar sistema</span>
-            <ArrowRight className="h-4 w-4" />
-          </LiquidGlassButton>
-        </div>
-      </section>
+            <MascotCustomizerStudio
+              onBack={() => {
+                soundEngine.play("close", muted);
+                setShowCustomizer(false);
+              }}
+            />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="inicio-overview"
+            data-testid="inicio-overview-panel"
+            initial={{ opacity: 0, x: -96, rotateY: -26, rotateZ: -2.8, scale: 0.94 }}
+            animate={{ opacity: 1, x: 0, rotateY: 0, rotateZ: 0, scale: 1 }}
+            exit={{ opacity: 0, x: -96, rotateY: -26, rotateZ: -2.8, scale: 0.94 }}
+            transition={{ duration: 0.34, ease: [0.23, 1, 0.32, 1] }}
+            style={{ transformOrigin: "left center" }}
+            className="flex flex-col gap-6"
+          >
+            {/* Banner de boas-vindas com o mascote */}
+            <section className="relative overflow-hidden rounded-3xl bg-[#181820] p-6">
+              <div
+                className="pointer-events-none absolute -top-16 right-12 h-44 w-72 rounded-full blur-3xl"
+                style={{ background: "rgba(139, 92, 246, 0.24)" }}
+              />
 
-      {/* Resumo dos 3 pilares */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {cards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <button
-              key={card.tab}
-              type="button"
-              onClick={() => onNavigate(card.tab)}
-              className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111119] p-5 text-left transition-colors duration-150 hover:border-white/15 hover:bg-[#151520] active:scale-[0.99]"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-medium text-[#B8B8CC]">{card.label}</span>
-                <div
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08]"
-                  style={{ backgroundColor: `${card.accent}18`, color: card.accent }}
-                >
-                  <Icon className="h-4 w-4" />
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
+                <div className="flex items-center gap-5">
+                  <MascotRenderer state="idle" size={72} interactive trackPointer />
+                  <div>
+                    <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-violet-300/90">
+                      Central Pessoal · Sexta-Feira
+                    </p>
+                    <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-[#F4F4F8]">
+                      {greeting}! Tudo pronto no seu espaço.
+                    </h1>
+                    <p className="mt-1 text-[13.5px] text-[#9898AD]">
+                      A Ilha Dinâmica continua leve no topo da tela. Ao fechar este Hub, a memória
+                      dele é liberada automaticamente.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <LiquidGlassButton
+                    variant="accent"
+                    onClick={() => {
+                      soundEngine.play("open", muted);
+                      setShowCustomizer(true);
+                    }}
+                    className="inline-flex h-10 items-center gap-2 rounded-full px-5 text-[13px] font-medium"
+                  >
+                    <Wand2 className="h-4 w-4" />
+                    <span>Customizar Sexta-Feira</span>
+                  </LiquidGlassButton>
+
+                  <LiquidGlassButton
+                    variant="clear"
+                    onClick={() => onNavigate("configuracoes")}
+                    className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-medium"
+                  >
+                    <span>Ajustar sistema</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </LiquidGlassButton>
                 </div>
               </div>
+            </section>
 
-              <div className="mt-5">
-                <div className="flex items-baseline gap-2">
-                  <span className="tabular-nums text-3xl font-semibold tracking-[-0.03em] text-[#F4F4F8]">
-                    {card.value}
-                  </span>
-                  <span className="text-[12.5px] text-[#8A8AA2]">{card.unit}</span>
-                </div>
-                <p className="mt-1.5 text-[12px] text-[#75758D]">{card.sub}</p>
-              </div>
-            </button>
-          );
-        })}
-      </section>
+            {/* Resumo dos 3 pilares */}
+            <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {cards.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <button
+                    key={card.tab}
+                    type="button"
+                    onClick={() => onNavigate(card.tab)}
+                    className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111119] p-5 text-left transition-colors duration-150 hover:border-white/15 hover:bg-[#151520] active:scale-[0.99]"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[13px] font-medium text-[#B8B8CC]">{card.label}</span>
+                      <div
+                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08]"
+                        style={{ backgroundColor: `${card.accent}18`, color: card.accent }}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </div>
+                    </div>
 
-      {/* Barra de status 24/7 */}
-      <section className="grid grid-cols-1 gap-3 rounded-2xl border border-white/[0.07] bg-[#101018] p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatusItem
-          icon={Database}
-          label="Banco SQLite"
-          value={counts.engine === "sqlite" ? "Conectado (11 tabelas)" : "Modo Preview"}
-          ok={counts.engine === "sqlite"}
-        />
-        <StatusItem
-          icon={Power}
-          label="Iniciar com Windows"
-          value={autostartEnabled ? "Ativado" : "Desativado"}
-          ok={autostartEnabled}
-        />
-        <StatusItem
-          icon={assistantMode === "cloud-ai" ? Sparkles : Cpu}
-          label="Modo Inteligência"
-          value={assistantMode === "cloud-ai" ? "IA na Nuvem" : "Sem IA (Alexa)"}
-          ok
-        />
-        <StatusItem icon={Keyboard} label="Atalho Global" value="Ctrl + Shift + Espaço" ok />
-      </section>
+                    <div className="mt-5">
+                      <div className="flex items-baseline gap-2">
+                        <span className="tabular-nums text-3xl font-semibold tracking-[-0.03em] text-[#F4F4F8]">
+                          {card.value}
+                        </span>
+                        <span className="text-[12.5px] text-[#8A8AA2]">{card.unit}</span>
+                      </div>
+                      <p className="mt-1.5 text-[12px] text-[#75758D]">{card.sub}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </section>
+
+            {/* Barra de status 24/7 */}
+            <section className="grid grid-cols-1 gap-3 rounded-2xl border border-white/[0.07] bg-[#101018] p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatusItem
+                icon={Database}
+                label="Banco SQLite"
+                value={counts.engine === "sqlite" ? "Conectado (11 tabelas)" : "Modo Preview"}
+                ok={counts.engine === "sqlite"}
+              />
+              <StatusItem
+                icon={Power}
+                label="Iniciar com Windows"
+                value={autostartEnabled ? "Ativado" : "Desativado"}
+                ok={autostartEnabled}
+              />
+              <StatusItem
+                icon={assistantMode === "cloud-ai" ? Sparkles : Cpu}
+                label="Modo Inteligência"
+                value={assistantMode === "cloud-ai" ? "IA na Nuvem" : "Sem IA (Alexa)"}
+                ok
+              />
+              <StatusItem icon={Keyboard} label="Atalho Global" value="Ctrl + Shift + Espaço" ok />
+            </section>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

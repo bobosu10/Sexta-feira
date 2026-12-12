@@ -1,4 +1,4 @@
-type SoundCue = "open" | "close" | "tick" | "send" | "success" | "alert" | "pet";
+type SoundCue = "open" | "close" | "tick" | "send" | "success" | "alert" | "pet" | "equip" | "ki";
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -77,6 +77,17 @@ class SoundEngine {
         this.playTone(523.25, 659.25, 0.09, 0.03, "sine", 0);
         this.playTone(659.25, 880, 0.12, 0.028, "triangle", 0.065);
         this.playTone(987.77, 1046.5, 0.11, 0.02, "sine", 0.13);
+        break;
+      case "equip":
+        this.playTone(587.33, 880, 0.085, 0.028, "triangle", 0);
+        this.playTone(880, 1174.66, 0.11, 0.022, "sine", 0.055);
+        break;
+      case "ki":
+        // Efeito energético crescente de carregar o Ki Super Saiyajin
+        this.playTone(130, 390, 0.42, 0.034, "sawtooth", 0);
+        this.playTone(220, 680, 0.46, 0.028, "triangle", 0.08);
+        this.playTone(440, 1180, 0.34, 0.024, "sine", 0.24);
+        this.playTone(880, 1320, 0.22, 0.022, "triangle", 0.44);
         break;
     }
   }

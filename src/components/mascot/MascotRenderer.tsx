@@ -33,7 +33,12 @@ export function MascotRenderer({
   interactive,
   trackPointer,
   musicVibing,
+  appearanceOverride,
+  disableCustomization,
+  funAnimation,
+  kiTriggerChance,
   onPet,
+  onKiCharge,
 }: MascotRendererProps) {
   const presentationProps = {
     expressionOverride,
@@ -46,7 +51,12 @@ export function MascotRenderer({
     interactive,
     trackPointer,
     musicVibing,
+    appearanceOverride,
+    disableCustomization,
+    funAnimation,
+    kiTriggerChance,
     onPet,
+    onKiCharge,
   };
 
   if (engine === "svg") {

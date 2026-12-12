@@ -1,7 +1,24 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
+import {
+  DEFAULT_MASCOT_APPEARANCE,
+  type MascotAppearance,
+  type MascotFunAnimation,
+} from "@/lib/mascotCustomization";
 import { soundEngine } from "@/lib/soundEngine";
 import { MASCOT_STATE_META, type MascotState, useAssistantStore } from "@/stores/assistantStore";
+import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
+import {
+  isFullHeadCover,
+  MascotEyeAccessoryLayer,
+  MascotFunOverlay,
+  MascotHeadAccessoryLayer,
+  MascotKiAuraBack,
+  MascotKiAuraFront,
+  MascotNeckAccessoryLayer,
+  MascotPumpkinBody,
+  shouldHideDefaultTuft,
+} from "./MascotAccessories";
 
 // Estrela pontiaguda minimalista inspirada na referência de carinho
 const PET_STAR_PATH =
@@ -43,7 +60,16 @@ export interface MascotPresentationProps {
   trackPointer?: boolean;
   /** Exibe headset no pet com balanço ritmado curtindo a música quando Spotify estiver tocando */
   musicVibing?: boolean;
+  /** Sobrescreve o visual equipado (útil para miniaturas do catálogo de customização) */
+  appearanceOverride?: MascotAppearance | null;
+  /** Desativa acessórios salvos neste render específico */
+  disableCustomization?: boolean;
+  /** Executa uma animação divertida/expressiva especial (Estúdio de Customização) */
+  funAnimation?: MascotFunAnimation;
+  /** Probabilidade (0..1) de disparar o efeito de carregar o Ki ao clicar com cabelo Super Saiyajin */
+  kiTriggerChance?: number;
   onPet?: () => void;
+  onKiCharge?: () => void;
 }
 
 interface MinimalistPoroMascotProps extends MascotPresentationProps {
@@ -68,9 +94,20 @@ export function MinimalistPoroMascot({
   interactive = false,
   trackPointer = false,
   musicVibing = false,
+  appearanceOverride,
+  disableCustomization = false,
+  funAnimation = "none",
+  kiTriggerChance = 0.42,
   onPet,
+  onKiCharge,
 }: MinimalistPoroMascotProps) {
   const uid = useId().replace(/:/g, "");
+  const storeAppearance = useMascotCustomizationStore((s) => s.appearance);
+  const appearance: MascotAppearance = disableCustomization
+    ? DEFAULT_MASCOT_APPEARANCE
+    : appearanceOverride !== undefined && appearanceOverride !== null
+      ? appearanceOverride
+      : storeAppearance;
   const baseMeta = MASCOT_STATE_META[state];
   const meta = accentOverride
     ? {
@@ -82,9 +119,19 @@ export function MinimalistPoroMascot({
     : baseMeta;
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const petTimerRef = useRef<number | null>(null);
+  const kiTimerRef = useRef<number | null>(null);
   const [isBlinking, setIsBlinking] = useState(false);
   const [isPetted, setIsPetted] = useState(false);
   const [petBurstId, setPetBurstId] = useState(0);
+  const [isKiCharging, setIsKiCharging] = useState(false);
+  const [kiBurstId, setKiBurstId] = useState(0);
+
+  const effectiveKiCharging = isKiCharging || funAnimation === "ki-charge";
+  const activeFunAnimation: MascotFunAnimation = effectiveKiCharging
+    ? "ki-charge"
+    : isPetted
+      ? "none"
+      : funAnimation;
 
   // MotionValues para rastreamento expressivo do cursor (60-120fps sem re-render React)
   const rawEyeX = useMotionValue(0);
@@ -101,19 +148,39 @@ export function MinimalistPoroMascot({
   const headTrackY = useTransform(springEyeY, (v) => v * 0.2);
   const headTrackRotate = useTransform(springEyeX, (v) => v * 0.38);
 
-  // Limpa timer de carinho ao desmontar
+  // Limpa timers de carinho e Ki ao desmontar
   useEffect(() => {
     return () => {
       if (petTimerRef.current) window.clearTimeout(petTimerRef.current);
+      if (kiTimerRef.current) window.clearTimeout(kiTimerRef.current);
     };
   }, []);
 
-  // Dispara reação feliz de carinho (olhos arqueados + bochechas rosadas + squish + estrelas)
+  // Dispara reação feliz de carinho — ou chance de carregar o Ki quando com cabelo Super Saiyajin!
   const triggerPetting = useCallback(() => {
-    setIsPetted(true);
-    setPetBurstId((n) => n + 1);
     rawEyeX.set(0);
     rawEyeY.set(0);
+
+    const hasSuperSaiyanHair = appearance.head === "super-saiyan";
+    const shouldTriggerKi = hasSuperSaiyanHair && Math.random() < kiTriggerChance;
+
+    if (shouldTriggerKi) {
+      setIsPetted(false);
+      setIsKiCharging(true);
+      setKiBurstId((n) => n + 1);
+      soundEngine.play("ki", useAssistantStore.getState().muted);
+      onKiCharge?.();
+
+      if (kiTimerRef.current) window.clearTimeout(kiTimerRef.current);
+      kiTimerRef.current = window.setTimeout(() => {
+        setIsKiCharging(false);
+      }, 2400);
+      return;
+    }
+
+    setIsKiCharging(false);
+    setIsPetted(true);
+    setPetBurstId((n) => n + 1);
     soundEngine.play("pet", useAssistantStore.getState().muted);
     onPet?.();
 
@@ -121,7 +188,7 @@ export function MinimalistPoroMascot({
     petTimerRef.current = window.setTimeout(() => {
       setIsPetted(false);
     }, 1750);
-  }, [onPet, rawEyeX, rawEyeY]);
+  }, [appearance.head, kiTriggerChance, onKiCharge, onPet, rawEyeX, rawEyeY]);
 
   // Piscar orgânico em intervalos variados
   useEffect(() => {
@@ -226,50 +293,145 @@ export function MinimalistPoroMascot({
   }, [trackPointer, isPetted, baseGazeX, baseGazeY, rawEyeX, rawEyeY]);
 
   const bodyAnimate = (() => {
+    if (effectiveKiCharging) {
+      return {
+        x: [-1.4, 1.4, -1.6, 1.5, -1, 1.2, 0],
+        y: [0, -2.6, -1.1, -3.2, -1.5, 0],
+        rotate: [-1.2, 1.2, -1.4, 1.2, 0],
+        scaleX: [1, 1.03, 0.98, 1.04, 1],
+        scaleY: [1, 0.98, 1.04, 0.99, 1],
+      };
+    }
     if (isPetted) {
       return {
+        x: 0,
         y: [0, 5.2, -3.5, 0.8, -1.6, 0],
         rotate: [0, -2.5, 4.8, -4.2, 2.4, 0],
         scaleX: [1, 1.15, 0.94, 1.04, 0.98, 1],
         scaleY: [1, 0.83, 1.07, 0.96, 1.02, 1],
       };
     }
+    if (activeFunAnimation !== "none") {
+      switch (activeFunAnimation) {
+        case "dancing":
+          return {
+            x: [-2.5, 2.5, -2.5],
+            y: [0, -4.5, 0, -4.5, 0],
+            rotate: [-6.5, 6.5, -6.5],
+            scaleX: [1, 1.05, 0.96, 1.05, 1],
+            scaleY: [1, 0.95, 1.05, 0.95, 1],
+          };
+        case "proud":
+          return {
+            x: 0,
+            y: [0, -5, -1.5, -4, 0],
+            rotate: [0, -2.5, 2.5, 0],
+            scaleX: [1, 1.06, 0.98, 1.04, 1],
+            scaleY: [1, 1.05, 0.97, 1.03, 1],
+          };
+        case "love":
+          return {
+            x: 0,
+            y: [0, -3.5, 0],
+            rotate: [-3, 3, -3],
+            scaleX: [1, 1.03, 1],
+            scaleY: [1, 1.02, 1],
+          };
+        case "wink":
+          return {
+            x: 0,
+            y: [0, -2, 0],
+            rotate: [0, 5.5, 3, 0],
+            scaleX: [1, 1.03, 1],
+            scaleY: [1, 0.98, 1],
+          };
+        case "greeting":
+          return {
+            x: 0,
+            y: [0, -4, 0, -2.5, 0],
+            rotate: [0, -4, 4, -2, 0],
+            scaleX: 1,
+            scaleY: 1,
+          };
+        case "surprised":
+          return {
+            x: 0,
+            y: [0, -9, 1.5, -3, 0],
+            rotate: [0, -2, 2, 0],
+            scaleX: [1, 0.92, 1.09, 0.99, 1],
+            scaleY: [1, 1.1, 0.9, 1.02, 1],
+          };
+        case "yawn":
+          return {
+            x: 0,
+            y: [0, 1.6, 0],
+            rotate: [-1.5, 1.5, -1.5],
+            scaleX: [1, 1.05, 1],
+            scaleY: [1, 0.95, 1],
+          };
+        case "dizzy":
+          return {
+            x: [-2, 2, -1.5, 1.5, 0],
+            y: [0, -2.5, 1, -2, 0],
+            rotate: [-7, 7, -5, 5, 0],
+            scaleX: 1,
+            scaleY: 1,
+          };
+      }
+    }
     switch (state) {
       case "waving":
-        return { y: [0, -2.5, 0], rotate: [0, -3, 2, 0], scaleX: 1, scaleY: 1 };
+        return { x: 0, y: [0, -2.5, 0], rotate: [0, -3, 2, 0], scaleX: 1, scaleY: 1 };
       case "thinking":
-        return { y: [0, -2, 0], rotate: [-2.5, 2.5, -2.5], scaleX: 1, scaleY: 1 };
+        return { x: 0, y: [0, -2, 0], rotate: [-2.5, 2.5, -2.5], scaleX: 1, scaleY: 1 };
       case "typing":
-        return { y: [0, 1.2, 0], rotate: 0, scaleX: [1, 1.02, 1], scaleY: [1, 0.98, 1] };
+        return { x: 0, y: [0, 1.2, 0], rotate: 0, scaleX: [1, 1.02, 1], scaleY: [1, 0.98, 1] };
       case "listening":
-        return { y: [0, -1.8, 0], rotate: 0, scaleX: [1, 1.03, 1], scaleY: [1, 1.03, 1] };
+        return { x: 0, y: [0, -1.8, 0], rotate: 0, scaleX: [1, 1.03, 1], scaleY: [1, 1.03, 1] };
       case "celebrating":
         return {
+          x: 0,
           y: [0, -7, 0, -4, 0],
           rotate: [0, -4, 4, 0],
           scaleX: [1, 0.94, 1.07, 0.98, 1],
           scaleY: [1, 1.08, 0.92, 1.03, 1],
         };
       case "alert":
-        return { y: [0, -2, 0], rotate: [0, -6, 5, -3, 0], scaleX: 1, scaleY: 1 };
+        return { x: 0, y: [0, -2, 0], rotate: [0, -6, 5, -3, 0], scaleX: 1, scaleY: 1 };
       case "focus":
-        return { y: [0, -1.2, 0], rotate: 0, scaleX: 1, scaleY: [1, 0.985, 1] };
+        return { x: 0, y: [0, -1.2, 0], rotate: 0, scaleX: 1, scaleY: [1, 0.985, 1] };
       default:
         if (musicVibing) {
           return {
+            x: 0,
             y: [0, 2.2, -1.6, 2.2, 0],
             rotate: [-3.8, 3.8, -3.8],
             scaleX: [1, 1.035, 0.98, 1.035, 1],
             scaleY: [1, 0.965, 1.025, 0.965, 1],
           };
         }
-        return { y: [0, -1.8, 0], rotate: 0, scaleX: 1, scaleY: [1, 1.015, 1] };
+        return { x: 0, y: [0, -1.8, 0], rotate: 0, scaleX: 1, scaleY: [1, 1.015, 1] };
     }
   })();
 
   const bodyTransition = (() => {
+    if (effectiveKiCharging) {
+      return { duration: 0.26, repeat: Infinity, ease: "linear" as const };
+    }
     if (isPetted) {
       return { duration: 0.95, ease: "easeInOut" as const };
+    }
+    if (activeFunAnimation !== "none") {
+      switch (activeFunAnimation) {
+        case "dancing":
+          return { duration: 0.92, repeat: Infinity, ease: "easeInOut" as const };
+        case "surprised":
+          return { duration: 0.72, ease: "easeInOut" as const };
+        case "yawn":
+          return { duration: 2.2, repeat: Infinity, ease: "easeInOut" as const };
+        default:
+          return { duration: 1.25, repeat: Infinity, ease: "easeInOut" as const };
+      }
     }
     switch (state) {
       case "celebrating":
@@ -288,17 +450,31 @@ export function MinimalistPoroMascot({
     }
   })();
 
-  const showHappyEyes = isPetted
-    ? true
-    : expressionOverride
-      ? expressionOverride === "happy"
-      : state === "waving" || state === "celebrating";
-  const showClosedEyes = isPetted
+  const showHappyEyes = effectiveKiCharging
     ? false
-    : expressionOverride
-      ? expressionOverride === "closed"
-      : state === "focus" || isBlinking;
-  const showHands = handsOverride !== undefined ? handsOverride : state !== "idle" && state !== "focus";
+    : isPetted
+      ? true
+      : activeFunAnimation === "dancing" ||
+          activeFunAnimation === "proud" ||
+          activeFunAnimation === "greeting"
+        ? true
+        : expressionOverride
+          ? expressionOverride === "happy"
+          : state === "waving" || state === "celebrating";
+  const showClosedEyes = effectiveKiCharging
+    ? false
+    : isPetted
+      ? false
+      : activeFunAnimation === "yawn"
+        ? true
+        : expressionOverride
+          ? expressionOverride === "closed"
+          : state === "focus" || isBlinking;
+  const showHands =
+    handsOverride !== undefined
+      ? handsOverride
+      : activeFunAnimation === "greeting" ||
+          (state !== "idle" && state !== "focus");
   const isIntenseGlow = glowIntensity === "intense";
 
   return (
@@ -306,9 +482,16 @@ export function MinimalistPoroMascot({
       ref={wrapperRef}
       data-testid={interactive ? "mascot-pet-trigger" : undefined}
       data-petted={isPetted ? "true" : "false"}
+      data-ki-charging={effectiveKiCharging ? "true" : "false"}
       role={interactive ? "button" : undefined}
       tabIndex={interactive ? 0 : undefined}
-      title={interactive ? "Clique para fazer carinho na Sexta-Feira" : undefined}
+      title={
+        interactive
+          ? appearance.head === "super-saiyan"
+            ? "Clique na Sexta-Feira (carinho ou chance de carregar o Ki Super Saiyajin!)"
+            : "Clique para fazer carinho na Sexta-Feira"
+          : undefined
+      }
       aria-label={
         interactive
           ? `Fazer carinho na Sexta-Feira (estado ${meta.label})`
@@ -343,35 +526,45 @@ export function MinimalistPoroMascot({
       {/* Luz ambiente suave que reluz sobre e ao redor do mascote */}
       <motion.div
         className={`pointer-events-none absolute rounded-full ${
-          isIntenseGlow || isPetted ? "-inset-4 blur-xl" : "inset-0 blur-md"
+          effectiveKiCharging
+            ? "-inset-7 blur-2xl"
+            : isIntenseGlow || isPetted
+              ? "-inset-4 blur-xl"
+              : "inset-0 blur-md"
         }`}
         animate={{
-          opacity: isPetted
-            ? [0.68, 0.94, 0.68]
-            : isIntenseGlow
-              ? [0.62, 0.92, 0.62]
-              : state === "focus"
-                ? [0.22, 0.34, 0.22]
-                : [0.42, 0.68, 0.42],
-          scale: isPetted
-            ? [0.98, 1.16, 1.02]
-            : isIntenseGlow
-              ? [0.96, 1.12, 0.96]
-              : state === "listening"
-                ? [0.92, 1.18, 0.92]
-                : [0.94, 1.06, 0.94],
+          opacity: effectiveKiCharging
+            ? [0.78, 1, 0.84, 1, 0.78]
+            : isPetted
+              ? [0.68, 0.94, 0.68]
+              : isIntenseGlow
+                ? [0.62, 0.92, 0.62]
+                : state === "focus"
+                  ? [0.22, 0.34, 0.22]
+                  : [0.42, 0.68, 0.42],
+          scale: effectiveKiCharging
+            ? [1.02, 1.24, 1.06, 1.26, 1.02]
+            : isPetted
+              ? [0.98, 1.16, 1.02]
+              : isIntenseGlow
+                ? [0.96, 1.12, 0.96]
+                : state === "listening"
+                  ? [0.92, 1.18, 0.92]
+                  : [0.94, 1.06, 0.94],
         }}
         transition={{
-          duration: isPetted ? 0.9 : state === "listening" ? 1.2 : 2.6,
+          duration: effectiveKiCharging ? 0.34 : isPetted ? 0.9 : state === "listening" ? 1.2 : 2.6,
           repeat: Infinity,
           ease: "easeInOut",
         }}
         style={{
-          background: isPetted
-            ? "radial-gradient(circle, rgba(255, 255, 255, 0.32) 0%, rgba(244, 114, 182, 0.42) 34%, rgba(139, 92, 246, 0.45) 62%, transparent 84%)"
-            : isIntenseGlow
-              ? `radial-gradient(circle, rgba(255, 255, 255, 0.36) 0%, rgba(${meta.rgb}, 0.68) 38%, rgba(${meta.rgb}, 0.16) 68%, transparent 84%)`
-              : `radial-gradient(circle, rgba(${meta.rgb}, 0.62) 0%, rgba(${meta.rgb}, 0.14) 58%, transparent 78%)`,
+          background: effectiveKiCharging
+            ? "radial-gradient(circle, rgba(254, 249, 195, 0.65) 0%, rgba(250, 204, 21, 0.62) 38%, rgba(245, 158, 11, 0.26) 68%, transparent 86%)"
+            : isPetted
+              ? "radial-gradient(circle, rgba(255, 255, 255, 0.32) 0%, rgba(244, 114, 182, 0.42) 34%, rgba(139, 92, 246, 0.45) 62%, transparent 84%)"
+              : isIntenseGlow
+                ? `radial-gradient(circle, rgba(255, 255, 255, 0.36) 0%, rgba(${meta.rgb}, 0.68) 38%, rgba(${meta.rgb}, 0.16) 68%, transparent 84%)`
+                : `radial-gradient(circle, rgba(${meta.rgb}, 0.62) 0%, rgba(${meta.rgb}, 0.14) 58%, transparent 78%)`,
         }}
       />
 
@@ -533,6 +726,14 @@ export function MinimalistPoroMascot({
           </g>
         )}
 
+        {/* Aura flamejante de Ki Super Saiyajin atrás do mascote */}
+        {effectiveKiCharging && <MascotKiAuraBack key={`ki-back-${kiBurstId}`} uid={uid} />}
+
+        {/* Efeitos flutuantes divertidos das animações aleatórias */}
+        {activeFunAnimation !== "none" && activeFunAnimation !== "ki-charge" && (
+          <MascotFunOverlay animation={activeFunAnimation} />
+        )}
+
         {/* Grupo de micro-inclinação seguindo o cursor */}
         <motion.g
           style={{
@@ -544,7 +745,15 @@ export function MinimalistPoroMascot({
         >
         {/* Grupo principal animado (corpo + rosto + maozinhas) */}
         <motion.g
-          key={isPetted ? `pet-body-${petBurstId}` : "idle-body"}
+          key={
+            effectiveKiCharging
+              ? `ki-body-${kiBurstId}`
+              : isPetted
+                ? `pet-body-${petBurstId}`
+                : activeFunAnimation !== "none"
+                  ? `fun-body-${activeFunAnimation}`
+                  : "idle-body"
+          }
           animate={bodyAnimate}
           transition={bodyTransition}
           style={{ transformOrigin: "60px 62px" }}
@@ -655,53 +864,63 @@ export function MinimalistPoroMascot({
             </g>
           )}
 
-          {/* Corpo squircle fofo inspirado no Poro + referencias minimalistas (sem feDropShadow para 60fps em WebView2) */}
-          <g>
-            {/* Topinho sutil fofinho (referencia delicada ao Poro) */}
-            <path
-              d="M 52 24 Q 56 17 61 23 Q 65 18 68 24"
-              fill={`url(#body-${uid})`}
-            />
-            <rect
-              x="25"
-              y="22"
-              width="70"
-              height="56"
-              rx="27"
-              fill={`url(#body-${uid})`}
-            />
-            {/* Luz do estado reluzindo suavemente sobre o corpo */}
-            <rect
-              x="25"
-              y="22"
-              width="70"
-              height="56"
-              rx="27"
-              fill={`url(#rim-${uid})`}
-            />
-            {/* Brilho especular suave no topo */}
-            <ellipse
-              cx="53"
-              cy="31"
-              rx="18"
-              ry="5.5"
-              fill="#FFFFFF"
-              opacity="0.65"
-            />
-            {/* Borda iluminada pelo estado */}
-            <rect
-              x="25.75"
-              y="22.75"
-              width="68.5"
-              height="54.5"
-              rx="26.25"
-              stroke={meta.rimHex}
-              strokeOpacity={state === "focus" ? "0.28" : "0.55"}
-              strokeWidth="1.5"
-            />
-          </g>
+          {/* Corpo squircle fofo inspirado no Poro + fantasia de Abóbora opcional */}
+          {appearance.costume === "pumpkin" ? (
+            <MascotPumpkinBody uid={uid} showStem={!isFullHeadCover(appearance.head)} />
+          ) : (
+            <g>
+              {/* Topinho sutil fofinho (oculto quando chapéu/cabelo está equipado) */}
+              {!shouldHideDefaultTuft(appearance.head, appearance.costume) && (
+                <path
+                  d="M 52 24 Q 56 17 61 23 Q 65 18 68 24"
+                  fill={`url(#body-${uid})`}
+                />
+              )}
+              <rect
+                x="25"
+                y="22"
+                width="70"
+                height="56"
+                rx="27"
+                fill={`url(#body-${uid})`}
+              />
+              {/* Luz do estado reluzindo suavemente sobre o corpo (ou brilho dourado no Ki) */}
+              <rect
+                x="25"
+                y="22"
+                width="70"
+                height="56"
+                rx="27"
+                fill={effectiveKiCharging ? "#FACC15" : `url(#rim-${uid})`}
+                opacity={effectiveKiCharging ? 0.24 : 1}
+              />
+              {/* Brilho especular suave no topo */}
+              <ellipse
+                cx="53"
+                cy="31"
+                rx="18"
+                ry="5.5"
+                fill="#FFFFFF"
+                opacity="0.65"
+              />
+              {/* Borda iluminada pelo estado */}
+              <rect
+                x="25.75"
+                y="22.75"
+                width="68.5"
+                height="54.5"
+                rx="26.25"
+                stroke={effectiveKiCharging ? "#FDE047" : meta.rimHex}
+                strokeOpacity={effectiveKiCharging ? "0.92" : state === "focus" ? "0.28" : "0.55"}
+                strokeWidth={effectiveKiCharging ? "2" : "1.5"}
+              />
+            </g>
+          )}
 
-          {/* Bochechas sutis (coram suavemente no carinho e acompanham leve parallax do olhar) */}
+          {/* Cachecol listrado sobre a base do corpo */}
+          <MascotNeckAccessoryLayer neck={appearance.neck} />
+
+          {/* Bochechas sutis (coram suavemente no carinho e animações divertidas) */}
           <motion.g style={{ x: cheekX, y: cheekY }}>
             <motion.ellipse
               cx="40"
@@ -710,12 +929,23 @@ export function MinimalistPoroMascot({
               ry="2.6"
               initial={false}
               animate={{
-                scale: isPetted ? 1.28 : 1,
-                opacity: isPetted ? 0.48 : 0.16,
+                scale: isPetted || activeFunAnimation === "love" || activeFunAnimation === "proud" ? 1.28 : 1,
+                opacity:
+                  isPetted || activeFunAnimation === "love"
+                    ? 0.52
+                    : activeFunAnimation === "proud"
+                      ? 0.45
+                      : 0.16,
               }}
               transition={{ duration: 0.22 }}
               style={{ transformOrigin: "40px 57px" }}
-              fill={isPetted ? "#F472B6" : meta.hex}
+              fill={
+                activeFunAnimation === "proud"
+                  ? "#FACC15"
+                  : isPetted || activeFunAnimation === "love" || activeFunAnimation === "dizzy"
+                    ? "#F472B6"
+                    : meta.hex
+              }
             />
             <motion.ellipse
               cx="80"
@@ -724,12 +954,23 @@ export function MinimalistPoroMascot({
               ry="2.6"
               initial={false}
               animate={{
-                scale: isPetted ? 1.28 : 1,
-                opacity: isPetted ? 0.48 : 0.16,
+                scale: isPetted || activeFunAnimation === "love" || activeFunAnimation === "proud" ? 1.28 : 1,
+                opacity:
+                  isPetted || activeFunAnimation === "love"
+                    ? 0.52
+                    : activeFunAnimation === "proud"
+                      ? 0.45
+                      : 0.16,
               }}
               transition={{ duration: 0.22 }}
               style={{ transformOrigin: "80px 57px" }}
-              fill={isPetted ? "#F472B6" : meta.hex}
+              fill={
+                activeFunAnimation === "proud"
+                  ? "#FACC15"
+                  : isPetted || activeFunAnimation === "love" || activeFunAnimation === "dizzy"
+                    ? "#F472B6"
+                    : meta.hex
+              }
             />
           </motion.g>
 
@@ -738,7 +979,44 @@ export function MinimalistPoroMascot({
             data-testid="mascot-eyes"
             style={{ x: springEyeX, y: springEyeY }}
           >
-            {showHappyEyes ? (
+            {effectiveKiCharging ? (
+              <g data-testid="mascot-ki-eyes">
+                {/* Olhos determinados verde-esmeralda estilo Super Saiyajin */}
+                <ellipse cx="47" cy="51" rx="4.4" ry="5.1" fill="#0F766E" stroke="#161321" strokeWidth="1.2" />
+                <circle cx="46.2" cy="49.3" r="1.7" fill="#5EEAD4" />
+                <ellipse cx="73" cy="51" rx="4.4" ry="5.1" fill="#0F766E" stroke="#161321" strokeWidth="1.2" />
+                <circle cx="72.2" cy="49.3" r="1.7" fill="#5EEAD4" />
+                {/* Sobrancelhas douradas determinadas */}
+                <path d="M 39.5 43.5 L 53.5 46.8" stroke="#CA8A04" strokeWidth="2.8" strokeLinecap="round" />
+                <path d="M 80.5 43.5 L 66.5 46.8" stroke="#CA8A04" strokeWidth="2.8" strokeLinecap="round" />
+              </g>
+            ) : activeFunAnimation === "love" ? (
+              <g fill="#EC4899">
+                <path
+                  d="M 47 54.4 C 46.4 53.8 41.2 50.4 41.2 47.4 C 41.2 45.4 42.8 44 44.6 44 C 45.7 44 46.6 44.6 47 45.4 C 47.4 44.6 48.3 44 49.4 44 C 51.2 44 52.8 45.4 52.8 47.4 C 52.8 50.4 47.6 53.8 47 54.4 Z"
+                />
+                <path
+                  d="M 73 54.4 C 72.4 53.8 67.2 50.4 67.2 47.4 C 67.2 45.4 68.8 44 70.6 44 C 71.7 44 72.6 44.6 73 45.4 C 73.4 44.6 74.3 44 75.4 44 C 77.2 44 78.8 45.4 78.8 47.4 C 78.8 50.4 73.6 53.8 73 54.4 Z"
+                />
+              </g>
+            ) : activeFunAnimation === "wink" ? (
+              <g>
+                <ellipse cx="47" cy="50" rx="4.4" ry="5.5" fill="#161321" />
+                <circle cx="45.6" cy="48.1" r="1.45" fill="#FFFFFF" opacity="0.9" />
+                <path
+                  d="M 67 52 Q 73 44.5 79 52"
+                  stroke="#181524"
+                  strokeWidth="4.1"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </g>
+            ) : activeFunAnimation === "dizzy" ? (
+              <g stroke="#181524" strokeWidth="2.8" strokeLinecap="round" fill="none">
+                <path d="M 43 47 L 51 53 M 51 47 L 43 53" />
+                <path d="M 69 47 L 77 53 M 77 47 L 69 53" />
+              </g>
+            ) : showHappyEyes ? (
               <g
                 stroke="#181524"
                 strokeWidth={isPetted ? "4.7" : "4.2"}
@@ -756,28 +1034,50 @@ export function MinimalistPoroMascot({
             ) : (
               <g>
                 {/* Olho esquerdo */}
-                <ellipse cx="47" cy="50" rx="4.4" ry="5.5" fill="#161321" />
+                <ellipse
+                  cx="47"
+                  cy="50"
+                  rx={activeFunAnimation === "surprised" ? "5" : "4.4"}
+                  ry={activeFunAnimation === "surprised" ? "6.2" : "5.5"}
+                  fill="#161321"
+                />
                 <motion.circle
                   cx="45.6"
                   cy="48.1"
-                  r="1.45"
+                  r={activeFunAnimation === "surprised" ? "1.8" : "1.45"}
                   fill="#FFFFFF"
                   opacity="0.9"
                   style={{ x: highlightX, y: highlightY }}
                 />
                 {/* Olho direito */}
-                <ellipse cx="73" cy="50" rx="4.4" ry="5.5" fill="#161321" />
+                <ellipse
+                  cx="73"
+                  cy="50"
+                  rx={activeFunAnimation === "surprised" ? "5" : "4.4"}
+                  ry={activeFunAnimation === "surprised" ? "6.2" : "5.5"}
+                  fill="#161321"
+                />
                 <motion.circle
                   cx="71.6"
                   cy="48.1"
-                  r="1.45"
+                  r={activeFunAnimation === "surprised" ? "1.8" : "1.45"}
                   fill="#FFFFFF"
                   opacity="0.9"
                   style={{ x: highlightX, y: highlightY }}
                 />
               </g>
             )}
+
+            {/* Óculos escuros ou redondos acompanhando suavemente o rosto */}
+            <MascotEyeAccessoryLayer eyes={appearance.eyes} />
           </motion.g>
+
+          {/* Acessórios de cabeça / cabelo (Coroa, Natal, Bruxa, Touca, Festa, Lacinho, Super Saiyajin) */}
+          <MascotHeadAccessoryLayer
+            head={appearance.head}
+            uid={uid}
+            isChargingKi={effectiveKiCharging}
+          />
 
           {/* Headset estiloso quando o Spotify estiver tocando (curtindo a vibe da música) */}
           {musicVibing && (
@@ -910,6 +1210,9 @@ export function MinimalistPoroMascot({
           )}
         </motion.g>
         </motion.g>
+
+        {/* Raios elétricos e partículas frontais de Ki Super Saiyajin */}
+        {effectiveKiCharging && <MascotKiAuraFront />}
       </svg>
     </div>
   );

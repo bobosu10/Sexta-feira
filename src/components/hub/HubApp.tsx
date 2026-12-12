@@ -26,6 +26,7 @@ import {
   type HubTabId,
 } from "@/lib/tauriBridge";
 import { type AssistantMode, useAssistantStore } from "@/stores/assistantStore";
+import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
 import { HUB_NAV_ITEMS, HubSidebar } from "./HubSidebar";
 import { ConfiguracoesView, InicioView } from "./HubViews";
 import { AgendaView } from "./agenda/AgendaView";
@@ -50,6 +51,7 @@ const EMPTY_COUNTS: DashboardCounts = {
 
 export function HubApp({ initialTab }: HubAppProps) {
   const { muted, assistantMode, setMuted, setAssistantMode } = useAssistantStore();
+  const hydrateMascotAppearance = useMascotCustomizationStore((s) => s.hydrate);
   const [activeTab, setActiveTab] = useState<HubTabId>(initialTab);
   const [collapsed, setCollapsed] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
@@ -73,6 +75,7 @@ export function HubApp({ initialTab }: HubAppProps) {
         getAutostartEnabled(),
         getSetting("muted", "false"),
         loadAiConfig(),
+        hydrateMascotAppearance(),
       ]);
 
       setVersion(ver);
@@ -84,7 +87,7 @@ export function HubApp({ initialTab }: HubAppProps) {
     } finally {
       window.setTimeout(() => setRefreshing(false), 260);
     }
-  }, [setAssistantMode, setMuted]);
+  }, [hydrateMascotAppearance, setAssistantMode, setMuted]);
 
   useEffect(() => {
     void refreshData();
@@ -121,6 +124,7 @@ export function HubApp({ initialTab }: HubAppProps) {
     void onSettingsUpdated((payload) => {
       if (typeof payload.muted === "boolean") setMuted(payload.muted);
       if (payload.assistantMode) setAssistantMode(payload.assistantMode);
+      if (payload.mascotAppearanceUpdated) void hydrateMascotAppearance();
     }).then((fn) => {
       unlistenSettings = fn;
     });
@@ -136,7 +140,7 @@ export function HubApp({ initialTab }: HubAppProps) {
       if (unlistenSettings) unlistenSettings();
       if (unlistenClosing) unlistenClosing();
     };
-  }, [setAssistantMode, setMuted]);
+  }, [hydrateMascotAppearance, setAssistantMode, setMuted]);
 
   const handleSelectTab = (tab: HubTabId) => {
     if (tab === activeTab) return;

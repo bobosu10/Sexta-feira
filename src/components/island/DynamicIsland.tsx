@@ -75,6 +75,7 @@ import {
 } from "@/stores/assistantStore";
 import { openWhatsAppApp } from "@/lib/whatsapp/whatsappService";
 import { useSpotifyStore } from "@/stores/spotifyStore";
+import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
 import { useWhatsAppStore } from "@/stores/whatsappStore";
 import { useWorkoutTimerStore } from "@/stores/workoutTimerStore";
 
@@ -199,6 +200,7 @@ export function DynamicIsland() {
   const whatsappFeedback = useWhatsAppStore((s) => s.feedback);
   const whatsappError = useWhatsAppStore((s) => s.errorMessage);
   const hydrateWhatsApp = useWhatsAppStore((s) => s.hydrate);
+  const hydrateMascotAppearance = useMascotCustomizationStore((s) => s.hydrate);
   const syncWhatsAppGowa = useWhatsAppStore((s) => s.syncGowa);
   const openWhatsAppThread = useWhatsAppStore((s) => s.openChatThread);
   const sendWhatsApp = useWhatsAppStore((s) => s.sendMessage);
@@ -262,6 +264,7 @@ export function DynamicIsland() {
     hydrate();
     void hydrateAiPermissions();
     void hydrateWhatsApp();
+    void hydrateMascotAppearance();
     setAiPermissionGateEnabled(true);
 
     let unlisten: (() => void) | null = null;
@@ -285,6 +288,9 @@ export function DynamicIsland() {
           setAssistantMode(loadedAi.assistantMode);
         });
       }
+      if (payload.mascotAppearanceUpdated) {
+        void hydrateMascotAppearance();
+      }
     }).then((fn) => {
       unlisten = fn;
     });
@@ -294,7 +300,14 @@ export function DynamicIsland() {
       if (unlisten) unlisten();
       if (unlistenWa) unlistenWa();
     };
-  }, [setAssistantMode, setMuted, hydrateAiPermissions, hydrateWhatsApp, setAiPermissionGateEnabled]);
+  }, [
+    setAssistantMode,
+    setMuted,
+    hydrateAiPermissions,
+    hydrateWhatsApp,
+    hydrateMascotAppearance,
+    setAiPermissionGateEnabled,
+  ]);
 
   // Sincronização silenciosa periódica do WhatsApp (GOWA) para manter mensagens não lidas atualizadas na Ilha
   useEffect(() => {
