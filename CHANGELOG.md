@@ -8,6 +8,14 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.10.5] - 2026-12-12
+
+### Ajustado
+- **Remoção do botão redundante `Hub` na barra superior da Ilha Dinâmica** (`src/components/island/DynamicIsland.tsx`, `src/components/island/DynamicIsland.test.tsx`):
+  - Removida a pílula duplicada `Hub` da barra superior expandida, deixando apenas o botão da casinha (`Início`) na esquerda para abrir o Hub em Tela Cheia e deixando o cabeçalho mais limpo.
+
+---
+
 ## [0.10.4] - 2026-12-11
 
 ### Corrigido e Ajustado

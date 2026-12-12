@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.10.4`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.9.9`; commits locais `v0.10.0`–`v0.10.4` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Seek Fluido sem Pulo & Repouso Limpo Apple + Pet Headset no Expandido (`v0.10.4`)** — cálculo síncrono em `useInterpolatedTrackProgress` + `seekLockUntil` contra snapshots atrasados do SMTC eliminando qualquer pulo visual na barra de progresso, repouso musical compacto limpo estilo Apple (capa + ondas WASAPI) e pet da Sexta-Feira usando headset curtindo a música no modo expandido; validado via `pnpm verify` (45 testes Vitest + build + 11 testes Rust).
+- **Versão:** `0.10.5`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.10.4`; commit local `v0.10.5` pendente de push quando solicitado)
+- **Última entrega concluída:** **Limpeza da Barra Superior da Ilha (`v0.10.5`)** — removido o botão redundante `Hub` no modo expandido da Ilha Dinâmica (`DynamicIsland.tsx`), mantendo apenas o ícone da casinha (`Início`) para abrir o Hub em Tela Cheia; validado via `pnpm verify` (Vitest + build + testes Rust).
 - **Próximo passo exato:** **Etapa 10 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)** — auditoria de consumo RAM/CPU em idle com suspensão inteligente de animações, tela completa de Configurações (cores, sons, atalhos, backup/restauração do SQLite, chaves seguras) e geração do instalador Windows (`.exe`/`.msi`).
-- **Pendências:** Push manual para `origin` (`v0.10.0`–`v0.10.4`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.10.5`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

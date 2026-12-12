@@ -123,7 +123,7 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
   });
 
-  it("aciona openHubWindow com a aba correta nos 5 atalhos (incluindo Spotify) e no botão Hub", async () => {
+  it("aciona openHubWindow com a aba correta nos 5 atalhos (incluindo Spotify) sem botão Hub redundante", async () => {
     const user = userEvent.setup();
     render(<DynamicIsland />);
 
@@ -133,13 +133,13 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       { label: /Abrir Agenda no Hub/i, expectedTab: "agenda" },
       { label: /Abrir Financeiro no Hub/i, expectedTab: "financeiro" },
       { label: /Abrir Spotify no Hub/i, expectedTab: "spotify" },
-      { label: /Abrir Hub em Tela Cheia/i, expectedTab: "inicio" },
     ];
 
     for (const item of cases) {
       act(() => {
         useAssistantStore.setState({ isExpanded: true });
       });
+      expect(screen.queryByRole("button", { name: /Abrir Hub em Tela Cheia/i })).not.toBeInTheDocument();
       const button = await screen.findByRole("button", { name: item.label });
       await user.click(button);
       await waitFor(() => {

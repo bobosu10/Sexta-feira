@@ -8,7 +8,6 @@ import {
   Cpu,
   Dumbbell,
   Home,
-  Maximize2,
   Mic,
   Pause,
   Play,
@@ -503,10 +502,6 @@ export function DynamicIsland() {
 
   const handleQuickTab = (tabId: HubTabId) => {
     void launchHub(tabId);
-  };
-
-  const handleOpenHub = () => {
-    void launchHub("inicio");
   };
 
   const handleToggleMode = () => {
@@ -1043,22 +1038,6 @@ export function DynamicIsland() {
                       <span>{THINKING_LEVEL_META[aiConfig.thinkingLevel].short}</span>
                     </button>
                   )}
-
-                  {/* Botao dedicado para abrir o Hub em Tela Cheia */}
-                  <button
-                    type="button"
-                    onClick={handleOpenHub}
-                    title="Abrir Hub em Tela Cheia"
-                    aria-label="Abrir Hub em Tela Cheia"
-                    className="inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium text-[#F4F4F8] transition-colors duration-150 hover:brightness-110 active:scale-95"
-                    style={{
-                      borderColor: `rgba(${meta.rgb}, 0.42)`,
-                      backgroundColor: `rgba(${meta.rgb}, 0.16)`,
-                    }}
-                  >
-                    <Maximize2 className="h-3 w-3" />
-                    <span>Hub</span>
-                  </button>
 
                   {/* Botao de som / mudo */}
                   <button
