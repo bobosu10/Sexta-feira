@@ -429,11 +429,12 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
                     </motion.span>
                   )}
 
-                  {/* Prévia viva do acessório na Sexta-Feira */}
-                  <div className="flex h-[68px] w-full items-center justify-center pt-2">
+                  {/* Prévia viva 2.5D estática (0% CPU nos cards do catálogo) */}
+                  <div className="flex h-[74px] w-full items-center justify-center pt-2">
                     <MascotRenderer
                       state="idle"
-                      size={48}
+                      size={52}
+                      staticPreview
                       appearanceOverride={previewAppearance}
                     />
                   </div>

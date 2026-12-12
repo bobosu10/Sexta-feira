@@ -3,13 +3,16 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { HubApp } from "./HubApp";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
+import { renderMascot25DFrame } from "@/components/mascot/mascot25DRenderer";
 import {
   buildRandomMascotAppearance,
   DEFAULT_MASCOT_APPEARANCE,
+  MASCOT_CATALOG,
   parseMascotAppearance,
+  RANDOM_STUDIO_ANIMATIONS,
 } from "@/lib/mascotCustomization";
 import { soundEngine } from "@/lib/soundEngine";
-import { useAssistantStore } from "@/stores/assistantStore";
+import { MASCOT_STATE_META, useAssistantStore } from "@/stores/assistantStore";
 import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
 
 const mockSetSetting = vi.fn().mockResolvedValue(undefined);
@@ -213,5 +216,90 @@ describe("Etapa 15 — Customização do Mascote Sexta-Feira e Efeito Ki Super S
     expect(soundEngine.play).toHaveBeenCalledWith("pet", false);
 
     unmount();
+  });
+
+  it("renderiza sem erros todos os 11 acessórios, Ki Super Saiyajin e animações divertidas no motor 2.5D", () => {
+    const gradientMock = { addColorStop: vi.fn() };
+    const ctxMock = {
+      clearRect: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      scale: vi.fn(),
+      clip: vi.fn(),
+      beginPath: vi.fn(),
+      closePath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
+      bezierCurveTo: vi.fn(),
+      arc: vi.fn(),
+      ellipse: vi.fn(),
+      roundRect: vi.fn(),
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      createRadialGradient: vi.fn(() => gradientMock),
+      createLinearGradient: vi.fn(() => gradientMock),
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+      lineCap: "butt",
+      lineJoin: "miter",
+      globalAlpha: 1,
+      globalCompositeOperation: "source-over",
+      font: "",
+    } as unknown as CanvasRenderingContext2D;
+
+    // Testa cada um dos 11 itens do catálogo no renderizador 2.5D
+    for (const item of MASCOT_CATALOG) {
+      renderMascot25DFrame(ctxMock, 220, 220, {
+        timeSec: 1.2,
+        state: "idle",
+        meta: MASCOT_STATE_META.idle,
+        appearance: { ...DEFAULT_MASCOT_APPEARANCE, [item.slot]: item.value },
+        yaw: 0.22,
+        pitch: -0.08,
+        isBlinking: false,
+        isPetted: false,
+        petElapsedSec: 0,
+        isKiCharging: item.value === "super-saiyan",
+        kiElapsedSec: item.value === "super-saiyan" ? 0.6 : 0,
+        funAnimation: item.reaction,
+        funElapsedSec: 0.4,
+        badgeBubble: true,
+        badgeVariant: "dots",
+        musicVibing: true,
+      });
+    }
+
+    // Testa todas as animações divertidas aleatórias + carinho
+    for (const anim of RANDOM_STUDIO_ANIMATIONS) {
+      renderMascot25DFrame(ctxMock, 220, 220, {
+        timeSec: 2.4,
+        state: "waving",
+        meta: MASCOT_STATE_META.waving,
+        appearance: {
+          head: "crown",
+          eyes: "glasses",
+          neck: "scarf",
+          costume: "none",
+        },
+        yaw: -0.18,
+        pitch: 0.1,
+        isBlinking: false,
+        isPetted: false,
+        petElapsedSec: 0,
+        isKiCharging: false,
+        kiElapsedSec: 0,
+        funAnimation: anim.id,
+        funElapsedSec: 0.5,
+      });
+    }
+
+    expect(ctxMock.fill).toHaveBeenCalled();
+    expect(ctxMock.createRadialGradient).toHaveBeenCalled();
   });
 });

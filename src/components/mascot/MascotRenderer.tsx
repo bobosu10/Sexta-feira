@@ -37,6 +37,7 @@ export function MascotRenderer({
   disableCustomization,
   funAnimation,
   kiTriggerChance,
+  staticPreview,
   onPet,
   onKiCharge,
 }: MascotRendererProps) {
@@ -55,6 +56,7 @@ export function MascotRenderer({
     disableCustomization,
     funAnimation,
     kiTriggerChance,
+    staticPreview,
     onPet,
     onKiCharge,
   };

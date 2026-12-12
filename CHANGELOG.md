@@ -8,6 +8,19 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.16.1] - 2026-12-12
+
+### Aprimorado — Motor 2.5D Matemático do Mascote e Acessórios
+- **Reescrita do renderizador do mascote para 2.5D volumétrico em Canvas HiDPI** (`src/components/mascot/mascot25DRenderer.ts`, `src/components/mascot/MinimalistPoroMascot.tsx`, `src/components/hub/MascotCustomizerStudio.tsx`):
+  - Adotada a geometria matemática exata de superelipse ($|x/r_x|^{2.7} + |y/r_y|^{2.7} = 1$, proporção `1.14 R × 0.88 R`) com sombreamento *soft-clay* volumétrico, luz especular deslocada `(0.34 rx, -0.46 ry)` e rebote inferior.
+  - Implementada projeção esférica 3D (`yaw ±0.37`) com encurtamento de perspectiva (`cos(yaw)`) nos olhos, bochechas, óculos e acessórios acompanhando suavemente o cursor sem re-renders React.
+  - Redesenhados todos os **11 acessórios e visuais** (Cabelo Super Saiyajin com camadas frente/trás, Coroa Real com parede interna metálica, Chapéu de Natal com pelúcia esférica, Chapéu de Bruxa, Touca Azul, Chapéu de Festa, Lacinho, Óculos Escuros, Óculos Redondos, Cachecol 3D e Abóbora esculpida em gomos) **sem contornos planos 2D**, com **sombras de contato** projetadas diretamente sobre a cabeça/corpo da Sexta-Feira.
+  - Reescrita a aura de **Ki Super Saiyajin** em Canvas aditivo (`lighter`) com chamas douradas verticais, linhas de velocidade, raios elétricos, onda de choque e olhos determinados verde-esmeralda.
+  - Modo `staticPreview` adicionado nos 11 cards do catálogo (renderiza 1 único frame HiDPI com 0% de uso de CPU/rAF) e pausa automática quando a aba está oculta.
+  - Salva referência matemática em `assets/imagens/referencias/ref-09-blueprint-2-5d-superelipse.jpg` e removida camada SVG antiga (`MascotAccessories.tsx`).
+
+---
+
 ## [0.16.0] - 2026-12-12
 
 ### Adicionado — Etapa 15: Customização do Mascote Sexta-Feira (Estúdio Visual, Acessórios e Ki Super Saiyajin)
