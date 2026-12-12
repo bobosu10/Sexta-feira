@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.13.5`  
+> **Versão atual:** `0.14.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -105,9 +105,9 @@
 - [x] Clarear a superfície cinza dos cartões internos sobre o fundo preto puro (`#212129`), ajustar proporção das pílulas dos 4 mini-pets (mais baixas e mais largas), remover o fundo cinza e aproximar a pilha vertical expandida dos mini-pets e adotar ícones sólidos preenchidos (`v0.13.2` → `v0.13.5`)
 
 ## Etapa 13 — Integração com WhatsApp na Ilha e no Hub (`v0.14.0`)
-- [ ] Adicionar botão dedicado do **WhatsApp** na barra superior da Ilha Dinâmica e nova aba `WhatsApp` na sidebar do Hub em Tela Cheia
-- [ ] Implementar camada de integração com WhatsApp (detecção de mensagens/notificações, visualização rápida na Ilha, abertura/resposta rápida e painel dedicado no Hub)
-- [ ] Integrar consultas e ações rápidas do WhatsApp à Inteligência Híbrida + testes automatizados
+- [x] Adicionar botão dedicado do **WhatsApp** na barra superior da Ilha Dinâmica e nova aba `WhatsApp` na sidebar do Hub em Tela Cheia (+ atalho na System Tray e migração SQLite v5)
+- [x] Implementar camada de integração com WhatsApp (`whatsappDb`, `whatsappService`, `whatsappStore`) com envio rápido via WhatsApp Desktop (`whatsapp://`), WhatsApp Web (`wa.me`) ou Evolution API Bridge opcional, contatos favoritos, templates rápidos e histórico local
+- [x] Integrar consultas e ações rápidas do WhatsApp à Inteligência Híbrida (Modo Sem IA + tool `send_whatsapp_message` protegida por `Deny`/`Allow`/`Always`) + testes automatizados (`pnpm verify`)
 
 ## Etapa 14 — Estética Liquid Glass (`bilalgursen/liquid-glass`) (`v0.15.0`)
 - [ ] Criar primitivas **Liquid Glass** em React 19 + Tailwind CSS v4 inspiradas em `github.com/bilalgursen/liquid-glass` (refração WebGL2 / lente especular + física spring com fallback leve em CSS e suspensão em idle para preservar baixo consumo 24/7)

@@ -32,6 +32,7 @@ import { AgendaView } from "./agenda/AgendaView";
 import { FinanceiroView } from "./financeiro/FinanceiroView";
 import { SpotifyView } from "./spotify/SpotifyView";
 import { TreinosView } from "./treinos/TreinosView";
+import { WhatsAppView } from "./whatsapp/WhatsAppView";
 
 interface HubAppProps {
   initialTab: HubTabId;
@@ -280,6 +281,7 @@ export function HubApp({ initialTab }: HubAppProps) {
               {activeTab === "agenda" && <AgendaView onDataChanged={refreshData} />}
               {activeTab === "financeiro" && <FinanceiroView onDataChanged={refreshData} />}
               {activeTab === "spotify" && <SpotifyView />}
+              {activeTab === "whatsapp" && <WhatsAppView />}
               {activeTab === "configuracoes" && (
                 <ConfiguracoesView
                   counts={counts}

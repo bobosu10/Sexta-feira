@@ -30,6 +30,7 @@ import {
   setSpotifyVolumeHybrid,
 } from "@/lib/spotify/spotifyService";
 import { broadcastAgendaChanged } from "@/lib/tauriBridge";
+import { sendWhatsAppMessage } from "@/lib/whatsapp/whatsappService";
 import { listWorkoutLogs, listWorkoutPlans, saveWorkoutPlan } from "@/lib/workoutsDb";
 import {
   doesToolRequirePermission,
@@ -209,6 +210,25 @@ export const LOCAL_TOOL_DEFINITIONS: LocalToolDefinition[] = [
         },
       },
       required: ["action"],
+    },
+  },
+  {
+    name: "send_whatsapp_message",
+    description:
+      "Envia uma mensagem no WhatsApp para um contato salvo ou número (DDD + telefone) usando o modo configurado (App Desktop, Web ou Bridge API).",
+    parameters: {
+      type: "object",
+      properties: {
+        recipient: {
+          type: "string",
+          description: "Nome do contato salvo no WhatsApp ou telefone com DDD.",
+        },
+        message: {
+          type: "string",
+          description: "Texto da mensagem a ser enviada.",
+        },
+      },
+      required: ["recipient", "message"],
     },
   },
 ];
@@ -601,6 +621,25 @@ export async function executeLocalTool(
           toolName,
           ok: false,
           summary: `Ação do Spotify desconhecida: ${action}`,
+        });
+      }
+
+      case "send_whatsapp_message": {
+        const recipient = String(args.recipient ?? "").trim();
+        const message = String(args.message ?? "").trim();
+        if (!recipient || !message) {
+          return finalize({
+            toolName,
+            ok: false,
+            summary: "Informe o destinatário (nome ou número) e o texto da mensagem.",
+          });
+        }
+        const res = await sendWhatsAppMessage({ recipient, message });
+        return finalize({
+          toolName,
+          ok: true,
+          summary: res.summary,
+          data: res.message,
         });
       }
 

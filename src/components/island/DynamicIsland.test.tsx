@@ -76,6 +76,8 @@ vi.mock("@/lib/tauriBridge", () => ({
   setSpotifyAudioMute: vi.fn().mockResolvedValue(true),
   broadcastSpotifyChanged: vi.fn().mockResolvedValue(undefined),
   onSpotifyChanged: vi.fn().mockResolvedValue(null),
+  broadcastWhatsAppChanged: vi.fn().mockResolvedValue(undefined),
+  onWhatsAppChanged: vi.fn().mockResolvedValue(null),
   cancelSpotifyOAuth: vi.fn().mockResolvedValue(undefined),
   listenSpotifyOAuthCallback: vi.fn(),
   openExternalUrl: vi.fn().mockResolvedValue(undefined),
@@ -808,5 +810,27 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     });
     expect(autoApproved).toBe("always");
     expect(screen.queryByTestId("island-ai-permission-prompt")).not.toBeInTheDocument();
+  });
+
+  it("abre visão rápida do WhatsApp na Ilha, envia mensagem rápida e abre painel completo no Hub", async () => {
+    const user = userEvent.setup();
+    useAssistantStore.setState({ isExpanded: true });
+    render(<DynamicIsland />);
+
+    await user.click(screen.getByRole("button", { name: /WhatsApp na Ilha/i }));
+    const waView = await screen.findByTestId("island-whatsapp-view");
+
+    await user.type(within(waView).getByLabelText(/Contato ou número do WhatsApp/i), "11988887777");
+    await user.type(within(waView).getByLabelText(/Mensagem rápida do WhatsApp/i), "Já chego!");
+    await user.click(within(waView).getByRole("button", { name: /Enviar mensagem no WhatsApp/i }));
+
+    expect(await within(waView).findByTestId("island-whatsapp-feedback")).toHaveTextContent(
+      /WhatsApp Desktop aberto/i
+    );
+
+    await user.click(
+      within(waView).getByRole("button", { name: /Abrir painel completo do WhatsApp no Hub/i })
+    );
+    expect(mockOpenHubWindow).toHaveBeenCalledWith("whatsapp");
   });
 });

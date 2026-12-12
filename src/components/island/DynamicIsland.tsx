@@ -21,6 +21,7 @@ import {
   SolidMicIcon,
   SolidVolumeIcon,
   SolidVolumeMutedIcon,
+  WhatsAppIcon,
 } from "@/components/icons/SolidIcons";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { MiniMascotSquad } from "@/components/mascot/MiniMascotSquad";
@@ -28,6 +29,7 @@ import { IslandAiHomeView, getPowerSourceMeta } from "@/components/island/Island
 import { IslandChatAiSelector } from "@/components/island/IslandChatAiSelector";
 import { IslandIntroStage } from "@/components/island/IslandIntroStage";
 import { IslandSpotifyMiniPlayer } from "@/components/island/IslandSpotifyMiniPlayer";
+import { IslandWhatsAppView } from "@/components/island/IslandWhatsAppView";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
 import { SpotifyWaveform } from "@/components/spotify/SpotifyWaveform";
 import { useAgendaAlertWatcher } from "@/hooks/useAgendaAlertWatcher";
@@ -54,6 +56,7 @@ import {
   onIslandShortcutToggle,
   onIslandSummon,
   onSettingsUpdated,
+  onWhatsAppChanged,
   openHubWindow,
   sendDesktopNotification,
   setIslandLayer,
@@ -69,7 +72,9 @@ import {
   type MascotState,
   useAssistantStore,
 } from "@/stores/assistantStore";
+import { openWhatsAppApp } from "@/lib/whatsapp/whatsappService";
 import { useSpotifyStore } from "@/stores/spotifyStore";
+import { useWhatsAppStore } from "@/stores/whatsappStore";
 import { useWorkoutTimerStore } from "@/stores/workoutTimerStore";
 
 const ISLAND_SPRING = {
@@ -120,7 +125,7 @@ export function DynamicIsland() {
   const isSummonedRef = useRef(false);
   const [isHubReturning, setIsHubReturning] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const [expandedView, setExpandedView] = useState<"home" | "chat" | "music">("chat");
+  const [expandedView, setExpandedView] = useState<"home" | "chat" | "music" | "whatsapp">("chat");
   const [isHomeExpanded, setIsHomeExpanded] = useState(false);
   const [showLyrics, setShowLyrics] = useState(false);
   const [aiPickerOpen, setAiPickerOpen] = useState(false);
@@ -181,6 +186,13 @@ export function DynamicIsland() {
   const setSpotifyVolume = useSpotifyStore((s) => s.setVolume);
   const toggleSpotifyMute = useSpotifyStore((s) => s.toggleMute);
   const toggleSpotifyLike = useSpotifyStore((s) => s.toggleLikeCurrent);
+  const whatsappContacts = useWhatsAppStore((s) => s.contacts);
+  const whatsappConfig = useWhatsAppStore((s) => s.config);
+  const whatsappSending = useWhatsAppStore((s) => s.sending);
+  const whatsappFeedback = useWhatsAppStore((s) => s.feedback);
+  const whatsappError = useWhatsAppStore((s) => s.errorMessage);
+  const hydrateWhatsApp = useWhatsAppStore((s) => s.hydrate);
+  const sendWhatsApp = useWhatsAppStore((s) => s.sendMessage);
 
   const hasActiveTimer = workoutTimer.status !== "idle";
   const hasActiveAlert = activeAlert !== null;
@@ -237,9 +249,16 @@ export function DynamicIsland() {
 
     hydrate();
     void hydrateAiPermissions();
+    void hydrateWhatsApp();
     setAiPermissionGateEnabled(true);
 
     let unlisten: (() => void) | null = null;
+    let unlistenWa: (() => void) | null = null;
+    void onWhatsAppChanged(() => {
+      void hydrateWhatsApp();
+    }).then((fn) => {
+      unlistenWa = fn;
+    });
     void onSettingsUpdated((payload) => {
       if (typeof payload.muted === "boolean") setMuted(payload.muted);
       if (payload.assistantMode) {
@@ -261,8 +280,9 @@ export function DynamicIsland() {
     return () => {
       setAiPermissionGateEnabled(false);
       if (unlisten) unlisten();
+      if (unlistenWa) unlistenWa();
     };
-  }, [setAssistantMode, setMuted, hydrateAiPermissions, setAiPermissionGateEnabled]);
+  }, [setAssistantMode, setMuted, hydrateAiPermissions, hydrateWhatsApp, setAiPermissionGateEnabled]);
 
   // Quando uma ação da IA solicita permissão (Deny / Allow / Always), traz a Ilha à frente na Casinha expandida
   useEffect(() => {
@@ -573,12 +593,13 @@ export function DynamicIsland() {
     void launchHub("inicio");
   };
 
-  const handleSwitchView = (nextView: "home" | "chat" | "music") => {
+  const handleSwitchView = (nextView: "home" | "chat" | "music" | "whatsapp") => {
     if (nextView === "music" && !hasActiveSpotify) {
       handleQuickTab("spotify");
       return;
     }
     setExpandedView(nextView);
+    if (nextView === "whatsapp") void hydrateWhatsApp();
     if (nextView !== "music") setShowLyrics(false);
     if (nextView !== "chat") setAiPickerOpen(false);
     if (nextView !== "home") setIsHomeExpanded(false);
@@ -825,11 +846,13 @@ export function DynamicIsland() {
   // Cor de iluminação ambiente sincronizada com o que a Sexta-Feira está fazendo (ou sua fonte de poder ativa)
   const ambientGlow = pendingAiPermission
     ? { hex: "#F59E0B", rimHex: "#FDE68A", rgb: "245, 158, 11" }
-    : mascotState !== "idle"
-      ? { hex: meta.hex, rimHex: meta.rimHex, rgb: meta.rgb }
-      : assistantMode === "cloud-ai"
-        ? { hex: activePowerMeta.hex, rimHex: activePowerMeta.rimHex, rgb: activePowerMeta.rgb }
-        : { hex: meta.hex, rimHex: meta.rimHex, rgb: meta.rgb };
+    : expandedView === "whatsapp" && isExpanded
+      ? { hex: "#25D366", rimHex: "#BBF7D0", rgb: "37, 211, 102" }
+      : mascotState !== "idle"
+        ? { hex: meta.hex, rimHex: meta.rimHex, rgb: meta.rgb }
+        : assistantMode === "cloud-ai"
+          ? { hex: activePowerMeta.hex, rimHex: activePowerMeta.rimHex, rgb: activePowerMeta.rgb }
+          : { hex: meta.hex, rimHex: meta.rimHex, rgb: meta.rgb };
 
   const notchBgHex = "#040406";
   const notchBorderColor = "transparent";
@@ -889,7 +912,15 @@ export function DynamicIsland() {
           aria-label={isExpanded ? "Ilha Dinâmica Sexta-Feira" : "Expandir Ilha Dinâmica Sexta-Feira"}
           data-surface={isMusicExpandedMode ? "music-black" : showSurfaceHighlight ? "highlighted" : "resting"}
           data-expanded-view={
-            isExpanded ? (isMusicExpandedMode ? "music" : expandedView === "home" ? "home" : "chat") : "compact"
+            isExpanded
+              ? isMusicExpandedMode
+                ? "music"
+                : expandedView === "home"
+                  ? "home"
+                  : expandedView === "whatsapp"
+                    ? "whatsapp"
+                    : "chat"
+              : "compact"
           }
           data-docked="top-notch"
           onKeyDown={
@@ -1202,9 +1233,12 @@ export function DynamicIsland() {
                       { id: "agenda" as HubTabId, icon: SolidCalendarIcon, label: "Agenda" },
                       { id: "financeiro" as HubTabId, icon: TrendingUp, label: "Financeiro" },
                       { id: "spotify" as HubTabId, icon: SpotifyIcon, label: "Spotify" },
+                      { id: "whatsapp" as HubTabId, icon: WhatsAppIcon, label: "WhatsApp" },
                     ].map(({ id, icon: Icon, label }) => {
                       const isSpotifyLive = id === "spotify" && isSpotifyPlayingCompact;
                       const opensMusicView = id === "spotify" && hasActiveSpotify;
+                      const isWhatsAppTab = id === "whatsapp";
+                      const isWhatsAppActive = isWhatsAppTab && expandedView === "whatsapp";
                       return (
                         <button
                           key={id}
@@ -1212,18 +1246,33 @@ export function DynamicIsland() {
                           onClick={() => {
                             if (opensMusicView) {
                               handleSwitchView("music");
+                            } else if (isWhatsAppTab) {
+                              handleSwitchView("whatsapp");
                             } else {
                               handleQuickTab(id);
                             }
                           }}
-                          title={opensMusicView ? "Abrir player do Spotify na Ilha" : `Abrir ${label} no Hub`}
+                          aria-pressed={isWhatsAppTab ? isWhatsAppActive : undefined}
+                          title={
+                            opensMusicView
+                              ? "Abrir player do Spotify na Ilha"
+                              : isWhatsAppTab
+                                ? "WhatsApp na Ilha"
+                                : `Abrir ${label} no Hub`
+                          }
                           aria-label={
-                            opensMusicView ? "Abrir player do Spotify na Ilha" : `Abrir ${label} no Hub`
+                            opensMusicView
+                              ? "Abrir player do Spotify na Ilha"
+                              : isWhatsAppTab
+                                ? "WhatsApp na Ilha"
+                                : `Abrir ${label} no Hub`
                           }
                           className={`relative flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
-                            isSpotifyLive
-                              ? "bg-white/[0.14] text-white hover:bg-white/[0.2]"
-                              : "text-white/55 hover:bg-white/[0.09] hover:text-white"
+                            isWhatsAppActive
+                              ? "bg-[#25D366]/22 text-[#25D366]"
+                              : isSpotifyLive
+                                ? "bg-white/[0.14] text-white hover:bg-white/[0.2]"
+                                : "text-white/55 hover:bg-white/[0.09] hover:text-white"
                           }`}
                         >
                           <Icon className="h-4 w-4" strokeWidth={2.05} />
@@ -1463,6 +1512,26 @@ export function DynamicIsland() {
                       void revokeAiAlwaysTool(tool);
                       soundEngine.play("tick", muted);
                     }}
+                  />
+                ) : expandedView === "whatsapp" ? (
+                  <IslandWhatsAppView
+                    contacts={whatsappContacts}
+                    mode={whatsappConfig.mode}
+                    sending={whatsappSending}
+                    feedback={whatsappFeedback}
+                    errorMessage={whatsappError}
+                    onSend={async (recipient, msg) => {
+                      await sendWhatsApp(recipient, msg);
+                      soundEngine.play("success", muted);
+                    }}
+                    onOpenApp={(target) => {
+                      soundEngine.play("open", muted);
+                      void openWhatsAppApp(target).catch((err) => {
+                        const msg = err instanceof Error ? err.message : "Erro ao abrir WhatsApp.";
+                        showTransientError(msg);
+                      });
+                    }}
+                    onOpenHubWhatsApp={() => handleQuickTab("whatsapp")}
                   />
                 ) : (
                   <motion.div

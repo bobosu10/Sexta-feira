@@ -10,7 +10,14 @@ import type { AssistantMode } from "@/stores/assistantStore";
 import type { AgendaAlertPayload } from "./agendaUtils";
 import type { WorkoutTimerSnapshot } from "./workoutUtils";
 
-export type HubTabId = "inicio" | "treinos" | "agenda" | "financeiro" | "spotify" | "configuracoes";
+export type HubTabId =
+  | "inicio"
+  | "treinos"
+  | "agenda"
+  | "financeiro"
+  | "spotify"
+  | "whatsapp"
+  | "configuracoes";
 
 export interface SmtcStatus {
   available: boolean;
@@ -394,6 +401,24 @@ export async function onSpotifyChanged(handler: () => void): Promise<UnlistenFn 
   if (!isTauriRuntime()) return null;
   try {
     return await listen("spotify:changed", () => handler());
+  } catch {
+    return null;
+  }
+}
+
+export async function broadcastWhatsAppChanged(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await emit("whatsapp:changed", { updatedAt: Date.now() });
+  } catch {
+    // Sem ouvintes ativos
+  }
+}
+
+export async function onWhatsAppChanged(handler: () => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen("whatsapp:changed", () => handler());
   } catch {
     return null;
   }

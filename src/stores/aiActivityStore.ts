@@ -31,6 +31,7 @@ export const MUTATING_TOOL_NAMES: ReadonlySet<string> = new Set([
   "create_workout_plan",
   "start_island_timer",
   "control_spotify",
+  "send_whatsapp_message",
 ]);
 
 export function doesToolRequirePermission(
@@ -96,6 +97,14 @@ export function formatToolPermissionPreview(
       return {
         title: "Controlar Spotify",
         commandPreview: `spotify.${action}${extra}`,
+      };
+    }
+    case "send_whatsapp_message": {
+      const recipient = String(args.recipient ?? "").trim() || "contato";
+      const msg = String(args.message ?? "").trim().slice(0, 48);
+      return {
+        title: "Enviar WhatsApp",
+        commandPreview: `whatsapp.send "${recipient}" · "${msg}"`,
       };
     }
     default:

@@ -222,10 +222,11 @@ pub fn validate_external_url(url: &str) -> Result<(), String> {
     if trimmed.starts_with("https://")
         || trimmed.starts_with("http://127.0.0.1")
         || trimmed.starts_with("spotify:")
+        || trimmed.starts_with("whatsapp:")
     {
         Ok(())
     } else {
-        Err("URL externa não permitida (apenas https:// ou spotify:).".into())
+        Err("URL externa não permitida (apenas https://, spotify: ou whatsapp:).".into())
     }
 }
 
@@ -997,6 +998,7 @@ mod tests {
     fn validates_external_url_protocols() {
         assert!(validate_external_url("https://accounts.spotify.com/authorize").is_ok());
         assert!(validate_external_url("spotify:track:123").is_ok());
+        assert!(validate_external_url("whatsapp://send?phone=5511999998888&text=Oi").is_ok());
         assert!(validate_external_url("http://127.0.0.1:43821/callback").is_ok());
         assert!(validate_external_url("file:///C:/Windows/cmd.exe").is_err());
         assert!(validate_external_url("javascript:alert(1)").is_err());

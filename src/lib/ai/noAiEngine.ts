@@ -148,11 +148,25 @@ export async function runNoAiCommand(
   if (/^(?:abrir\s+)?spotify$/i.test(lower) || lower.includes("abrir spotify")) {
     return { reply: "Abrindo painel do Spotify no Hub.", actionTab: "spotify", executedTools: [] };
   }
+  if (/^(?:abrir\s+)?whatsapp$/i.test(lower) || lower.includes("abrir whatsapp")) {
+    return { reply: "Abrindo painel do WhatsApp no Hub.", actionTab: "whatsapp", executedTools: [] };
+  }
   if (lower.includes("abrir configurações") || lower.includes("abrir configuracoes")) {
     return { reply: "Abrindo Configurações do sistema.", actionTab: "configuracoes", executedTools: [] };
   }
   if (/^(?:abrir\s+)?hub$/i.test(lower) || lower.includes("abrir hub")) {
     return { reply: "Abrindo o Hub em tela cheia.", actionTab: "inicio", executedTools: [] };
+  }
+
+  // 1.4 Comandos de WhatsApp ("mandar whatsapp para João: já estou saindo")
+  const waMatch = text.match(
+    /(?:mandar|enviar|manda|envia)\s+(?:um\s+|uma\s+)?(?:mensagem\s+(?:no\s+)?)?whatsapp\s+(?:para|pro|pra)\s+([^:]+?)(?::|\s+dizendo\s+|\s+falando\s+)(.+)$/i
+  );
+  if (waMatch) {
+    const recipient = waMatch[1].trim();
+    const message = waMatch[2].trim();
+    const res = await executeLocalTool("send_whatsapp_message", { recipient, message });
+    return { reply: res.summary, executedTools: ["send_whatsapp_message"] };
   }
 
   // 1.5 Comandos de música / Spotify (funciona com Windows SMTC sem login e Spotify Web API)

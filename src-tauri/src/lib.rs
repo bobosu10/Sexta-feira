@@ -116,6 +116,7 @@ fn normalize_hub_tab(tab: Option<&str>) -> &'static str {
         Some("agenda") => "agenda",
         Some("financeiro") => "financeiro",
         Some("spotify") => "spotify",
+        Some("whatsapp") => "whatsapp",
         Some("configuracoes") => "configuracoes",
         _ => "inicio",
     }
@@ -628,6 +629,33 @@ fn build_migrations() -> Vec<Migration> {
         "#,
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 5,
+            description: "create_whatsapp_tables",
+            sql: r#"
+            CREATE TABLE IF NOT EXISTS whatsapp_contacts (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                favorite INTEGER NOT NULL DEFAULT 0,
+                last_message_at TEXT,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS whatsapp_messages (
+                id TEXT PRIMARY KEY,
+                contact_id TEXT,
+                contact_name TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                direction TEXT NOT NULL DEFAULT 'outgoing',
+                body TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'opened',
+                created_at TEXT NOT NULL
+            );
+        "#,
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -664,6 +692,7 @@ fn setup_system_tray(
     let tab_financeiro =
         MenuItem::with_id(app, "tray_tab_financeiro", "Financeiro", true, None::<&str>)?;
     let tab_spotify = MenuItem::with_id(app, "tray_tab_spotify", "Spotify", true, None::<&str>)?;
+    let tab_whatsapp = MenuItem::with_id(app, "tray_tab_whatsapp", "WhatsApp", true, None::<&str>)?;
     let tab_config = MenuItem::with_id(
         app,
         "tray_tab_config",
@@ -684,6 +713,7 @@ fn setup_system_tray(
             &tab_agenda,
             &tab_financeiro,
             &tab_spotify,
+            &tab_whatsapp,
             &tab_config,
             &sep2,
             &quit,
@@ -703,6 +733,7 @@ fn setup_system_tray(
             "tray_tab_agenda" => spawn_open_hub(app, "agenda"),
             "tray_tab_financeiro" => spawn_open_hub(app, "financeiro"),
             "tray_tab_spotify" => spawn_open_hub(app, "spotify"),
+            "tray_tab_whatsapp" => spawn_open_hub(app, "whatsapp"),
             "tray_tab_config" => spawn_open_hub(app, "configuracoes"),
             "tray_quit" => {
                 app.exit(0);
@@ -838,6 +869,7 @@ mod tests {
         assert_eq!(normalize_hub_tab(Some("agenda")), "agenda");
         assert_eq!(normalize_hub_tab(Some("financeiro")), "financeiro");
         assert_eq!(normalize_hub_tab(Some("spotify")), "spotify");
+        assert_eq!(normalize_hub_tab(Some("whatsapp")), "whatsapp");
         assert_eq!(normalize_hub_tab(Some("configuracoes")), "configuracoes");
         assert_eq!(normalize_hub_tab(Some("invalida")), "inicio");
         assert_eq!(normalize_hub_tab(None), "inicio");
@@ -907,7 +939,7 @@ mod tests {
     #[test]
     fn migrations_include_all_core_tables() {
         let migrations = build_migrations();
-        assert_eq!(migrations.len(), 4);
+        assert_eq!(migrations.len(), 5);
         let sql_v1 = migrations[0].sql;
         for table in [
             "app_settings",
@@ -944,6 +976,11 @@ mod tests {
         let sql_v4 = migrations[3].sql;
         for table in ["finance_budgets", "finance_snapshots"] {
             assert!(sql_v4.contains(table), "Tabela ausente na migracao v4: {table}");
+        }
+
+        let sql_v5 = migrations[4].sql;
+        for table in ["whatsapp_contacts", "whatsapp_messages"] {
+            assert!(sql_v5.contains(table), "Tabela ausente na migracao v5: {table}");
         }
     }
 }

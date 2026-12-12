@@ -8,6 +8,19 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.14.0] - 2026-12-12
+
+### Adicionado — Etapa 13: Integração com WhatsApp na Ilha e no Hub
+- **Botão e visão rápida do WhatsApp na Ilha Dinâmica** (`src/components/island/IslandWhatsAppView.tsx`, `DynamicIsland.tsx`, `SolidIcons.tsx`):
+  - Adicionado ícone preenchido `WhatsAppIcon` na barra superior da Ilha abrindo o painel rápido de WhatsApp (iluminação ambiente verde `#25D366`, contatos favoritos clicáveis, envio rápido, templates prontos, atalhos para App Desktop, WhatsApp Web e Hub).
+- **Aba dedicada `WhatsApp` no Hub + SQLite v5** (`src/components/hub/whatsapp/WhatsAppView.tsx`, `HubSidebar.tsx`, `HubApp.tsx`, `src-tauri/src/lib.rs`, `src-tauri/src/spotify.rs`):
+  - Nova migração SQLite v5 (`whatsapp_contacts`, `whatsapp_messages`), rota `"whatsapp"` na System Tray e liberação segura do protocolo nativo `whatsapp://` em `validate_external_url`.
+  - Envio híbrido (`whatsappService.ts`, `whatsappDb.ts`, `whatsappStore.ts`) suportando **WhatsApp Desktop (`whatsapp://`)**, **WhatsApp Web (`wa.me`)** e **Evolution API / Bridge local opcional** (com teste de conexão), além de gestão de contatos favoritos e histórico com reuso em 1 clique.
+- **Inteligência Híbrida integrada** (`noAiEngine.ts`, `localTools.ts`, `aiActivityStore.ts`):
+  - Comandos no Modo Sem IA (`"abrir whatsapp"`, `"mandar whatsapp para <contato>: <mensagem>"`) e ferramenta `send_whatsapp_message` para IA na Nuvem protegida pelo fluxo **`Deny` / `Allow` / `Always`**.
+
+---
+
 ## [0.13.5] - 2026-12-12
 
 ### Ajustado

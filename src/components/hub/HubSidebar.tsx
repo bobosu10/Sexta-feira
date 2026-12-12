@@ -8,7 +8,7 @@ import {
   Settings,
   TrendingUp,
 } from "lucide-react";
-import { SolidCalendarIcon, SolidHomeIcon } from "@/components/icons/SolidIcons";
+import { SolidCalendarIcon, SolidHomeIcon, WhatsAppIcon } from "@/components/icons/SolidIcons";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
 import type { HubTabId } from "@/lib/tauriBridge";
@@ -26,6 +26,7 @@ export const HUB_NAV_ITEMS: HubNavItem[] = [
   { id: "agenda", label: "Agenda", subtitle: "Calendário & Tarefas", icon: SolidCalendarIcon },
   { id: "financeiro", label: "Financeiro", subtitle: "Caixa & Investimentos", icon: TrendingUp },
   { id: "spotify", label: "Spotify", subtitle: "Player & Controle", icon: SpotifyIcon },
+  { id: "whatsapp", label: "WhatsApp", subtitle: "Mensagens & Contatos", icon: WhatsAppIcon },
   { id: "configuracoes", label: "Configurações", subtitle: "Sistema, IA & Sons", icon: Settings },
 ];
 
@@ -110,7 +111,9 @@ export function HubSidebar({
                   active
                     ? item.id === "spotify"
                       ? "text-[#1DB954]"
-                      : "text-violet-300"
+                      : item.id === "whatsapp"
+                        ? "text-[#25D366]"
+                        : "text-violet-300"
                     : "text-[#7B7B93] group-hover:text-[#D1D1E0]"
                 }`}
                 strokeWidth={1.85}

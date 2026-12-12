@@ -50,6 +50,8 @@ vi.mock("@/lib/tauriBridge", () => ({
   setSpotifyAudioMute: vi.fn().mockResolvedValue(true),
   broadcastSpotifyChanged: vi.fn().mockResolvedValue(undefined),
   onSpotifyChanged: vi.fn().mockResolvedValue(null),
+  broadcastWhatsAppChanged: vi.fn().mockResolvedValue(undefined),
+  onWhatsAppChanged: vi.fn().mockResolvedValue(null),
   cancelSpotifyOAuth: vi.fn().mockResolvedValue(undefined),
   listenSpotifyOAuthCallback: vi.fn(),
   openExternalUrl: vi.fn().mockResolvedValue(undefined),
@@ -73,7 +75,7 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     });
   });
 
-  it("navega por todas as 6 abas da sidebar (incluindo Spotify) e recolhe/expande o menu lateral", async () => {
+  it("navega por todas as 7 abas da sidebar (incluindo Spotify e WhatsApp) e recolhe/expande o menu lateral", async () => {
     const user = userEvent.setup();
     render(<HubApp initialTab="inicio" />);
 
@@ -101,6 +103,11 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     await user.click(within(sidebarNav).getByRole("button", { name: /Spotify/i }));
     await waitFor(() => {
       expect(screen.getByText(/Spotify — Player & Controle/i)).toBeInTheDocument();
+    });
+
+    await user.click(within(sidebarNav).getByRole("button", { name: /WhatsApp/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Central do WhatsApp/i)).toBeInTheDocument();
     });
 
     await user.click(within(sidebarNav).getByRole("button", { name: /Configurações/i }));
