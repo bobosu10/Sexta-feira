@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.15.3`  
+> **Versão atual:** `0.15.4`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -124,7 +124,19 @@
   - **Pescoço / Fantasia:** Cachecol listrado e Fantasia de Abóbora (`pumpkin`)
 - [ ] Implementar o **efeito especial de carregar o Ki (Dragon Ball)** (`ref-08-aura-ki-super-saiyajin.jpg`): quando equipada com o **Cabelo Super Saiyajin**, clicar na Sexta-Feira (na Ilha, no Início ou no Estúdio) tem chance aleatória de disparar aura dourada flamejante, linhas de energia subindo, tremor de poder, brilho intenso e expressão determinada
 
-## Etapa 16 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)
+## Etapa 16 — Redesign Visual Premium das Abas Treinos, Agenda e Financeiro (`v0.17.0`)
+- [ ] Elevar o visual da aba **Treinos** (fichas, corrida, cronômetro e evolução) ao padrão estético atual do Sexta-Feira: superfícies soft sem bordas rígidas, ações principais em Liquid Glass, hierarquia tipográfica limpa e gráficos mais legíveis
+- [ ] Elevar o visual da aba **Agenda** (visões Mensal, Semanal e Diária, cartões de compromisso e rotinas) com layout mais respirável, contrastes refinados e micro-interações fluidas
+- [ ] Elevar o visual da aba **Financeiro** (visão geral, fluxo de caixa, orçamento e carteira) com cards modernos, métricas em destaque e gráficos integrados ao tema escuro soft do Hub
+
+## Etapa 17 — Financeiro Avançado: Conexão Bancária e Metas Pessoais (`v0.18.0`)
+- [ ] Implementar módulo completo de **Metas Pessoais** (Casa, Carro, Viagem, Reserva de Emergência, Estudos, personalizada): ícone/capa, valor alvo, valor acumulado, prazo desejado, cálculo automático de quanto guardar por mês, histórico de aportes e barra de progresso visual persistidos no SQLite
+- [ ] Implementar **Conexão Bancária no Financeiro**:
+  - Integração segura com **Open Finance Brasil** (via conector configurável Pluggy/Belvo com credenciais mantidas apenas localmente no PC) para sincronizar saldos, contas correntes, faturas e lançamentos
+  - Importação local rápida de extratos bancários (**OFX / CSV** — Nubank, Inter, Itaú, Bradesco, BB, etc.) com deduplicação inteligente e categorização automática, funcionando 100% offline-first mesmo sem API externa
+- [ ] Integrar consultas de metas e saldos sincronizados à Inteligência Híbrida (Modo Sem IA + IA na Nuvem) + testes automatizados (`pnpm verify`)
+
+## Etapa 18 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações e shaders quando inativo
 - [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, gerenciamento de permissões `Always`, backup/restauração do SQLite, chaves de API seguras)
 - [ ] Embutir o binário `gowa.exe` como sidecar do Tauri (`externalBin`) no instalador Windows para pareamento imediato do WhatsApp via QR Code sem downloads extras

@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.15.3`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.15.3` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Planejamento da Etapa 15 — Customização do Mascote (`v0.15.3`)** — adicionada a Etapa 15 ao roadmap em `ETAPAS.md` (estúdio com transição rotacionada na aba `Início`, animações aleatórias, catálogo de acessórios/visuais e efeito Ki Super Saiyajin), salvas as 3 imagens de referência em `assets/imagens/referencias/` (`ref-06` a `ref-08`) e movida a Otimização 24/7 + Release Final `v1.0.0` para a Etapa 16.
+- **Versão:** `0.15.4`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.15.4` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Planejamento das Etapas 16 e 17 (`v0.15.4`)** — adicionadas ao `ETAPAS.md` a **Etapa 16** (redesign visual premium de Treinos, Agenda e Financeiro) e a **Etapa 17** (Financeiro avançado com Metas Pessoais — Casa, Carro, Viagem, etc. — e Conexão Bancária via Open Finance + importação OFX/CSV), movendo Otimização 24/7 + Release `v1.0.0` para a **Etapa 18**.
 - **Próximo passo exato:** **Etapa 15 — Customização do Mascote Sexta-Feira (`v0.16.0`)** — implementar botão e transição rotacionada na aba `Início`, palco interativo com animações aleatórias, sistema modular de acessórios/fantasias sincronizado entre Hub e Ilha, e efeito especial de carregar o Ki com o cabelo Super Saiyajin.
-- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.15.3`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.15.4`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

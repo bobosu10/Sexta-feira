@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.15.4] - 2026-12-12
+
+### Planejamento
+- **Adicionadas Etapas 16 e 17 ao roadmap (`ETAPAS.md`, `CONTEXTO.md`):**
+  - **Etapa 16 (`v0.17.0`):** Redesign visual premium das abas **Treinos**, **Agenda** e **Financeiro** alinhado às superfícies soft sem bordas rígidas e Liquid Glass seletivo.
+  - **Etapa 17 (`v0.18.0`):** **Metas Pessoais** no Financeiro (Casa, Carro, Viagem, Reserva, etc., com prazo, progresso e aportes) e **Conexão Bancária** (Open Finance Brasil configurável + importação local OFX/CSV com deduplicação e categorização automática).
+  - Reorganizada a etapa de Otimização 24/7, Configurações Completas, Sidecar `gowa.exe` e Instalador Windows (`v1.0.0`) para **Etapa 18**.
+
+---
+
 ## [0.15.3] - 2026-12-12
 
 ### Planejamento e Referências
