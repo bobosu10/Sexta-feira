@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.11.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.10.4`; commits locais `v0.10.5`–`v0.11.0` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Etapa 10 — Modo Música Imersivo P&B e Letras na Ilha (`v0.11.0`)** — ao expandir a Ilha com música tocando no Spotify, abre a visão dedicada de música mantendo o fundo preto puro (`#040406`) com capa, botões, barra de progresso e volume em branco; botão **Letra** reorganiza a capa à esquerda e a letra sincronizada/rolável à direita (serviço `lyricsService.ts` via LRCLIB com cache e seek ao clicar no verso) + alternância rápida para o Chat; validado via `pnpm verify` (49 testes Vitest + build + 11 testes Rust).
-- **Próximo passo exato:** **Etapa 11 — Nova Barra Superior da Ilha, Visão Chat com Seletor Inferior & Retorno do Botão Hub (`v0.12.0`)** — reorganizar a navegação interna por visões (Casinha, Chat com seletor de IA embaixo do campo, Música, atalhos e retorno do botão Hub).
-- **Pendências:** Push manual para `origin` (`v0.10.5`–`v0.11.0`) quando autorizado pelo usuário.
+- **Versão:** `0.12.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.10.4`; commits locais `v0.10.5`–`v0.12.0` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Etapa 11 — Nova Barra Superior da Ilha, Visão Chat com Seletor Inferior & Retorno do Botão Hub (`v0.12.0`)** — barra superior reestruturada com visões internas **Casinha (Central de IA)** e **Chat**, atalhos de módulos e retorno do botão **Hub** (página inicial em Tela Cheia); novo componente `IslandChatAiSelector.tsx` posicionado abaixo da caixa de chat para alternar `Sem IA`/`IA Nuvem`, provedor/modelo (`Gemini`, `OpenAI`, `Claude`, `Custom`) e nível de pensamento com transições Motion + hitbox sincronizado; validado via `pnpm verify` (49 testes Vitest + build + 11 testes Rust).
+- **Próximo passo exato:** **Etapa 12 — Central de IA (Casinha), 4 Mini-Mascotes "Fontes de Poder" & Permissões Allow / Deny / Always (`v0.13.0`)** — construir os 4 mini-mascotes selecionáveis com mini-animação premium trocando a fonte de poder da Sexta-Feira, botão Expandir (`↗`) com empilhamento vertical à direita e fluxo de aprovação `Deny` / `Allow` / `Always` persistido no SQLite.
+- **Pendências:** Push manual para `origin` (`v0.10.5`–`v0.12.0`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
@@ -25,5 +25,5 @@
 - `src-tauri/src/lib.rs` / `src-tauri/src/spotify.rs` / `src-tauri/capabilities/default.json` — Ilha + `click-through`, `open_hub_window` async, Tray, SQLite v1–v4 (11 tabelas), Windows SMTC + callback OAuth PKCE e 10 testes unitários Rust.
 - `src/lib/` — `database.ts`, `tauriBridge.ts`, `voiceEngine.ts`, `workoutsDb.ts`, `agendaDb.ts`, `financeDb.ts`, `src/lib/spotify/` (`spotifyAuth`, `spotifyApi`, `spotifyService`, `lyricsService`, `.test.ts`) e `src/lib/ai/` (`aiConfig`, `localTools`, `noAiEngine`, `cloudAiEngine`, `assistantOrchestrator`, `aiEngines.test.ts`).
 - `src/stores/` & `src/hooks/` — `assistantStore`, `workoutTimerStore`, `agendaAlertStore`, `spotifyStore`, `useWorkoutTimerTick`, `useAgendaAlertWatcher`, `useSpotifyPoller`, `useInterpolatedTrackProgress`.
-- `src/components/island/DynamicIsland.tsx` (+ `IslandIntroStage.tsx`, `IslandSpotifyMiniPlayer.tsx`, `introCanvasRenderer.ts`, `.test.tsx`), `src/components/spotify/` (`SpotifyIcon.tsx`, `SpotifyWaveform.tsx`) e `src/components/mascot/`.
+- `src/components/island/DynamicIsland.tsx` (+ `IslandChatAiSelector.tsx`, `IslandIntroStage.tsx`, `IslandSpotifyMiniPlayer.tsx`, `introCanvasRenderer.ts`, `.test.tsx`), `src/components/spotify/` (`SpotifyIcon.tsx`, `SpotifyWaveform.tsx`) e `src/components/mascot/`.
 - `src/components/hub/` — `HubApp.tsx` (+ `.test.tsx`), `HubSidebar.tsx`, `HubViews.tsx` (Início + Configurações de IA), `treinos/`, `agenda/`, `financeiro/` e `spotify/` (`SpotifyView.tsx`, `.test.tsx`).

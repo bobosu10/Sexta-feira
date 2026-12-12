@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.11.0`  
+> **Versão atual:** `0.12.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -91,9 +91,9 @@
 - [x] Permitir alternar instantaneamente pela barra superior entre o modo Música e as demais visões da Ilha sem interromper a reprodução
 
 ## Etapa 11 — Nova Barra Superior da Ilha, Visão Chat com Seletor Inferior & Retorno do Botão Hub (`v0.12.0`)
-- [ ] Reestruturar a barra superior da Ilha expandida com navegação interna por visões: **Casinha (Central de IA)**, **Chat**, **Música (Spotify)**, atalhos rápidos dos módulos e retorno do botão dedicado **Hub** (página inicial em Tela Cheia)
-- [ ] Criar a visão dedicada de **Chat** (padrão atual de conversa com/sem IA) movendo o seletor de modo e IA (`Sem IA` / provedor/modelo / nível de pensamento) para um **seletor compacto abaixo da caixa de entrada do chat**
-- [ ] Garantir transições suaves com Motion entre visões da Ilha mantendo hitbox (`click-through`) sincronizado no Windows
+- [x] Reestruturar a barra superior da Ilha expandida com navegação interna por visões: **Casinha (Central de IA)**, **Chat**, **Música (Spotify)**, atalhos rápidos dos módulos e retorno do botão dedicado **Hub** (página inicial em Tela Cheia)
+- [x] Criar a visão dedicada de **Chat** (padrão atual de conversa com/sem IA) movendo o seletor de modo e IA (`Sem IA` / provedor/modelo / nível de pensamento) para um **seletor compacto abaixo da caixa de entrada do chat**
+- [x] Garantir transições suaves com Motion entre visões da Ilha mantendo hitbox (`click-through`) sincronizado no Windows
 
 ## Etapa 12 — Central de IA (Casinha), 4 Mini-Mascotes "Fontes de Poder" & Permissões Allow / Deny / Always (`v0.13.0`)
 - [ ] Construir a visão da **Casinha** em dois painéis: à esquerda, a Sexta-Feira com a IA/fonte de poder ativa e o progresso em tempo real do que está executando; à direita, grade 2×2 com os **4 mini-mascotes da Sexta-Feira** como até 4 fontes de poder selecionáveis

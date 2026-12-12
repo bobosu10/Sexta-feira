@@ -125,12 +125,27 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
   });
 
-  it("aciona openHubWindow com a aba correta nos 5 atalhos (incluindo Spotify) sem botão Hub redundante", async () => {
+  it("aciona openHubWindow nos atalhos de módulos e no botão Hub restaurado, e alterna visões internas Casinha/Chat", async () => {
     const user = userEvent.setup();
     render(<DynamicIsland />);
 
+    // Casinha alterna para a visão interna da Central de IA (não abre o Hub)
+    act(() => {
+      useAssistantStore.setState({ isExpanded: true });
+    });
+    expect(await screen.findByTestId("island-chat-view")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Central de IA \(Início\)/i }));
+    expect(await screen.findByTestId("island-home-view")).toBeInTheDocument();
+    expect(mockOpenHubWindow).not.toHaveBeenCalled();
+
+    // Botão Chat volta para a visão principal de chat
+    await user.click(screen.getByRole("button", { name: /Chat da Sexta-Feira/i }));
+    expect(await screen.findByTestId("island-chat-view")).toBeInTheDocument();
+
+    // Botão Hub restaurado + 4 atalhos de módulos abrem as abas corretas no Hub
     const cases: Array<{ label: RegExp; expectedTab: string }> = [
-      { label: /Abrir Início no Hub/i, expectedTab: "inicio" },
+      { label: /Abrir página inicial do Hub/i, expectedTab: "inicio" },
       { label: /Abrir Treinos no Hub/i, expectedTab: "treinos" },
       { label: /Abrir Agenda no Hub/i, expectedTab: "agenda" },
       { label: /Abrir Financeiro no Hub/i, expectedTab: "financeiro" },
@@ -141,7 +156,6 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       act(() => {
         useAssistantStore.setState({ isExpanded: true });
       });
-      expect(screen.queryByRole("button", { name: /Abrir Hub em Tela Cheia/i })).not.toBeInTheDocument();
       const button = await screen.findByRole("button", { name: item.label });
       await user.click(button);
       await waitFor(() => {
@@ -222,9 +236,24 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     expect(region.className).toContain("max-h-[556px]");
     expect(screen.getAllByText(/Resultado: 30\./)).toHaveLength(1);
 
-    // Alterna para IA Nuvem e testa o botao de nivel de pensamento (Antigravity)
-    await user.click(screen.getByRole("button", { name: /Sem IA/i }));
-    const thinkingBtn = screen.getByRole("button", { name: /Alternar nível de pensamento/i });
+    // Seletor de IA embaixo do chat: alterna para IA Nuvem, seleciona provedor/modelo e altera nível de pensamento
+    const aiSelector = screen.getByTestId("island-chat-ai-selector");
+    await user.click(within(aiSelector).getByRole("button", { name: /Sem IA/i }));
+
+    const providerPickerBtn = within(aiSelector).getByRole("button", {
+      name: /Selecionar provedor e modelo de IA/i,
+    });
+    expect(providerPickerBtn).toHaveTextContent(/Gemini/i);
+    await user.click(providerPickerBtn);
+
+    const pickerPanel = await screen.findByTestId("island-ai-picker-panel");
+    await user.click(within(pickerPanel).getByRole("button", { name: /^Claude$/i }));
+    expect(providerPickerBtn).toHaveTextContent(/Claude/i);
+    expect(mockSetSetting).toHaveBeenCalledWith("ai_provider", "anthropic");
+
+    const thinkingBtn = within(aiSelector).getByRole("button", {
+      name: /Alternar nível de pensamento/i,
+    });
     expect(thinkingBtn).toHaveTextContent("Médio");
     await user.click(thinkingBtn);
     expect(thinkingBtn).toHaveTextContent("Alto");

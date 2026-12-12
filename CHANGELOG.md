@@ -8,6 +8,21 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.12.0] - 2026-12-12
+
+### Adicionado — Etapa 11: Nova Barra Superior da Ilha, Visão Chat com Seletor Inferior & Retorno do Botão Hub
+- **Nova barra superior com visões internas e retorno do botão Hub** (`src/components/island/DynamicIsland.tsx`):
+  - Agrupador interno de navegação com **Casinha (`Home`)** levando à nova visão interna da Central de IA (não abre mais o Hub) e **Chat (`MessageSquare`)** levando à visão principal de conversa, ao lado dos atalhos rápidos (`Treinos`, `Agenda`, `Financeiro`, `Spotify`).
+  - Retorno do botão dedicado **Hub** na barra superior para abrir a página inicial do Hub em Tela Cheia sem redundância.
+  - Cabeçalho do Modo Música P&B atualizado com atalhos monocromáticos para ir direto à **Casinha** ou ao **Chat**.
+- **Seletor de IA embaixo do campo de chat** (`src/components/island/IslandChatAiSelector.tsx`, `DynamicIsland.tsx`):
+  - Movidos os controles de modo (`Sem IA` / `IA Nuvem`) e nível de pensamento (`Off` / `Baixo` / `Médio` / `Alto`) para uma barra compacta logo abaixo da caixa de entrada do chat.
+  - Adicionado seletor inline de **Provedor e Modelo de IA** (`Gemini`, `OpenAI`, `Claude`, `Custom` + modelos) com persistência imediata no SQLite e sincronização entre janelas.
+- **Transições suaves e hitbox sincronizado** (`DynamicIsland.tsx`, `DynamicIsland.test.tsx`):
+  - Transições animadas com Motion entre as visões `home`, `chat` e `music` com recalibração automática do hitbox (`click-through`) ao alternar visões ou abrir/fechar o seletor de IA.
+
+---
+
 ## [0.11.0] - 2026-12-12
 
 ### Adicionado — Etapa 10: Modo Música Imersivo (Fundo Preto & Branco) e Letras na Ilha
