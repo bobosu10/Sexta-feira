@@ -2,7 +2,15 @@ import { useEffect, useId, useState } from "react";
 import { motion } from "motion/react";
 import { MASCOT_STATE_META, type MascotState } from "@/stores/assistantStore";
 
-interface MinimalistPoroMascotProps {
+export interface MascotPresentationProps {
+  expressionOverride?: "happy" | "open" | "closed";
+  handsOverride?: boolean;
+  wavingHandStyle?: "circle" | "pill";
+  badgeBubble?: boolean;
+  glowIntensity?: "normal" | "intense";
+}
+
+interface MinimalistPoroMascotProps extends MascotPresentationProps {
   state: MascotState;
   size?: number;
   lookX?: number;
@@ -14,6 +22,11 @@ export function MinimalistPoroMascot({
   size = 44,
   lookX = 0,
   lookY = 0,
+  expressionOverride,
+  handsOverride,
+  wavingHandStyle = "circle",
+  badgeBubble = false,
+  glowIntensity = "normal",
 }: MinimalistPoroMascotProps) {
   const uid = useId().replace(/:/g, "");
   const meta = MASCOT_STATE_META[state];
@@ -102,9 +115,14 @@ export function MinimalistPoroMascot({
     }
   })();
 
-  const showHappyEyes = state === "waving" || state === "celebrating";
-  const showClosedEyes = state === "focus" || isBlinking;
-  const showHands = state !== "idle" && state !== "focus";
+  const showHappyEyes = expressionOverride
+    ? expressionOverride === "happy"
+    : state === "waving" || state === "celebrating";
+  const showClosedEyes = expressionOverride
+    ? expressionOverride === "closed"
+    : state === "focus" || isBlinking;
+  const showHands = handsOverride !== undefined ? handsOverride : state !== "idle" && state !== "focus";
+  const isIntenseGlow = glowIntensity === "intense";
 
   return (
     <div
@@ -114,18 +132,30 @@ export function MinimalistPoroMascot({
     >
       {/* Luz ambiente suave que reluz sobre e ao redor do mascote */}
       <motion.div
-        className="pointer-events-none absolute inset-0 rounded-full blur-md"
+        className={`pointer-events-none absolute rounded-full ${
+          isIntenseGlow ? "-inset-4 blur-xl" : "inset-0 blur-md"
+        }`}
         animate={{
-          opacity: state === "focus" ? [0.22, 0.34, 0.22] : [0.42, 0.68, 0.42],
-          scale: state === "listening" ? [0.92, 1.18, 0.92] : [0.94, 1.06, 0.94],
+          opacity: isIntenseGlow
+            ? [0.62, 0.92, 0.62]
+            : state === "focus"
+              ? [0.22, 0.34, 0.22]
+              : [0.42, 0.68, 0.42],
+          scale: isIntenseGlow
+            ? [0.96, 1.12, 0.96]
+            : state === "listening"
+              ? [0.92, 1.18, 0.92]
+              : [0.94, 1.06, 0.94],
         }}
         transition={{
-          duration: state === "listening" ? 1.2 : 2.8,
+          duration: state === "listening" ? 1.2 : 2.6,
           repeat: Infinity,
           ease: "easeInOut",
         }}
         style={{
-          background: `radial-gradient(circle, rgba(${meta.rgb}, 0.62) 0%, rgba(${meta.rgb}, 0.14) 58%, transparent 78%)`,
+          background: isIntenseGlow
+            ? `radial-gradient(circle, rgba(255, 255, 255, 0.36) 0%, rgba(${meta.rgb}, 0.68) 38%, rgba(${meta.rgb}, 0.16) 68%, transparent 84%)`
+            : `radial-gradient(circle, rgba(${meta.rgb}, 0.62) 0%, rgba(${meta.rgb}, 0.14) 58%, transparent 78%)`,
         }}
       />
 
@@ -303,49 +333,75 @@ export function MinimalistPoroMascot({
               />
 
               {/* Maozinha direita flutuante (acena no estado waving!) */}
-              <motion.circle
-                cx="101"
-                cy={state === "waving" ? "39" : "64"}
-                r="8.5"
-                fill={`url(#hand-${uid})`}
-                filter={`url(#soft-glow-${uid})`}
-                initial={{ opacity: 0, scale: 0.7 }}
-                animate={
-                  state === "waving"
-                    ? { opacity: 1, scale: 1, x: [0, 4, -3, 4, 0], y: [0, -6, -2, -6, 0] }
-                    : state === "typing"
-                      ? { opacity: 1, scale: 1, y: [-6, 0, -6], x: [0, -3, 0] }
-                      : state === "celebrating"
-                        ? { opacity: 1, scale: 1, y: [-18, -24, -18], x: [0, 2, 0] }
-                        : state === "thinking"
-                          ? { opacity: 1, scale: 1, x: [-12, -12], y: [-6, -8, -6] }
-                          : { opacity: 1, scale: 1, y: [0, -2.2, 0] }
-                }
-                transition={{
-                  opacity: { duration: 0.16 },
-                  scale: { duration: 0.18 },
-                  x: {
-                    duration:
-                      state === "waving"
-                        ? 0.75
-                        : state === "typing"
-                          ? 0.28
-                          : 2.3,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  },
-                  y: {
-                    duration:
-                      state === "waving"
-                        ? 0.75
-                        : state === "typing"
-                          ? 0.28
-                          : 2.3,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  },
-                }}
-              />
+              {state === "waving" && wavingHandStyle === "pill" ? (
+                <motion.rect
+                  x="96"
+                  y="36"
+                  width="20"
+                  height="10.5"
+                  rx="5.25"
+                  fill={`url(#hand-${uid})`}
+                  filter={`url(#soft-glow-${uid})`}
+                  initial={{ opacity: 0, scale: 0.72, rotate: -26 }}
+                  animate={{
+                    opacity: 1,
+                    scale: 1,
+                    rotate: [-44, -18, -48, -20, -44],
+                    y: [0, -3.5, -1, -3.5, 0],
+                  }}
+                  transition={{
+                    opacity: { duration: 0.18 },
+                    scale: { duration: 0.2 },
+                    rotate: { duration: 0.85, repeat: Infinity, ease: "easeInOut" },
+                    y: { duration: 0.85, repeat: Infinity, ease: "easeInOut" },
+                  }}
+                  style={{ transformOrigin: "99px 46px" }}
+                />
+              ) : (
+                <motion.circle
+                  cx="101"
+                  cy={state === "waving" ? "39" : "64"}
+                  r="8.5"
+                  fill={`url(#hand-${uid})`}
+                  filter={`url(#soft-glow-${uid})`}
+                  initial={{ opacity: 0, scale: 0.7 }}
+                  animate={
+                    state === "waving"
+                      ? { opacity: 1, scale: 1, x: [0, 4, -3, 4, 0], y: [0, -6, -2, -6, 0] }
+                      : state === "typing"
+                        ? { opacity: 1, scale: 1, y: [-6, 0, -6], x: [0, -3, 0] }
+                        : state === "celebrating"
+                          ? { opacity: 1, scale: 1, y: [-18, -24, -18], x: [0, 2, 0] }
+                          : state === "thinking"
+                            ? { opacity: 1, scale: 1, x: [-12, -12], y: [-6, -8, -6] }
+                            : { opacity: 1, scale: 1, y: [0, -2.2, 0] }
+                  }
+                  transition={{
+                    opacity: { duration: 0.16 },
+                    scale: { duration: 0.18 },
+                    x: {
+                      duration:
+                        state === "waving"
+                          ? 0.75
+                          : state === "typing"
+                            ? 0.28
+                            : 2.3,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    },
+                    y: {
+                      duration:
+                        state === "waving"
+                          ? 0.75
+                          : state === "typing"
+                            ? 0.28
+                            : 2.3,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    },
+                  }}
+                />
+              )}
             </g>
           )}
 
@@ -425,6 +481,29 @@ export function MinimalistPoroMascot({
               </g>
             )}
           </motion.g>
+
+          {/* Mini bolha expressiva (...) no topo esquerdo (ex.: beat de boas-vindas na intro) */}
+          {badgeBubble && (
+            <motion.g
+              data-testid="mascot-badge-bubble"
+              initial={{ opacity: 0, scale: 0.65, y: 4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: "spring", stiffness: 460, damping: 24 }}
+              style={{ transformOrigin: "34px 27px" }}
+            >
+              <circle
+                cx="34"
+                cy="27"
+                r="10.2"
+                fill="#38BDF8"
+                stroke="#07070C"
+                strokeWidth="2.4"
+              />
+              <circle cx="29.6" cy="27" r="1.45" fill="#0B1220" />
+              <circle cx="34" cy="27" r="1.45" fill="#0B1220" />
+              <circle cx="38.4" cy="27" r="1.45" fill="#0B1220" />
+            </motion.g>
+          )}
         </motion.g>
       </svg>
     </div>

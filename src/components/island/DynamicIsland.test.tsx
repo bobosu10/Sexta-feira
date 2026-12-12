@@ -287,21 +287,56 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     expect(screen.queryByTestId("mini-mascot-hands-inicio")).not.toBeInTheDocument();
   });
 
-  it("executa animação de inicialização maior com mini-mascotes e contrai para o tamanho normal", async () => {
+  it("executa intro solo com glow e animações do pet e só no final os 4 mini-pets caminham até a direita", async () => {
     vi.useFakeTimers();
     try {
       useAssistantStore.setState({ mascotState: "waving", isExpanded: false });
       render(<DynamicIsland />);
 
-      expect(screen.getByTestId("island-intro-stage")).toBeInTheDocument();
-      expect(screen.getByTestId("mascot-hands")).toBeInTheDocument();
-      expect(screen.getByTestId("mini-mascot-hands-inicio")).toBeInTheDocument();
+      // Fase 1 ("smile"): apenas o pet principal centralizado com glow + partículas, sem texto nem mini-pets
+      const stage = screen.getByTestId("island-intro-stage");
+      expect(stage).toHaveAttribute("data-intro-phase", "smile");
+      expect(screen.getByTestId("intro-pet-glow")).toBeInTheDocument();
+      expect(screen.getByTestId("intro-sparkle-ring")).toBeInTheDocument();
+      expect(screen.getByTestId("intro-main-pet")).toBeInTheDocument();
+      expect(screen.queryByText("Online")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("mascot-hands")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("intro-marching-squad")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("mini-mascot-squad")).not.toBeInTheDocument();
       expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, false);
 
+      // Fase 2 ("wave"): pet acena animadamente com mãozinhas, ainda sem mini-pets
       act(() => {
-        vi.advanceTimersByTime(2700);
+        vi.advanceTimersByTime(1100);
       });
+      expect(screen.getByTestId("island-intro-stage")).toHaveAttribute("data-intro-phase", "wave");
+      expect(screen.getByTestId("mascot-hands")).toBeInTheDocument();
+      expect(screen.queryByTestId("intro-marching-squad")).not.toBeInTheDocument();
 
+      // Fase 3 ("charm"): bolinha expressiva (...) aparece no pet, ainda sem mini-pets
+      act(() => {
+        vi.advanceTimersByTime(1100);
+      });
+      expect(screen.getByTestId("island-intro-stage")).toHaveAttribute("data-intro-phase", "charm");
+      expect(screen.getByTestId("mascot-badge-bubble")).toBeInTheDocument();
+      expect(screen.queryByTestId("intro-marching-squad")).not.toBeInTheDocument();
+
+      // Fase 4 ("march"): só no final surgem os 4 mini-pets coloridos caminhando até o lado direito
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(screen.getByTestId("island-intro-stage")).toHaveAttribute("data-intro-phase", "march");
+      expect(screen.getByTestId("intro-marching-squad")).toBeInTheDocument();
+      expect(screen.getByTestId("mini-mascot-inicio")).toHaveAttribute("data-marching", "true");
+      expect(screen.getByTestId("mini-mascot-treinos")).toHaveAttribute("data-marching", "true");
+      expect(screen.getByTestId("mini-mascot-agenda")).toHaveAttribute("data-marching", "true");
+      expect(screen.getByTestId("mini-mascot-financeiro")).toHaveAttribute("data-marching", "true");
+      expect(screen.getByTestId("mini-mascot-feet-inicio")).toBeInTheDocument();
+
+      // Conclusão da intro: contrai suavemente para o estado compacto em repouso
+      act(() => {
+        vi.advanceTimersByTime(1800);
+      });
       expect(useAssistantStore.getState().mascotState).toBe("idle");
       expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
     } finally {
@@ -313,6 +348,21 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     });
     expect(screen.getByTestId("mini-mascot-squad")).toBeInTheDocument();
     expect(screen.queryByTestId("mascot-hands")).not.toBeInTheDocument();
+  });
+
+  it("permite interromper a intro imediatamente ao clicar na Ilha para abrir o chat", async () => {
+    const user = userEvent.setup();
+    useAssistantStore.setState({ mascotState: "waving", isExpanded: false });
+    render(<DynamicIsland />);
+
+    expect(screen.getByTestId("island-intro-stage")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
+    expect(screen.getByPlaceholderText(/Pergunte as horas/i)).toBeInTheDocument();
+    expect(useAssistantStore.getState().mascotState).toBe("idle");
+    await waitFor(() => {
+      expect(screen.queryByTestId("island-intro-stage")).not.toBeInTheDocument();
+    });
   });
 
   it("executa animação fluida de retorno quando o Hub em Tela Cheia é fechado", async () => {

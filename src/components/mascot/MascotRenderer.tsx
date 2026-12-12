@@ -1,9 +1,9 @@
 import type { MascotState } from "@/stores/assistantStore";
-import { MinimalistPoroMascot } from "./MinimalistPoroMascot";
+import { MinimalistPoroMascot, type MascotPresentationProps } from "./MinimalistPoroMascot";
 
 export type MascotEngine = "svg" | "rive" | "lottie";
 
-interface MascotRendererProps {
+interface MascotRendererProps extends MascotPresentationProps {
   state: MascotState;
   size?: number;
   lookX?: number;
@@ -23,7 +23,20 @@ export function MascotRenderer({
   lookX = 0,
   lookY = 0,
   engine = "svg",
+  expressionOverride,
+  handsOverride,
+  wavingHandStyle,
+  badgeBubble,
+  glowIntensity,
 }: MascotRendererProps) {
+  const presentationProps = {
+    expressionOverride,
+    handsOverride,
+    wavingHandStyle,
+    badgeBubble,
+    glowIntensity,
+  };
+
   if (engine === "svg") {
     return (
       <MinimalistPoroMascot
@@ -31,6 +44,7 @@ export function MascotRenderer({
         size={size}
         lookX={lookX}
         lookY={lookY}
+        {...presentationProps}
       />
     );
   }
@@ -42,6 +56,7 @@ export function MascotRenderer({
       size={size}
       lookX={lookX}
       lookY={lookY}
+      {...presentationProps}
     />
   );
 }

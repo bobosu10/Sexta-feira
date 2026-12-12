@@ -46,7 +46,7 @@ interface SingleMiniMascotProps {
   size: number;
   index: number;
   state: MascotState;
-  introMode?: boolean;
+  marchMode?: boolean;
 }
 
 function SingleMiniMascot({
@@ -54,42 +54,73 @@ function SingleMiniMascot({
   size,
   index,
   state,
-  introMode = false,
+  marchMode = false,
 }: SingleMiniMascotProps) {
   const uid = useId().replace(/:/g, "");
-  const happy = introMode || state === "celebrating" || state === "waving";
-  const excited = state === "celebrating" || state === "thinking" || introMode;
-  // Sem mãozinhas no modo repouso (idle / focus)
-  const showHands = introMode || (state !== "idle" && state !== "focus");
+  const happy = !marchMode && (state === "celebrating" || state === "waving");
+  const excited = state === "celebrating" || state === "thinking";
+  // Sem mãozinhas no modo repouso (idle / focus); visíveis na caminhada da intro e em ações ativas
+  const showHands = marchMode || (state !== "idle" && state !== "focus");
+  const marchDelay = index * 0.13;
+  const marchDuration = 1.05;
 
   return (
     <motion.div
       data-testid={`mini-mascot-${agent.id}`}
+      data-marching={marchMode ? "true" : "false"}
       title={`Mini Sexta-Feira · ${agent.label}`}
       className="relative flex shrink-0 items-center justify-center select-none"
       style={{ width: size, height: size }}
-      initial={introMode ? { opacity: 0, scale: 0.88, y: 6 } : false}
-      animate={{
-        opacity: 1,
-        scale: 1,
-        y: excited ? [0, -2.5, 0] : [0, -1.2, 0],
-      }}
-      transition={{
-        opacity: { duration: 0.22, delay: introMode ? 0.14 + index * 0.08 : 0 },
-        scale: { duration: 0.26, delay: introMode ? 0.14 + index * 0.08 : 0 },
-        y: {
-          duration: excited ? 1.15 : 2.5,
-          delay: index * 0.18,
-          repeat: Infinity,
-          ease: "easeInOut",
-        },
-      }}
+      initial={
+        marchMode
+          ? { opacity: 0, x: -235, y: 4, scale: 0.86, rotate: -6 }
+          : false
+      }
+      animate={
+        marchMode
+          ? {
+              opacity: 1,
+              x: 0,
+              scale: 1,
+              y: [4, -7, 0, -6, 0, -5, 0, -2.5, 0],
+              rotate: [0, -10, 9, -8, 6, -4, 3, 0],
+            }
+          : {
+              opacity: 1,
+              x: 0,
+              scale: 1,
+              rotate: 0,
+              y: excited ? [0, -2.5, 0] : [0, -1.2, 0],
+            }
+      }
+      transition={
+        marchMode
+          ? {
+              opacity: { duration: 0.22, delay: marchDelay, ease: [0.23, 1, 0.32, 1] },
+              scale: { duration: 0.28, delay: marchDelay, ease: [0.23, 1, 0.32, 1] },
+              x: { duration: marchDuration, delay: marchDelay, ease: [0.22, 1, 0.36, 1] },
+              y: { duration: marchDuration, delay: marchDelay, ease: "easeInOut" },
+              rotate: { duration: marchDuration, delay: marchDelay, ease: "easeInOut" },
+            }
+          : {
+              opacity: { duration: 0.2 },
+              scale: { duration: 0.2 },
+              y: {
+                duration: excited ? 1.15 : 2.5,
+                delay: index * 0.18,
+                repeat: Infinity,
+                ease: "easeInOut",
+              },
+            }
+      }
     >
       {/* Brilho suave da cor do sub-agente */}
       <span
-        className="pointer-events-none absolute inset-0 rounded-full blur-[3px]"
+        className={`pointer-events-none absolute rounded-full ${
+          marchMode ? "-inset-1 blur-[5px]" : "inset-0 blur-[3px]"
+        }`}
         style={{
-          background: `radial-gradient(circle, rgba(${agent.rgb}, 0.42) 0%, transparent 72%)`,
+          background: `radial-gradient(circle, rgba(${agent.rgb}, ${marchMode ? 0.58 : 0.42}) 0%, transparent 72%)`,
         }}
       />
 
@@ -113,10 +144,40 @@ function SingleMiniMascot({
           </radialGradient>
         </defs>
 
+        {/* Pezinhos alternando enquanto caminham até o lado direito na intro */}
+        {marchMode && (
+          <g data-testid={`mini-mascot-feet-${agent.id}`}>
+            <motion.ellipse
+              cx="22.5"
+              cy="43"
+              rx="4.3"
+              ry="2.6"
+              fill={`url(#mini-body-${uid})`}
+              stroke={agent.hex}
+              strokeOpacity="0.65"
+              strokeWidth="0.9"
+              animate={{ y: [0, -3.5, 0, -3, 0], x: [0, 1.5, 0, -1, 0] }}
+              transition={{ duration: marchDuration, delay: marchDelay, ease: "easeInOut" }}
+            />
+            <motion.ellipse
+              cx="37.5"
+              cy="43"
+              rx="4.3"
+              ry="2.6"
+              fill={`url(#mini-body-${uid})`}
+              stroke={agent.hex}
+              strokeOpacity="0.65"
+              strokeWidth="0.9"
+              animate={{ y: [-3.2, 0, -3.2, 0, 0], x: [1, -1, 1.5, 0, 0] }}
+              transition={{ duration: marchDuration, delay: marchDelay, ease: "easeInOut" }}
+            />
+          </g>
+        )}
+
         {/* Mãozinhas apenas quando ativos (ocultas em repouso) */}
         {showHands && (
           <g data-testid={`mini-mascot-hands-${agent.id}`}>
-            <circle
+            <motion.circle
               cx="9.5"
               cy="33"
               r="4.2"
@@ -124,8 +185,10 @@ function SingleMiniMascot({
               stroke={agent.hex}
               strokeOpacity="0.45"
               strokeWidth="0.8"
+              animate={marchMode ? { y: [0, -2.5, 1, -2.5, 0] } : undefined}
+              transition={marchMode ? { duration: marchDuration, delay: marchDelay } : undefined}
             />
-            <circle
+            <motion.circle
               cx="50.5"
               cy={happy ? "24" : "33"}
               r="4.2"
@@ -133,6 +196,8 @@ function SingleMiniMascot({
               stroke={agent.hex}
               strokeOpacity="0.45"
               strokeWidth="0.8"
+              animate={marchMode ? { y: [-2, 1.5, -2.5, 1, 0] } : undefined}
+              transition={marchMode ? { duration: marchDuration, delay: marchDelay } : undefined}
             />
           </g>
         )}
@@ -154,14 +219,14 @@ function SingleMiniMascot({
           strokeWidth="1.4"
         />
 
-        {/* Olhos minimalistas */}
+        {/* Olhos minimalistas (olhando levemente para a direita durante a caminhada) */}
         {happy ? (
           <g stroke="#171422" strokeWidth="2.8" strokeLinecap="round" fill="none">
             <path d="M 21 26.5 Q 24 22.5 27 26.5" />
             <path d="M 33 26.5 Q 36 22.5 39 26.5" />
           </g>
         ) : (
-          <g>
+          <g transform={marchMode ? "translate(1.5, 0)" : undefined}>
             <ellipse cx="24" cy="25.5" rx="2.5" ry="3.1" fill="#161321" />
             <circle cx="23.2" cy="24.4" r="0.9" fill="#FFFFFF" opacity="0.9" />
             <ellipse cx="36" cy="25.5" rx="2.5" ry="3.1" fill="#161321" />
@@ -175,7 +240,7 @@ function SingleMiniMascot({
 
 interface MiniMascotSquadProps {
   state: MascotState;
-  variant?: "compact" | "intro";
+  variant?: "compact" | "march";
   agents?: MiniAgentSpec[];
 }
 
@@ -188,17 +253,13 @@ export function MiniMascotSquad({
   variant = "compact",
   agents = MINI_MASCOT_AGENTS,
 }: MiniMascotSquadProps) {
-  const isIntro = variant === "intro";
-  const mascotSize = isIntro ? 22 : 16;
+  const isMarch = variant === "march";
+  const mascotSize = isMarch ? 18 : 16;
 
   return (
     <div
       data-testid="mini-mascot-squad"
-      className={
-        isIntro
-          ? "grid grid-cols-1 gap-1.5"
-          : "grid grid-cols-2 place-items-center gap-x-1.5 gap-y-0.5"
-      }
+      className="grid grid-cols-2 place-items-center gap-x-1.5 gap-y-0.5"
       aria-label="Mini-mascotes orquestrados pela Sexta-Feira"
     >
       {agents.map((agent, idx) => (
@@ -208,7 +269,7 @@ export function MiniMascotSquad({
           size={mascotSize}
           index={idx}
           state={state}
-          introMode={isIntro}
+          marchMode={isMarch}
         />
       ))}
     </div>

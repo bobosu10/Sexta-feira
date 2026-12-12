@@ -8,6 +8,17 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.9.6] - 2026-12-11
+
+### Aprimorado
+- **Nova coreografia cinematográfica da introdução da Ilha Dinâmica** (`src/components/island/IslandIntroStage.tsx`, `DynamicIsland.tsx`, `MinimalistPoroMascot.tsx`, `MascotRenderer.tsx`, `MiniMascotSquad.tsx`):
+  - Janela da intro levemente mais ampla (`420 × 120 px`) com fundo escuro limpo e **apenas o pet principal centralizado** inicialmente (sem textos nem badges), envolto por glow luminoso radial roxo-branco e nuvem orbital de partículas estelares cintilantes.
+  - Sequência animada em 4 tempos: **chegada sorrindo (`^ ^`)** → **olhos abertos + aceno animado com mãozinha em cápsula** → **bolinha expressiva (`•••`)** → **deslizamento do pet para a esquerda enquanto os 4 mini-pets coloridos surgem somente no final e caminham com passinhos/saltinhos até o lado direito em formação 2×2**, antes da Ilha contrair suavemente para o modo compacto.
+  - Interrupção imediata ao clicar na Ilha ou acionar `Ctrl + Shift + Espaço`.
+- **Cobertura de testes ampliada:** 34 testes automatizados Vitest + build limpo + 6 testes unitários Rust.
+
+---
+
 ## [0.9.5] - 2026-12-11
 
 ### Otimizado

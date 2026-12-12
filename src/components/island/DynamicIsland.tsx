@@ -23,7 +23,8 @@ import {
   X,
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
-import { MINI_MASCOT_AGENTS, MiniMascotSquad } from "@/components/mascot/MiniMascotSquad";
+import { MiniMascotSquad } from "@/components/mascot/MiniMascotSquad";
+import { IslandIntroStage } from "@/components/island/IslandIntroStage";
 import { useAgendaAlertWatcher } from "@/hooks/useAgendaAlertWatcher";
 import { useWorkoutTimerTick } from "@/hooks/useWorkoutTimerTick";
 import {
@@ -205,17 +206,13 @@ export function DynamicIsland() {
     };
   }, [setAssistantMode, setMuted]);
 
-  // Saudacao inicial ao abrir: exibe ilha maior com animacao da Sexta-Feira + mini-mascotes e depois contrai
-  useEffect(() => {
-    if (!isIntroPlaying) return;
-    const greetTimer = window.setTimeout(() => {
-      setIsIntroPlaying(false);
-      if (useAssistantStore.getState().mascotState === "waving") {
-        setMascotState("idle", null);
-      }
-    }, 2650);
-    return () => window.clearTimeout(greetTimer);
-  }, [isIntroPlaying, setMascotState]);
+  // Callback executado ao fim da coreografia de abertura (IslandIntroStage)
+  const handleIntroComplete = useCallback(() => {
+    setIsIntroPlaying(false);
+    if (useAssistantStore.getState().mascotState === "waving") {
+      setMascotState("idle", null);
+    }
+  }, [setMascotState]);
 
   // Cancela a intro imediatamente caso a ilha seja expandida e registra instante da abertura
   useEffect(() => {
@@ -659,12 +656,16 @@ export function DynamicIsland() {
             : undefined
         }
         className={`relative overflow-hidden border text-[#F4F4F8] backdrop-blur-xl transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
-          showSurfaceHighlight ? "bg-[#0A0A0F]/95" : "bg-[#040406]"
+          isIntroPlaying
+            ? "bg-[#050508]/98"
+            : showSurfaceHighlight
+              ? "bg-[#0A0A0F]/95"
+              : "bg-[#040406]"
         } ${
           isExpanded
             ? "flex max-h-[556px] w-[544px] flex-col rounded-[26px] px-4 pt-3 pb-3.5"
             : isIntroPlaying
-              ? "h-[114px] w-[364px] cursor-pointer rounded-[28px] px-5 py-3"
+              ? "h-[120px] w-[420px] cursor-pointer rounded-[30px] px-5 py-3"
               : isHubReturning
                 ? "h-[82px] w-[388px] cursor-pointer rounded-[28px] px-5 py-3"
                 : hasActiveAlert
@@ -674,31 +675,35 @@ export function DynamicIsland() {
                     : "h-[48px] w-[264px] cursor-pointer rounded-[24px] px-3"
         }`}
         style={{
-          borderColor: showSurfaceHighlight
-            ? `rgba(${meta.rgb}, ${isExpanded ? 0.34 : 0.30})`
-            : "rgba(255, 255, 255, 0.08)",
-          boxShadow: showSurfaceHighlight
-            ? `0 6px 18px -6px rgba(0, 0, 0, 0.45), 0 2px 12px -4px rgba(${meta.rgb}, ${
-                mascotState === "focus" ? 0.12 : 0.24
-              }), inset 0 1px 0 rgba(255, 255, 255, 0.08)`
-            : "0 6px 18px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05)",
+          borderColor: isIntroPlaying
+            ? "rgba(139, 92, 246, 0.24)"
+            : showSurfaceHighlight
+              ? `rgba(${meta.rgb}, ${isExpanded ? 0.34 : 0.30})`
+              : "rgba(255, 255, 255, 0.08)",
+          boxShadow: isIntroPlaying
+            ? "0 8px 24px -8px rgba(0, 0, 0, 0.65), 0 2px 16px -6px rgba(139, 92, 246, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.07)"
+            : showSurfaceHighlight
+              ? `0 6px 18px -6px rgba(0, 0, 0, 0.45), 0 2px 12px -4px rgba(${meta.rgb}, ${
+                  mascotState === "focus" ? 0.12 : 0.24
+                }), inset 0 1px 0 rgba(255, 255, 255, 0.08)`
+              : "0 6px 18px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05)",
         }}
       >
-        {/* Luz superior sutil — oculta no repouso preto puro, aparece no hover/chat/alerta */}
+        {/* Luz superior sutil — oculta no repouso preto puro e na intro cinematográfica */}
         <div
           className="pointer-events-none absolute inset-x-10 top-0 h-[1.5px]"
           style={{
-            opacity: showSurfaceHighlight ? 0.85 : 0,
+            opacity: showSurfaceHighlight && !isIntroPlaying ? 0.85 : 0,
             background: `linear-gradient(90deg, transparent, ${meta.hex}, transparent)`,
             transition: "opacity 200ms var(--ease-out), background 220ms var(--ease-out)",
           }}
         />
 
-        {/* Halo interno difuso sobre o fundo — aparece no hover/chat/alerta */}
+        {/* Halo interno difuso sobre o fundo — oculto na intro (onde o glow acompanha o pet) */}
         <div
           className="pointer-events-none absolute -top-10 left-6 h-24 w-36 rounded-full blur-2xl"
           style={{
-            opacity: showSurfaceHighlight ? 1 : 0,
+            opacity: showSurfaceHighlight && !isIntroPlaying ? 1 : 0,
             background: `rgba(${meta.rgb}, ${mascotState === "focus" ? 0.14 : 0.24})`,
             transition: "opacity 220ms var(--ease-out), background 240ms var(--ease-out)",
           }}
@@ -706,53 +711,8 @@ export function DynamicIsland() {
 
         <AnimatePresence mode="popLayout" initial={false}>
           {!isExpanded && isIntroPlaying ? (
-            /* ================= ANIMAÇÃO DE INICIALIZAÇÃO (ESTILO COUCOU) ================= */
-            <motion.div
-              key="intro"
-              data-testid="island-intro-stage"
-              initial={{ opacity: 0, scale: 0.94, y: -6 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 0.24 }}
-              className="relative z-10 flex h-full w-full flex-col items-center justify-between"
-            >
-              <div className="flex w-full items-center justify-center gap-4 pt-0.5">
-                <MiniMascotSquad
-                  state="waving"
-                  variant="intro"
-                  agents={MINI_MASCOT_AGENTS.slice(0, 2)}
-                />
-                <motion.div
-                  initial={{ scale: 0.9, y: 5 }}
-                  animate={{ scale: 1, y: 0 }}
-                  transition={{ type: "spring", stiffness: 360, damping: 24 }}
-                >
-                  <MascotRenderer state="waving" size={54} />
-                </motion.div>
-                <MiniMascotSquad
-                  state="waving"
-                  variant="intro"
-                  agents={MINI_MASCOT_AGENTS.slice(2, 4)}
-                />
-              </div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.16, duration: 0.22 }}
-                className="flex items-center gap-2 text-[11px]"
-              >
-                <span className="font-semibold tracking-[-0.015em] text-[#F4F4F8]">
-                  Sexta-Feira
-                </span>
-                <span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-medium text-violet-200">
-                  Online
-                </span>
-                <span className="text-[10px] text-[#9898AD]">
-                  {shortcutLabel}
-                </span>
-              </motion.div>
-            </motion.div>
+            /* ================= ANIMAÇÃO DE INICIALIZAÇÃO CINEMATOGRÁFICA ================= */
+            <IslandIntroStage key="intro" onComplete={handleIntroComplete} />
           ) : !isExpanded && isHubReturning ? (
             /* ================= RETORNO FLUIDO DO HUB PARA A ILHA ================= */
             <motion.div
