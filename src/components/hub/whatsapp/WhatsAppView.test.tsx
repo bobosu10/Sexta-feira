@@ -7,6 +7,11 @@ import { DEFAULT_WHATSAPP_CONFIG } from "@/lib/whatsapp/whatsappDb";
 
 const mockOpenExternalUrl = vi.fn().mockResolvedValue(undefined);
 const mockBroadcastWhatsAppChanged = vi.fn().mockResolvedValue(undefined);
+const mockStartGowaGateway = vi.fn().mockResolvedValue({
+  started: false,
+  installed: false,
+  message: "Binário GOWA não encontrado neste PC.",
+});
 const mockSetSetting = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("@/lib/tauriBridge", () => ({
@@ -14,6 +19,7 @@ vi.mock("@/lib/tauriBridge", () => ({
   openExternalUrl: (...args: unknown[]) => mockOpenExternalUrl(...args),
   broadcastWhatsAppChanged: (...args: unknown[]) => mockBroadcastWhatsAppChanged(...args),
   onWhatsAppChanged: vi.fn().mockResolvedValue(null),
+  startGowaGateway: (...args: unknown[]) => mockStartGowaGateway(...args),
 }));
 
 vi.mock("@/lib/database", () => ({
@@ -35,6 +41,7 @@ describe("WhatsAppView — configurações GOWA, contatos rápidos, envio e hist
       loadingThread: false,
       config: { ...DEFAULT_WHATSAPP_CONFIG, mode: "desktop" },
       gowaStatus: { ...EMPTY_GOWA_STATUS },
+      gowaNeedsSetup: false,
       qrData: null,
       loading: false,
       syncingGowa: false,
@@ -79,5 +86,25 @@ describe("WhatsAppView — configurações GOWA, contatos rápidos, envio e hist
       );
     });
     expect(await screen.findByText("Cheguei!")).toBeInTheDocument();
+  });
+
+  it("exibe feedback visível e guia de instalação ao clicar em Conectar GOWA quando offline", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new TypeError("Failed to fetch"));
+    try {
+      const user = userEvent.setup();
+      render(<WhatsAppView />);
+
+      await user.click(screen.getByRole("button", { name: /Conectar GOWA/i }));
+
+      expect(await screen.findByTestId("whatsapp-gowa-setup-guide")).toBeInTheDocument();
+      expect(screen.getByTestId("whatsapp-hub-feedback")).toHaveTextContent(
+        /Gateway GOWA não está rodando/i
+      );
+      expect(mockStartGowaGateway).toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });

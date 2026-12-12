@@ -52,6 +52,7 @@ vi.mock("@/lib/tauriBridge", () => ({
   onSpotifyChanged: vi.fn().mockResolvedValue(null),
   broadcastWhatsAppChanged: vi.fn().mockResolvedValue(undefined),
   onWhatsAppChanged: vi.fn().mockResolvedValue(null),
+  startGowaGateway: vi.fn().mockResolvedValue({ started: false, installed: false, message: "" }),
   cancelSpotifyOAuth: vi.fn().mockResolvedValue(undefined),
   listenSpotifyOAuthCallback: vi.fn(),
   openExternalUrl: vi.fn().mockResolvedValue(undefined),

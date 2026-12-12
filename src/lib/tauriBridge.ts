@@ -423,3 +423,34 @@ export async function onWhatsAppChanged(handler: () => void): Promise<UnlistenFn
     return null;
   }
 }
+
+export interface GowaStartGatewayResult {
+  started: boolean;
+  installed: boolean;
+  message: string;
+}
+
+export async function startGowaGateway(
+  binaryPath?: string,
+  port = 3000
+): Promise<GowaStartGatewayResult> {
+  if (!isTauriRuntime()) {
+    return {
+      started: false,
+      installed: false,
+      message: "Início automático do binário GOWA disponível no app desktop (pnpm tauri dev).",
+    };
+  }
+  try {
+    return await invoke<GowaStartGatewayResult>("start_gowa_gateway", {
+      binaryPath: binaryPath?.trim() || null,
+      port,
+    });
+  } catch (err) {
+    return {
+      started: false,
+      installed: false,
+      message: err instanceof Error ? err.message : "Erro ao iniciar gateway GOWA.",
+    };
+  }
+}

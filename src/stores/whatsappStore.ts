@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { broadcastWhatsAppChanged } from "@/lib/tauriBridge";
+import { broadcastWhatsAppChanged, startGowaGateway } from "@/lib/tauriBridge";
 import {
   checkGowaStatus,
   fetchGowaChatMessages,
@@ -34,11 +34,25 @@ import {
 } from "@/lib/whatsapp/whatsappService";
 
 export const EMPTY_GOWA_STATUS: GowaStatusInfo = {
+  reachable: false,
   connected: false,
   connectedAs: null,
   deviceId: null,
   detail: "Gateway GOWA não conectado.",
 };
+
+function extractPortFromUrl(rawUrl: string): number {
+  try {
+    const u = new URL(rawUrl);
+    if (u.port) {
+      const n = Number.parseInt(u.port, 10);
+      if (Number.isFinite(n) && n > 0 && n <= 65535) return n;
+    }
+    return u.protocol === "https:" ? 443 : 3000;
+  } catch {
+    return 3000;
+  }
+}
 
 interface WhatsAppStoreState {
   contacts: WhatsAppContact[];
@@ -49,6 +63,7 @@ interface WhatsAppStoreState {
   loadingThread: boolean;
   config: WhatsAppConfig;
   gowaStatus: GowaStatusInfo;
+  gowaNeedsSetup: boolean;
   qrData: GowaQrResult | null;
   loading: boolean;
   syncingGowa: boolean;
@@ -56,6 +71,7 @@ interface WhatsAppStoreState {
   feedback: string | null;
   errorMessage: string | null;
   hydrate: () => Promise<void>;
+  connectGowa: () => Promise<void>;
   syncGowa: (silent?: boolean) => Promise<void>;
   requestQrLogin: () => Promise<void>;
   openChatThread: (chat: { jid: string; phone: string }) => Promise<void>;
@@ -90,6 +106,7 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
   loadingThread: false,
   config: { ...DEFAULT_WHATSAPP_CONFIG },
   gowaStatus: { ...EMPTY_GOWA_STATUS },
+  gowaNeedsSetup: false,
   qrData: null,
   loading: false,
   syncingGowa: false,
@@ -114,15 +131,92 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
     }
   },
 
+  connectGowa: async () => {
+    const cfg = get().config;
+    set({ syncingGowa: true, errorMessage: null, feedback: null });
+
+    try {
+      let status = await checkGowaStatus(cfg);
+
+      // Se GOWA ainda não está rodando localmente, tenta iniciar automaticamente o binário local via Rust
+      if (!status.reachable) {
+        const port = extractPortFromUrl(cfg.gowaUrl);
+        const startRes = await startGowaGateway(cfg.gowaBinaryPath, port);
+        if (startRes.started) {
+          status = await checkGowaStatus(cfg);
+        } else {
+          set({
+            gowaStatus: status,
+            gowaNeedsSetup: true,
+            syncingGowa: false,
+            errorMessage: `${status.detail} ${startRes.message}`,
+          });
+          return;
+        }
+      }
+
+      if (status.connected) {
+        await get().syncGowa(false);
+        set({
+          gowaNeedsSetup: false,
+          feedback: `Conectado ao GOWA como ${status.connectedAs}!`,
+        });
+        return;
+      }
+
+      if (status.reachable) {
+        // Servidor GOWA respondendo, mas conta WhatsApp ainda não pareada -> gera QR Code automaticamente
+        set({ gowaStatus: status, gowaNeedsSetup: false });
+        try {
+          const qr = await requestGowaQrLogin(cfg);
+          set({
+            qrData: qr,
+            syncingGowa: false,
+            feedback: qr.qrLink
+              ? "GOWA ativo! Escaneie o QR Code abaixo no WhatsApp do seu celular."
+              : "GOWA ativo, mas não retornou QR Code. Verifique os logs do GOWA.",
+          });
+        } catch (qrErr) {
+          set({
+            syncingGowa: false,
+            errorMessage:
+              qrErr instanceof Error
+                ? qrErr.message
+                : "GOWA ativo, mas falhou ao gerar QR Code de pareamento.",
+          });
+        }
+        return;
+      }
+
+      set({
+        gowaStatus: status,
+        gowaNeedsSetup: true,
+        syncingGowa: false,
+        errorMessage: status.detail,
+      });
+    } catch (err) {
+      set({
+        gowaNeedsSetup: true,
+        syncingGowa: false,
+        errorMessage:
+          err instanceof Error
+            ? err.message
+            : "Não foi possível conectar ao gateway GOWA local.",
+      });
+    }
+  },
+
   syncGowa: async (silent = true) => {
     const cfg = get().config;
-    if (!silent) set({ syncingGowa: true, errorMessage: null });
+    if (!silent) set({ syncingGowa: true, errorMessage: null, feedback: null });
     try {
       const status = await checkGowaStatus(cfg);
       if (!status.connected) {
         set({
           gowaStatus: status,
+          gowaNeedsSetup: !status.reachable,
           syncingGowa: false,
+          ...(!silent ? { errorMessage: status.detail } : {}),
         });
         return;
       }
@@ -142,10 +236,14 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
 
       set({
         gowaStatus: status,
+        gowaNeedsSetup: false,
         chats: sortedChats,
         remoteContacts,
         qrData: null,
         syncingGowa: false,
+        ...(!silent
+          ? { feedback: `Sincronizado com GOWA (${sortedChats.length} conversas).` }
+          : {}),
       });
     } catch (err) {
       set({

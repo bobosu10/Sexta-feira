@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.14.1`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.13.5`; commits locais `v0.14.0`–`v0.14.1` pendentes de push quando solicitado)
-- **Última entrega concluída:** **WhatsApp GOWA + Sexta-Feira à Esquerda + Lista Rolável de Não Lidas & Pesquisa (`v0.14.1`)** — cliente REST completo do gateway **GOWA** (`gowaClient.ts`: status, QR Code, `/chats`, `/user/my/contacts`, `/chat/:jid/messages`, `/chat/:jid/read`, `/send/message`), painel de configurações no Hub com os 3 toggles dedicados (`Mostrar minhas mensagens do WhatsApp`, `Marcar como lida ao abrir uma conversa`, `Iniciar GOWA automaticamente`) e visão na Ilha com o pet da Sexta-Feira à esquerda, lista rolável de conversas não lidas (>3 contatos com scroll vertical) + pesquisa de qualquer contato para enviar mensagem mesmo sem não lidas; validado via `pnpm verify` (56 testes Vitest + build + 11 testes Rust).
+- **Versão:** `0.14.2`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.13.5`; commits locais `v0.14.0`–`v0.14.2` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Conexão GOWA Real & Feedback Imediato (`v0.14.2`)** — corrigido botão `Conectar GOWA` sem resposta silenciosa: novo comando Rust `start_gowa_gateway` (inicia `gowa.exe` silenciosamente com `CREATE_NO_WINDOW`), timeout seguro em `checkGowaStatus`, abertura automática de QR Code quando o GOWA está ativo sem conta pareada e guia imediato com download para Windows, comando Docker copiável, campo de caminho do `gowa.exe` e botão *Usar WhatsApp Desktop sem GOWA*; validado via `pnpm verify` (57 testes Vitest + build + 11 testes Rust).
 - **Próximo passo exato:** **Etapa 14 — Estética Liquid Glass (`bilalgursen/liquid-glass`) (`v0.15.0`)** — criar primitivas Liquid Glass em React 19 + Tailwind CSS v4 (refração/lente especular + física spring com fallback leve em idle) e aplicar seletivamente nos botões visualmente estratégicos da Ilha e do Hub.
-- **Pendências:** Push manual para `origin` (`v0.14.0`–`v0.14.1`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.14.0`–`v0.14.2`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

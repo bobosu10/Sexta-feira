@@ -6,6 +6,7 @@ export interface GowaConnectionConfig {
 }
 
 export interface GowaStatusInfo {
+  reachable: boolean;
   connected: boolean;
   connectedAs: string | null;
   deviceId: string | null;
@@ -111,6 +112,18 @@ export function formatRelativeChatTime(isoOrEpoch: string | null | undefined): s
   return `${diffDays} d`;
 }
 
+function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs = 4500
+): Promise<Response> {
+  const controller = new AbortController();
+  const id = window.setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...init, signal: controller.signal }).finally(() => {
+    window.clearTimeout(id);
+  });
+}
+
 /**
  * Verifica status da conexão no gateway GOWA local (`/app/devices` com fallback `/devices`).
  */
@@ -119,13 +132,15 @@ export async function checkGowaStatus(config: GowaConnectionConfig): Promise<Gow
   const headers = buildHeaders(config);
 
   const endpoints = [`${base}/app/devices`, `${base}/devices`];
-  let lastError = "Gateway GOWA não está respondendo neste PC.";
+  let lastError = `Gateway GOWA não detectado em ${base}.`;
+  let anyReachable = false;
 
   for (const url of endpoints) {
     try {
-      const res = await fetch(url, { method: "GET", headers });
+      const res = await fetchWithTimeout(url, { method: "GET", headers }, 4000);
+      anyReachable = true;
       if (!res.ok) {
-        lastError = `GOWA respondeu HTTP ${res.status}.`;
+        lastError = `GOWA respondeu HTTP ${res.status} em ${base}.`;
         continue;
       }
 
@@ -142,6 +157,7 @@ export async function checkGowaStatus(config: GowaConnectionConfig): Promise<Gow
         const name = pickString(first, ["name", "push_name", "display_name", "device", "jid"]);
         const deviceId = pickString(first, ["id", "device", "device_id", "jid"]) || null;
         return {
+          reachable: true,
           connected: true,
           connectedAs: name || "WhatsApp",
           deviceId,
@@ -150,18 +166,19 @@ export async function checkGowaStatus(config: GowaConnectionConfig): Promise<Gow
       }
 
       return {
+        reachable: true,
         connected: false,
         connectedAs: null,
         deviceId: null,
         detail: "GOWA ativo, mas nenhuma conta WhatsApp pareada ainda.",
       };
-    } catch (err) {
-      lastError =
-        err instanceof Error ? err.message : "Não foi possível alcançar o gateway GOWA local.";
+    } catch {
+      lastError = `Gateway GOWA não está rodando em ${base}.`;
     }
   }
 
   return {
+    reachable: anyReachable,
     connected: false,
     connectedAs: null,
     deviceId: null,

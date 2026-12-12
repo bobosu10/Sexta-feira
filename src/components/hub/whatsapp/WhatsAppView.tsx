@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   CheckCircle2,
+  Copy,
+  Download,
   ExternalLink,
   Plus,
   QrCode,
@@ -8,10 +10,11 @@ import {
   Send,
   Settings2,
   Star,
+  Terminal,
   Trash2,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/SolidIcons";
-import { onWhatsAppChanged } from "@/lib/tauriBridge";
+import { onWhatsAppChanged, openExternalUrl } from "@/lib/tauriBridge";
 import type { WhatsAppTransportMode } from "@/lib/whatsapp/whatsappDb";
 import {
   formatWhatsAppPhoneDisplay,
@@ -56,12 +59,14 @@ export function WhatsAppView() {
     messages,
     config,
     gowaStatus,
+    gowaNeedsSetup,
     qrData,
     syncingGowa,
     sending,
     feedback,
     errorMessage,
     hydrate,
+    connectGowa,
     syncGowa,
     requestQrLogin,
     addContact,
@@ -82,6 +87,11 @@ export function WhatsAppView() {
   const [gowaUsername, setGowaUsername] = useState(config.gowaUsername);
   const [gowaPassword, setGowaPassword] = useState(config.gowaPassword);
   const [gowaDeviceId, setGowaDeviceId] = useState(config.gowaDeviceId);
+  const [gowaBinaryPath, setGowaBinaryPath] = useState(config.gowaBinaryPath);
+  const [copiedCmd, setCopiedCmd] = useState(false);
+
+  const dockerCommand =
+    "docker run -d -p 3000:3000 --name gowa aldinokemal2104/go-whatsapp-web-multidevice rest";
 
   useEffect(() => {
     void hydrate().then(() => {
@@ -105,7 +115,14 @@ export function WhatsAppView() {
     setGowaUsername(config.gowaUsername);
     setGowaPassword(config.gowaPassword);
     setGowaDeviceId(config.gowaDeviceId);
-  }, [config.gowaUrl, config.gowaUsername, config.gowaPassword, config.gowaDeviceId]);
+    setGowaBinaryPath(config.gowaBinaryPath);
+  }, [
+    config.gowaUrl,
+    config.gowaUsername,
+    config.gowaPassword,
+    config.gowaDeviceId,
+    config.gowaBinaryPath,
+  ]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,8 +161,15 @@ export function WhatsAppView() {
       gowaUsername: gowaUsername.trim(),
       gowaPassword,
       gowaDeviceId: gowaDeviceId.trim(),
+      gowaBinaryPath: gowaBinaryPath.trim(),
     });
-    await syncGowa(false);
+    await connectGowa();
+  };
+
+  const handleCopyDockerCmd = () => {
+    void navigator.clipboard?.writeText(dockerCommand);
+    setCopiedCmd(true);
+    window.setTimeout(() => setCopiedCmd(false), 2000);
   };
 
   return (
@@ -189,12 +213,16 @@ export function WhatsAppView() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => void syncGowa(false)}
+              onClick={() => void (gowaStatus.connected ? syncGowa(false) : connectGowa())}
               disabled={syncingGowa}
               className="inline-flex h-9 items-center gap-2 rounded-full bg-[#25D366] px-4 text-[12.5px] font-semibold text-[#04140A] transition-transform hover:scale-[1.02] active:scale-95 disabled:opacity-45"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncingGowa ? "animate-spin" : ""}`} />
-              {gowaStatus.connected ? "Sincronizar agora" : "Conectar GOWA"}
+              {syncingGowa
+                ? "Conectando..."
+                : gowaStatus.connected
+                  ? "Sincronizar agora"
+                  : "Conectar GOWA"}
             </button>
 
             <button
@@ -236,6 +264,74 @@ export function WhatsAppView() {
             onChange={(next) => void updateConfig({ autoStartGowa: next })}
           />
         </div>
+
+        {/* Guia imediato quando o GOWA ainda não está instalado/rodando no PC */}
+        {gowaNeedsSetup && !gowaStatus.connected && (
+          <div
+            data-testid="whatsapp-gowa-setup-guide"
+            className="flex flex-col gap-3 rounded-2xl bg-[#111118] p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Terminal className="h-4 w-4 text-amber-300" />
+                <p className="text-[13px] font-semibold text-white">
+                  Gateway GOWA ainda não está rodando neste PC
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleModeChange("desktop")}
+                className="rounded-full bg-white/[0.08] px-3 py-1 text-[11px] font-medium text-white/85 hover:bg-white/[0.15]"
+              >
+                Usar WhatsApp Desktop sem GOWA
+              </button>
+            </div>
+
+            <p className="text-[12px] leading-relaxed text-white/60">
+              Para listar mensagens não lidas e responder direto na Ilha, baixe o executável{" "}
+              <strong className="text-white/85">GOWA para Windows</strong> (open-source) e salve em{" "}
+              <code className="text-white/80">%LOCALAPPDATA%\Sexta-Feira\gowa\gowa.exe</code> (ou
+              informe o caminho abaixo) — ou suba em 1 linha via Docker:
+            </p>
+
+            <div className="flex items-center gap-2 rounded-xl bg-[#09090E] px-3 py-2">
+              <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-emerald-300">
+                {dockerCommand}
+              </code>
+              <button
+                type="button"
+                onClick={handleCopyDockerCmd}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.1] px-2.5 py-1 text-[10.5px] font-medium text-white hover:bg-white/[0.18]"
+              >
+                <Copy className="h-3 w-3" />
+                {copiedCmd ? "Copiado!" : "Copiar"}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  void openExternalUrl(
+                    "https://github.com/aldinokemal/go-whatsapp-web-multidevice/releases/latest"
+                  )
+                }
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 text-[11.5px] font-semibold text-[#04140A] hover:brightness-105 active:scale-95"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Baixar GOWA para Windows
+              </button>
+              <button
+                type="button"
+                onClick={() => void connectGowa()}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.1] px-3.5 text-[11.5px] font-medium text-white hover:bg-white/[0.16] active:scale-95"
+              >
+                <RefreshCw className="h-3 w-3" />
+                Tentar conectar novamente
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* QR Code de pareamento GOWA quando solicitado */}
         {qrData?.qrLink && (
@@ -566,6 +662,14 @@ export function WhatsAppView() {
                 onChange={(e) => setGowaDeviceId(e.target.value)}
                 placeholder="X-Device-Id (opcional para multi-dispositivo GOWA v8+)"
                 aria-label="Device ID GOWA"
+                className="rounded-xl bg-[#0D0D13] px-3 py-2 text-[12px] text-white placeholder-white/40 outline-none"
+              />
+              <input
+                type="text"
+                value={gowaBinaryPath}
+                onChange={(e) => setGowaBinaryPath(e.target.value)}
+                placeholder="Caminho do gowa.exe (opcional p/ início automático)"
+                aria-label="Caminho do executável GOWA"
                 className="rounded-xl bg-[#0D0D13] px-3 py-2 text-[12px] text-white placeholder-white/40 outline-none"
               />
 

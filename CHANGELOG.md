@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.14.2] - 2026-12-12
+
+### Corrigido e Aprimorado
+- **Corrigido botão `Conectar GOWA` sem feedback visível quando offline** (`src-tauri/src/lib.rs`, `src/lib/tauriBridge.ts`, `src/lib/whatsapp/gowaClient.ts`, `src/stores/whatsappStore.ts`, `src/components/hub/whatsapp/WhatsAppView.tsx`):
+  - Adicionado comando nativo Rust `start_gowa_gateway` para localizar e iniciar `gowa.exe` silenciosamente em segundo plano (`CREATE_NO_WINDOW`) quando instalado no PC.
+  - Fluxo `connectGowa()` agora tenta iniciar o GOWA automaticamente, abre o **QR Code** na hora se o gateway estiver ativo aguardando pareamento, ou exibe **feedback imediato e guia interativo** (link de download do GOWA para Windows, comando Docker com botão Copiar, campo do caminho `gowa.exe` e atalho para usar WhatsApp Desktop sem GOWA).
+  - Adicionado timeout de `4s` nas verificações HTTP do GOWA evitando qualquer travamento silencioso.
+
+---
+
 ## [0.14.1] - 2026-12-12
 
 ### Aprimorado — WhatsApp via GOWA, Sexta-Feira à Esquerda, Lista Rolável de Não Lidas & Pesquisa

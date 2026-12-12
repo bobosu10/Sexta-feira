@@ -759,6 +759,101 @@ fn setup_system_tray(
     Ok(())
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GowaStartResult {
+    started: bool,
+    installed: bool,
+    message: String,
+}
+
+fn find_gowa_binary(custom_path: Option<&str>) -> Option<std::path::PathBuf> {
+    if let Some(raw) = custom_path {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            let p = std::path::PathBuf::from(trimmed);
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+    }
+
+    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+        for name in ["gowa.exe", "whatsapp.exe"] {
+            let candidate = std::path::PathBuf::from(&local_app_data)
+                .join("Sexta-Feira")
+                .join("gowa")
+                .join(name);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+
+    if let Ok(cwd) = std::env::current_dir() {
+        for name in ["gowa.exe", "gowa", "whatsapp.exe"] {
+            let candidate = cwd.join(name);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+
+    None
+}
+
+#[tauri::command]
+async fn start_gowa_gateway(
+    binary_path: Option<String>,
+    port: Option<u16>,
+) -> Result<GowaStartResult, String> {
+    let target_port = port.unwrap_or(3000);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let resolved = find_gowa_binary(binary_path.as_deref());
+        let program: std::ffi::OsString = match resolved {
+            Some(path) => path.into_os_string(),
+            None => std::ffi::OsString::from("gowa"),
+        };
+
+        let mut cmd = std::process::Command::new(&program);
+        cmd.args(["rest", &format!("--port={target_port}")])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            cmd.creation_flags(CREATE_NO_WINDOW);
+        }
+
+        match cmd.spawn() {
+            Ok(_) => {
+                std::thread::sleep(Duration::from_millis(900));
+                Ok(GowaStartResult {
+                    started: true,
+                    installed: true,
+                    message: format!("Gateway GOWA iniciado localmente na porta {target_port}."),
+                })
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(GowaStartResult {
+                started: false,
+                installed: false,
+                message: "Binário GOWA não encontrado neste PC. Baixe o GOWA para Windows, informe o caminho do gowa.exe ou inicie via Docker.".into(),
+            }),
+            Err(err) => Ok(GowaStartResult {
+                started: false,
+                installed: true,
+                message: format!("Não foi possível iniciar o GOWA: {err}"),
+            }),
+        }
+    })
+    .await
+    .map_err(|e| format!("Erro interno ao iniciar GOWA: {e}"))?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let hitbox_arc = Arc::new(Mutex::new(IslandHitbox::default()));
@@ -852,7 +947,8 @@ pub fn run() {
             spotify::spotify_audio_set_mute,
             spotify::spotify_oauth_listen,
             spotify::spotify_oauth_cancel,
-            spotify::open_external_url
+            spotify::open_external_url,
+            start_gowa_gateway
         ])
         .run(tauri::generate_context!())
         .expect("erro ao executar o aplicativo Sexta-Feira");
