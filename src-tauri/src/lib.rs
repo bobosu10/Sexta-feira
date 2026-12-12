@@ -1,3 +1,5 @@
+mod spotify;
+
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
@@ -113,6 +115,7 @@ fn normalize_hub_tab(tab: Option<&str>) -> &'static str {
         Some("treinos") => "treinos",
         Some("agenda") => "agenda",
         Some("financeiro") => "financeiro",
+        Some("spotify") => "spotify",
         Some("configuracoes") => "configuracoes",
         _ => "inicio",
     }
@@ -660,6 +663,7 @@ fn setup_system_tray(
     let tab_agenda = MenuItem::with_id(app, "tray_tab_agenda", "Agenda", true, None::<&str>)?;
     let tab_financeiro =
         MenuItem::with_id(app, "tray_tab_financeiro", "Financeiro", true, None::<&str>)?;
+    let tab_spotify = MenuItem::with_id(app, "tray_tab_spotify", "Spotify", true, None::<&str>)?;
     let tab_config = MenuItem::with_id(
         app,
         "tray_tab_config",
@@ -679,6 +683,7 @@ fn setup_system_tray(
             &tab_treinos,
             &tab_agenda,
             &tab_financeiro,
+            &tab_spotify,
             &tab_config,
             &sep2,
             &quit,
@@ -697,6 +702,7 @@ fn setup_system_tray(
             "tray_tab_treinos" => spawn_open_hub(app, "treinos"),
             "tray_tab_agenda" => spawn_open_hub(app, "agenda"),
             "tray_tab_financeiro" => spawn_open_hub(app, "financeiro"),
+            "tray_tab_spotify" => spawn_open_hub(app, "spotify"),
             "tray_tab_config" => spawn_open_hub(app, "configuracoes"),
             "tray_quit" => {
                 app.exit(0);
@@ -737,6 +743,9 @@ pub fn run() {
         .manage(HitboxState(hitbox_arc))
         .manage(ClickThroughState(click_through_arc))
         .manage(ActiveShortcutState(active_shortcut_arc))
+        .manage(spotify::SpotifyOAuthCancelState(Arc::new(AtomicBool::new(
+            false,
+        ))))
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
@@ -803,7 +812,12 @@ pub fn run() {
             set_click_through,
             set_island_layer,
             update_island_hitbox,
-            open_hub_window
+            open_hub_window,
+            spotify::spotify_smtc_status,
+            spotify::spotify_smtc_control,
+            spotify::spotify_oauth_listen,
+            spotify::spotify_oauth_cancel,
+            spotify::open_external_url
         ])
         .run(tauri::generate_context!())
         .expect("erro ao executar o aplicativo Sexta-Feira");
@@ -819,6 +833,7 @@ mod tests {
         assert_eq!(normalize_hub_tab(Some("treinos")), "treinos");
         assert_eq!(normalize_hub_tab(Some("agenda")), "agenda");
         assert_eq!(normalize_hub_tab(Some("financeiro")), "financeiro");
+        assert_eq!(normalize_hub_tab(Some("spotify")), "spotify");
         assert_eq!(normalize_hub_tab(Some("configuracoes")), "configuracoes");
         assert_eq!(normalize_hub_tab(Some("invalida")), "inicio");
         assert_eq!(normalize_hub_tab(None), "inicio");

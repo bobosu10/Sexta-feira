@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import { motion } from "motion/react";
 import {
   Calendar,
@@ -10,13 +11,14 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
+import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
 import type { HubTabId } from "@/lib/tauriBridge";
 
 export interface HubNavItem {
   id: HubTabId;
   label: string;
   subtitle: string;
-  icon: typeof Home;
+  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
 }
 
 export const HUB_NAV_ITEMS: HubNavItem[] = [
@@ -24,6 +26,7 @@ export const HUB_NAV_ITEMS: HubNavItem[] = [
   { id: "treinos", label: "Treinos", subtitle: "Academia & Corrida", icon: Dumbbell },
   { id: "agenda", label: "Agenda", subtitle: "Calendário & Tarefas", icon: Calendar },
   { id: "financeiro", label: "Financeiro", subtitle: "Caixa & Investimentos", icon: TrendingUp },
+  { id: "spotify", label: "Spotify", subtitle: "Player & Controle", icon: SpotifyIcon },
   { id: "configuracoes", label: "Configurações", subtitle: "Sistema, IA & Sons", icon: Settings },
 ];
 
@@ -105,7 +108,11 @@ export function HubSidebar({
 
               <Icon
                 className={`relative z-10 h-[18px] w-[18px] shrink-0 transition-colors duration-150 ${
-                  active ? "text-violet-300" : "text-[#7B7B93] group-hover:text-[#D1D1E0]"
+                  active
+                    ? item.id === "spotify"
+                      ? "text-[#1DB954]"
+                      : "text-violet-300"
+                    : "text-[#7B7B93] group-hover:text-[#D1D1E0]"
                 }`}
                 strokeWidth={1.85}
               />

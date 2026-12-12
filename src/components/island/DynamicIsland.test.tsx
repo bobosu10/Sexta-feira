@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import gsap from "gsap";
 import { DynamicIsland } from "./DynamicIsland";
 import { soundEngine } from "@/lib/soundEngine";
 import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
 import { useAssistantStore } from "@/stores/assistantStore";
+import { useSpotifyStore } from "@/stores/spotifyStore";
+import { EMPTY_SPOTIFY_AUTH } from "@/lib/spotify/spotifyAuth";
+import { EMPTY_SPOTIFY_PLAYBACK } from "@/lib/spotify/spotifyService";
 import { INITIAL_WORKOUT_TIMER, useWorkoutTimerStore } from "@/stores/workoutTimerStore";
 
 const mockOpenHubWindow = vi.fn().mockResolvedValue(undefined);
@@ -47,6 +50,13 @@ vi.mock("@/lib/tauriBridge", () => ({
   onWorkoutTimerSyncRequest: vi.fn().mockResolvedValue(null),
   onAgendaChanged: vi.fn().mockResolvedValue(null),
   onAgendaAlert: vi.fn().mockResolvedValue(null),
+  getSpotifySmtcStatus: vi.fn().mockResolvedValue(null),
+  controlSpotifySmtc: vi.fn().mockResolvedValue(true),
+  broadcastSpotifyChanged: vi.fn().mockResolvedValue(undefined),
+  onSpotifyChanged: vi.fn().mockResolvedValue(null),
+  cancelSpotifyOAuth: vi.fn().mockResolvedValue(undefined),
+  listenSpotifyOAuthCallback: vi.fn(),
+  openExternalUrl: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/lib/database", () => ({
@@ -75,6 +85,13 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     });
     useWorkoutTimerStore.setState({ timer: { ...INITIAL_WORKOUT_TIMER } });
     useAgendaAlertStore.setState({ activeAlert: null });
+    useSpotifyStore.setState({
+      auth: { ...EMPTY_SPOTIFY_AUTH },
+      playback: { ...EMPTY_SPOTIFY_PLAYBACK },
+      loading: false,
+      actionBusy: false,
+      errorMessage: null,
+    });
     window.localStorage.clear();
   });
 
@@ -102,7 +119,7 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
   });
 
-  it("aciona openHubWindow com a aba correta nos 4 atalhos e no botão Hub", async () => {
+  it("aciona openHubWindow com a aba correta nos 5 atalhos (incluindo Spotify) e no botão Hub", async () => {
     const user = userEvent.setup();
     render(<DynamicIsland />);
 
@@ -111,6 +128,7 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       { label: /Abrir Treinos no Hub/i, expectedTab: "treinos" },
       { label: /Abrir Agenda no Hub/i, expectedTab: "agenda" },
       { label: /Abrir Financeiro no Hub/i, expectedTab: "financeiro" },
+      { label: /Abrir Spotify no Hub/i, expectedTab: "spotify" },
       { label: /Abrir Hub em Tela Cheia/i, expectedTab: "inicio" },
     ];
 
@@ -488,5 +506,55 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("exibe indicador compacto e mini-player do Spotify na Ilha com controles ao vivo", async () => {
+    const user = userEvent.setup();
+    const mockControl = vi.fn().mockResolvedValue(undefined);
+    const mockLike = vi.fn().mockResolvedValue(undefined);
+    const mockRefresh = vi.fn().mockResolvedValue({ ...EMPTY_SPOTIFY_PLAYBACK });
+
+    useSpotifyStore.setState({
+      auth: { ...EMPTY_SPOTIFY_AUTH, connected: true, clientId: "cid" },
+      playback: {
+        ...EMPTY_SPOTIFY_PLAYBACK,
+        available: true,
+        source: "spotify-api",
+        isSpotifyApp: true,
+        sourceAppLabel: "Spotify Desktop",
+        trackId: "trk-99",
+        title: "Starboy",
+        artist: "The Weeknd",
+        isPlaying: true,
+        progressMs: 30_000,
+        durationMs: 230_000,
+      },
+      runControl: mockControl,
+      toggleLikeCurrent: mockLike,
+      refreshPlayback: mockRefresh,
+    });
+
+    render(<DynamicIsland />);
+
+    // Modo compacto exibe indicador verde com a música tocando
+    expect(screen.getByTestId("island-compact-spotify")).toHaveTextContent("Starboy");
+
+    // Expande e valida mini-player integrado + botões
+    await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
+    const miniPlayer = screen.getByTestId("island-spotify-miniplayer");
+    expect(miniPlayer).toBeInTheDocument();
+    expect(within(miniPlayer).getByText("Starboy")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Pausar Spotify/i }));
+    expect(mockControl).toHaveBeenCalledWith("pause");
+
+    await user.click(screen.getByRole("button", { name: /Próxima música no Spotify/i }));
+    expect(mockControl).toHaveBeenCalledWith("next");
+
+    await user.click(screen.getByRole("button", { name: /Curtir música no Spotify/i }));
+    expect(mockLike).toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /Abrir painel completo do Spotify no Hub/i }));
+    expect(mockOpenHubWindow).toHaveBeenCalledWith("spotify");
   });
 });

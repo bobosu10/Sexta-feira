@@ -30,6 +30,7 @@ import { HUB_NAV_ITEMS, HubSidebar } from "./HubSidebar";
 import { ConfiguracoesView, InicioView } from "./HubViews";
 import { AgendaView } from "./agenda/AgendaView";
 import { FinanceiroView } from "./financeiro/FinanceiroView";
+import { SpotifyView } from "./spotify/SpotifyView";
 import { TreinosView } from "./treinos/TreinosView";
 
 interface HubAppProps {
@@ -51,7 +52,7 @@ export function HubApp({ initialTab }: HubAppProps) {
   const [activeTab, setActiveTab] = useState<HubTabId>(initialTab);
   const [collapsed, setCollapsed] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
-  const [version, setVersion] = useState("0.9.5");
+  const [version, setVersion] = useState("0.10.0");
   const [counts, setCounts] = useState<DashboardCounts>(EMPTY_COUNTS);
   const [autostartEnabled, setAutostartState] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
@@ -278,6 +279,7 @@ export function HubApp({ initialTab }: HubAppProps) {
               {activeTab === "treinos" && <TreinosView onDataChanged={refreshData} />}
               {activeTab === "agenda" && <AgendaView onDataChanged={refreshData} />}
               {activeTab === "financeiro" && <FinanceiroView onDataChanged={refreshData} />}
+              {activeTab === "spotify" && <SpotifyView />}
               {activeTab === "configuracoes" && (
                 <ConfiguracoesView
                   counts={counts}

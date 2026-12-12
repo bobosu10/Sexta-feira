@@ -10,7 +10,26 @@ import type { AssistantMode } from "@/stores/assistantStore";
 import type { AgendaAlertPayload } from "./agendaUtils";
 import type { WorkoutTimerSnapshot } from "./workoutUtils";
 
-export type HubTabId = "inicio" | "treinos" | "agenda" | "financeiro" | "configuracoes";
+export type HubTabId = "inicio" | "treinos" | "agenda" | "financeiro" | "spotify" | "configuracoes";
+
+export interface SmtcStatus {
+  available: boolean;
+  isSpotify: boolean;
+  sourceApp: string;
+  title: string;
+  artist: string;
+  album: string;
+  isPlaying: boolean;
+  playbackStatus: string;
+  thumbnailDataUrl: string | null;
+  positionMs: number | null;
+  durationMs: number | null;
+}
+
+export interface SpotifyOAuthCallbackResult {
+  code: string;
+  state: string;
+}
 
 export interface SyncedSettingsPayload {
   muted?: boolean;
@@ -62,11 +81,11 @@ export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
 }
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauriRuntime()) return "0.9.5";
+  if (!isTauriRuntime()) return "0.10.0";
   try {
     return await invoke<string>("get_app_version");
   } catch {
-    return "0.9.5";
+    return "0.10.0";
   }
 }
 
@@ -273,5 +292,73 @@ export async function sendDesktopNotification(title: string, body: string): Prom
     return true;
   } catch {
     return false;
+  }
+}
+
+export async function getSpotifySmtcStatus(): Promise<SmtcStatus | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await invoke<SmtcStatus>("spotify_smtc_status");
+  } catch {
+    return null;
+  }
+}
+
+export async function controlSpotifySmtc(
+  action: "play" | "pause" | "toggle" | "next" | "previous"
+): Promise<boolean> {
+  if (!isTauriRuntime()) {
+    throw new Error("Controle nativo do Windows (SMTC) disponível no app desktop via pnpm tauri dev.");
+  }
+  return await invoke<boolean>("spotify_smtc_control", { action });
+}
+
+export async function listenSpotifyOAuthCallback(
+  port: number,
+  expectedState: string,
+  timeoutSecs = 180
+): Promise<SpotifyOAuthCallbackResult> {
+  if (!isTauriRuntime()) {
+    throw new Error("OAuth local disponível ao executar o app desktop via pnpm tauri dev.");
+  }
+  return await invoke<SpotifyOAuthCallbackResult>("spotify_oauth_listen", {
+    port,
+    expectedState,
+    timeoutSecs,
+  });
+}
+
+export async function cancelSpotifyOAuth(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke("spotify_oauth_cancel");
+  } catch {
+    // Ignora caso nao haja listener ativo
+  }
+}
+
+export async function openExternalUrl(url: string): Promise<void> {
+  if (!isTauriRuntime()) {
+    window.open(url, "_blank", "noopener,noreferrer");
+    return;
+  }
+  await invoke("open_external_url", { url });
+}
+
+export async function broadcastSpotifyChanged(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await emit("spotify:changed", { updatedAt: Date.now() });
+  } catch {
+    // Sem ouvintes ativos
+  }
+}
+
+export async function onSpotifyChanged(handler: () => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen("spotify:changed", () => handler());
+  } catch {
+    return null;
   }
 }

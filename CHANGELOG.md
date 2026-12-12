@@ -8,6 +8,32 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.10.0] - 2026-12-11
+
+### Adicionado — Etapa 9: Integração Completa com o Spotify
+- **Camada nativa Windows SMTC (zero login) em Rust/WinRT** (`src-tauri/src/spotify.rs`, `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`):
+  - Leitura assíncrona em tempo real da sessão do Spotify (e mídia ativa do Windows) via `GlobalSystemMediaTransportControlsSessionManager`: título, artista, álbum, capa em `data:` base64, estado de reprodução e timeline (`positionMs` / `durationMs`).
+  - Comandos nativos instantâneos `Play`, `Pause`, `Toggle`, `Próxima` e `Anterior` sem exigir conta conectada.
+  - Servidor local efêmero de callback OAuth 2.0 PKCE em `http://127.0.0.1:43821/callback` com validação de `state` anti-CSRF, cancelamento e comando seguro `open_external_url` (Win32 `ShellExecuteW`).
+  - Adicionado atalho **Spotify** no menu da bandeja do sistema (System Tray) e suporte à rota `spotify` em `normalize_hub_tab`.
+- **Autenticação Spotify Web API (OAuth 2.0 PKCE) + Serviço Híbrido** (`src/lib/spotify/spotifyAuth.ts`, `spotifyApi.ts`, `spotifyService.ts`, `src/stores/spotifyStore.ts`, `src/hooks/useSpotifyPoller.ts`):
+  - Fluxo OAuth 2.0 PKCE completo sem Client Secret, com persistência e refresh automático de tokens no SQLite local (`app_settings`) e sincronização entre Ilha e Hub (`spotify:changed`).
+  - Serviço híbrido inteligente: usa Spotify Web API quando conectado e faz fallback automático para Windows SMTC caso a conta seja Free (`403`) ou não haja dispositivo ativo na API (`404`).
+- **Ilha Dinâmica + Mini-Player Integrado** (`src/components/island/DynamicIsland.tsx`, `IslandSpotifyMiniPlayer.tsx`, `src/components/spotify/SpotifyIcon.tsx`):
+  - Novo ícone do **Spotify** ao lado de Investimentos/Financeiro na barra superior da Ilha (com destaque verde ao vivo quando tocando) para abrir a aba Spotify no Hub.
+  - Mini-player integrado na Ilha expandida com capa, título/artista, badge de origem (`Windows`/`API`), barra de progresso, botões Anterior, Play/Pause, Próxima e Curtir.
+  - Indicador compacto verde na pílula quando há música tocando (e sem alerta/timer ativo).
+- **Nova aba dedicada `Spotify` no Hub em Tela Cheia** (`src/components/hub/spotify/SpotifyView.tsx`, `HubSidebar.tsx`, `HubApp.tsx`):
+  - Hero Player com capa, barra de progresso/seek, Shuffle, Anterior, Play/Pause, Próxima, Repeat, Curtir e controle de Volume.
+  - Painel de conexão OAuth 2.0 PKCE com cópia rápida do Redirect URI (`http://127.0.0.1:43821/callback`).
+  - Abas completas para **Playlists** (com lista de faixas e tocadas recentemente), **Buscar** (músicas e playlists com Play e Curtir) e **Dispositivos** (Spotify Connect com transferência em 1 clique).
+- **Inteligência Híbrida e Voz** (`src/lib/ai/noAiEngine.ts`, `src/lib/ai/localTools.ts`):
+  - Comandos naturais no Modo Sem IA e por voz: `abrir spotify`, `o que está tocando`, `pausar música`, `tocar música`, `próxima música`, `música anterior`, `curtir música`, `volume <0-100>` e `tocar <música/artista/playlist>`.
+  - Nova ferramenta `control_spotify` registrada para *tool calling* da IA na Nuvem.
+- **Validação completa (`pnpm verify`):** 45 testes automatizados Vitest (11 suítes) + build de produção limpo (`tsc && vite build`) + 10 testes unitários Rust (`cargo test`).
+
+---
+
 ## [0.9.9] - 2026-12-11
 
 ### Alterado e Planejado

@@ -145,11 +145,93 @@ export async function runNoAiCommand(
   if (/^(?:abrir\s+)?financeiro$/i.test(lower) || lower.includes("abrir financeiro")) {
     return { reply: "Abrindo Investimentos & Financeiro no Hub.", actionTab: "financeiro", executedTools: [] };
   }
+  if (/^(?:abrir\s+)?spotify$/i.test(lower) || lower.includes("abrir spotify")) {
+    return { reply: "Abrindo painel do Spotify no Hub.", actionTab: "spotify", executedTools: [] };
+  }
   if (lower.includes("abrir configurações") || lower.includes("abrir configuracoes")) {
     return { reply: "Abrindo Configurações do sistema.", actionTab: "configuracoes", executedTools: [] };
   }
   if (/^(?:abrir\s+)?hub$/i.test(lower) || lower.includes("abrir hub")) {
     return { reply: "Abrindo o Hub em tela cheia.", actionTab: "inicio", executedTools: [] };
+  }
+
+  // 1.5 Comandos de música / Spotify (funciona com Windows SMTC sem login e Spotify Web API)
+  if (
+    lower.includes("o que está tocando") ||
+    lower.includes("o que esta tocando") ||
+    lower.includes("qual música") ||
+    lower.includes("qual musica") ||
+    lower.includes("música atual") ||
+    lower.includes("musica atual") ||
+    lower.includes("tocando agora")
+  ) {
+    const res = await executeLocalTool("control_spotify", { action: "status" });
+    return { reply: res.summary, executedTools: ["control_spotify"] };
+  }
+
+  if (
+    lower === "pause" ||
+    /^(?:pausar|pausa|parar)\s*(?:a\s+)?(?:música|musica|spotify|som)?$/i.test(lower)
+  ) {
+    const res = await executeLocalTool("control_spotify", { action: "pause" });
+    return { reply: res.summary, executedTools: ["control_spotify"] };
+  }
+
+  if (
+    lower === "play" ||
+    /^(?:continuar|retomar|despausar)\s*(?:a\s+)?(?:música|musica|spotify)?$/i.test(lower) ||
+    /^(?:tocar|play)\s*(?:a\s+)?(?:música|musica|spotify)$/i.test(lower)
+  ) {
+    const res = await executeLocalTool("control_spotify", { action: "play" });
+    return { reply: res.summary, executedTools: ["control_spotify"] };
+  }
+
+  if (
+    /^(?:próxima|proxima|pular|avançar|avancar|passar)(?:\s+(?:a\s+)?(?:música|musica|faixa|som))?$/i.test(
+      lower
+    ) ||
+    lower.includes("próxima música") ||
+    lower.includes("proxima musica") ||
+    lower.includes("pular música") ||
+    lower.includes("pular musica")
+  ) {
+    const res = await executeLocalTool("control_spotify", { action: "next" });
+    return { reply: res.summary, executedTools: ["control_spotify"] };
+  }
+
+  if (
+    /^(?:anterior|voltar)(?:\s+(?:a\s+)?(?:música|musica|faixa))?$/i.test(lower) ||
+    lower.includes("música anterior") ||
+    lower.includes("musica anterior")
+  ) {
+    const res = await executeLocalTool("control_spotify", { action: "previous" });
+    return { reply: res.summary, executedTools: ["control_spotify"] };
+  }
+
+  if (/^(?:curtir|favoritar|salvar)\s*(?:esta\s+|essa\s+|a\s+)?(?:música|musica|faixa)$/i.test(lower)) {
+    const res = await executeLocalTool("control_spotify", { action: "like_current" });
+    return { reply: res.summary, executedTools: ["control_spotify"] };
+  }
+
+  const volumeMatch = lower.match(
+    /(?:volume|som)\s*(?:do\s+spotify\s*)?(?:em|para|no)?\s*(\d{1,3})\s*%?/i
+  );
+  if (volumeMatch) {
+    const volume = Number.parseInt(volumeMatch[1], 10);
+    const res = await executeLocalTool("control_spotify", { action: "set_volume", volume });
+    return { reply: res.summary, executedTools: ["control_spotify"] };
+  }
+
+  const playQueryMatch = text.match(/^(?:tocar|colocar|pôr|por|ouvir)\s+(.+)$/i);
+  if (playQueryMatch) {
+    const rawQuery = playQueryMatch[1].replace(/\s+no\s+spotify$/i, "").trim();
+    if (rawQuery) {
+      const res = await executeLocalTool("control_spotify", {
+        action: "search_and_play",
+        query: rawQuery,
+      });
+      return { reply: res.summary, executedTools: ["control_spotify"] };
+    }
   }
 
   // 2. Hora e Data
@@ -322,14 +404,15 @@ export async function runNoAiCommand(
   // 11. Saudacoes e ajuda
   if (/^(?:oi|olá|ola|bom dia|boa tarde|boa noite|e ai|e aí)/i.test(lower)) {
     return {
-      reply: "Oi! Posso ver o clima, horas, calcular, iniciar timers, agendar eventos ou registrar gastos.",
+      reply:
+        "Oi! Posso controlar seu Spotify, ver o clima, horas, calcular, iniciar timers, agendar eventos ou registrar gastos.",
       executedTools: [],
     };
   }
 
   return {
     reply:
-      'Modo Sem IA: tente "clima", "que horas são", "15% de 240", "timer 60s", "resumo do dia", "agendar Dentista às 15:00" ou "gastei 45 almoço".',
+      'Modo Sem IA: tente "tocar <música>", "pausar música", "próxima música", "clima", "que horas são", "15% de 240", "timer 60s", "resumo do dia" ou "gastei 45 almoço".',
     executedTools: [],
   };
 }

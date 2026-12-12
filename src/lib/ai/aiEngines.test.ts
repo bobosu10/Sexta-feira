@@ -6,12 +6,28 @@ import { INITIAL_WORKOUT_TIMER, useWorkoutTimerStore } from "@/stores/workoutTim
 
 vi.mock("@/lib/database", () => ({
   getDb: vi.fn().mockResolvedValue(null),
+  getSetting: vi.fn().mockImplementation((key: string, fallback: string) =>
+    Promise.resolve(window.localStorage.getItem(`sexta_feira_setting:${key}`) ?? fallback)
+  ),
+  setSetting: vi.fn().mockImplementation((key: string, value: string) => {
+    window.localStorage.setItem(`sexta_feira_setting:${key}`, value);
+    return Promise.resolve();
+  }),
 }));
+
+const mockGetSpotifySmtcStatus = vi.fn().mockResolvedValue(null);
+const mockControlSpotifySmtc = vi.fn().mockResolvedValue(true);
 
 vi.mock("@/lib/tauriBridge", () => ({
   isTauriRuntime: () => false,
   broadcastAgendaChanged: vi.fn().mockResolvedValue(undefined),
   broadcastWorkoutTimer: vi.fn().mockResolvedValue(undefined),
+  broadcastSpotifyChanged: vi.fn().mockResolvedValue(undefined),
+  getSpotifySmtcStatus: (...args: unknown[]) => mockGetSpotifySmtcStatus(...args),
+  controlSpotifySmtc: (...args: unknown[]) => mockControlSpotifySmtc(...args),
+  cancelSpotifyOAuth: vi.fn().mockResolvedValue(undefined),
+  listenSpotifyOAuthCallback: vi.fn(),
+  openExternalUrl: vi.fn().mockResolvedValue(undefined),
 }));
 
 describe("Inteligência Híbrida — Modo Sem IA (Alexa) + IA na Nuvem com Tool Calling", () => {
@@ -168,5 +184,37 @@ describe("Inteligência Híbrida — Modo Sem IA (Alexa) + IA na Nuvem com Tool 
     // Verifica envio do thinkingBudget correspondente ao nivel "high" (10240)
     const firstBody = JSON.parse(String(fetchMock.mock.calls[0][1].body));
     expect(firstBody.generationConfig.thinkingConfig.thinkingBudget).toBe(10240);
+  });
+
+  it("executa comandos de Spotify no Modo Sem IA (abrir, status, pausar e próxima)", async () => {
+    mockGetSpotifySmtcStatus.mockResolvedValue({
+      available: true,
+      isSpotify: true,
+      sourceApp: "Spotify.exe",
+      title: "Time",
+      artist: "Pink Floyd",
+      album: "The Dark Side of the Moon",
+      isPlaying: true,
+      playbackStatus: "playing",
+      thumbnailDataUrl: null,
+      positionMs: 15_000,
+      durationMs: 413_000,
+    });
+
+    const openRes = await runNoAiCommand("abrir spotify");
+    expect(openRes.actionTab).toBe("spotify");
+
+    const statusRes = await runNoAiCommand("o que está tocando?");
+    expect(statusRes.executedTools).toContain("control_spotify");
+    expect(statusRes.reply).toContain("Time");
+    expect(statusRes.reply).toContain("Pink Floyd");
+
+    const pauseRes = await runNoAiCommand("pausar música");
+    expect(pauseRes.executedTools).toContain("control_spotify");
+    expect(mockControlSpotifySmtc).toHaveBeenCalledWith("pause");
+
+    const nextRes = await runNoAiCommand("próxima música");
+    expect(nextRes.executedTools).toContain("control_spotify");
+    expect(mockControlSpotifySmtc).toHaveBeenCalledWith("next");
   });
 });

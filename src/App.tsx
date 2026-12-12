@@ -13,6 +13,7 @@ function parseHubTab(raw: string | null): HubTabId {
     raw === "treinos" ||
     raw === "agenda" ||
     raw === "financeiro" ||
+    raw === "spotify" ||
     raw === "configuracoes"
   ) {
     return raw;

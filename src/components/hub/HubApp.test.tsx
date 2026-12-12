@@ -42,6 +42,13 @@ vi.mock("@/lib/tauriBridge", () => ({
   onWorkoutTimerSyncRequest: vi.fn().mockResolvedValue(null),
   onAgendaChanged: vi.fn().mockResolvedValue(null),
   onAgendaAlert: vi.fn().mockResolvedValue(null),
+  getSpotifySmtcStatus: vi.fn().mockResolvedValue(null),
+  controlSpotifySmtc: vi.fn().mockResolvedValue(true),
+  broadcastSpotifyChanged: vi.fn().mockResolvedValue(undefined),
+  onSpotifyChanged: vi.fn().mockResolvedValue(null),
+  cancelSpotifyOAuth: vi.fn().mockResolvedValue(undefined),
+  listenSpotifyOAuthCallback: vi.fn(),
+  openExternalUrl: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/lib/soundEngine", () => ({
@@ -62,7 +69,7 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     });
   });
 
-  it("navega por todas as 5 abas da sidebar e recolhe/expande o menu lateral", async () => {
+  it("navega por todas as 6 abas da sidebar (incluindo Spotify) e recolhe/expande o menu lateral", async () => {
     const user = userEvent.setup();
     render(<HubApp initialTab="inicio" />);
 
@@ -85,6 +92,11 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     await user.click(within(sidebarNav).getByRole("button", { name: /Financeiro/i }));
     await waitFor(() => {
       expect(screen.getByText(/Investimentos & Financeiro/i)).toBeInTheDocument();
+    });
+
+    await user.click(within(sidebarNav).getByRole("button", { name: /Spotify/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Spotify — Player & Controle/i)).toBeInTheDocument();
     });
 
     await user.click(within(sidebarNav).getByRole("button", { name: /Configurações/i }));

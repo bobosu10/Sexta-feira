@@ -25,7 +25,10 @@ import {
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { MiniMascotSquad } from "@/components/mascot/MiniMascotSquad";
 import { IslandIntroStage } from "@/components/island/IslandIntroStage";
+import { IslandSpotifyMiniPlayer } from "@/components/island/IslandSpotifyMiniPlayer";
+import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
 import { useAgendaAlertWatcher } from "@/hooks/useAgendaAlertWatcher";
+import { useSpotifyPoller } from "@/hooks/useSpotifyPoller";
 import { useWorkoutTimerTick } from "@/hooks/useWorkoutTimerTick";
 import {
   DEFAULT_AI_CONFIG,
@@ -61,6 +64,7 @@ import {
   type MascotState,
   useAssistantStore,
 } from "@/stores/assistantStore";
+import { useSpotifyStore } from "@/stores/spotifyStore";
 import { useWorkoutTimerStore } from "@/stores/workoutTimerStore";
 
 const ISLAND_SPRING = {
@@ -148,11 +152,19 @@ export function DynamicIsland() {
   });
 
   useAgendaAlertWatcher();
+  useSpotifyPoller({ active: isExpanded });
   const activeAlert = useAgendaAlertStore((s) => s.activeAlert);
   const dismissAlert = useAgendaAlertStore((s) => s.dismissAlert);
+  const spotifyAuth = useSpotifyStore((s) => s.auth);
+  const spotifyPlayback = useSpotifyStore((s) => s.playback);
+  const spotifyBusy = useSpotifyStore((s) => s.actionBusy);
+  const runSpotifyControl = useSpotifyStore((s) => s.runControl);
+  const toggleSpotifyLike = useSpotifyStore((s) => s.toggleLikeCurrent);
 
   const hasActiveTimer = workoutTimer.status !== "idle";
   const hasActiveAlert = activeAlert !== null;
+  const hasActiveSpotify = spotifyPlayback.available;
+  const isSpotifyPlayingCompact = spotifyPlayback.available && spotifyPlayback.isPlaying;
 
   const handleDismissAlert = () => {
     dismissAlert();
@@ -270,7 +282,17 @@ export function DynamicIsland() {
       observer.disconnect();
       window.removeEventListener("resize", pushHitbox);
     };
-  }, [pushHitbox, isIntroPlaying, isHubReturning, isExpanded, hasActiveTimer, hasActiveAlert, lastReply]);
+  }, [
+    pushHitbox,
+    isIntroPlaying,
+    isHubReturning,
+    isExpanded,
+    hasActiveTimer,
+    hasActiveAlert,
+    hasActiveSpotify,
+    isSpotifyPlayingCompact,
+    lastReply,
+  ]);
 
   const clearTransientAlert = useCallback(() => {
     const hasAgendaAlert = useAgendaAlertStore.getState().activeAlert !== null;
@@ -497,6 +519,22 @@ export function DynamicIsland() {
     if (!nextMuted) soundEngine.play("tick", false);
   };
 
+  const handleSpotifyControl = (action: "play" | "pause" | "toggle" | "next" | "previous") => {
+    soundEngine.play("tick", muted);
+    void runSpotifyControl(action).catch((err) => {
+      const msg = err instanceof Error ? err.message : "Erro ao controlar Spotify.";
+      showTransientError(msg);
+    });
+  };
+
+  const handleSpotifyLike = () => {
+    soundEngine.play("tick", muted);
+    void toggleSpotifyLike().catch((err) => {
+      const msg = err instanceof Error ? err.message : "Erro ao curtir música.";
+      showTransientError(msg);
+    });
+  };
+
   const handleInputChange = (value: string) => {
     setCommandText(value);
     if (value.trim().length > 0) {
@@ -680,7 +718,9 @@ export function DynamicIsland() {
                   ? "h-[48px] w-[332px] cursor-pointer rounded-[24px] px-3"
                   : hasActiveTimer
                     ? "h-[48px] w-[310px] cursor-pointer rounded-[24px] px-3"
-                    : "h-[48px] w-[264px] cursor-pointer rounded-[24px] px-3"
+                    : isSpotifyPlayingCompact
+                      ? "h-[48px] w-[326px] cursor-pointer rounded-[24px] px-3"
+                      : "h-[48px] w-[264px] cursor-pointer rounded-[24px] px-3"
         }`}
         style={{
           borderColor: isIntroPlaying
@@ -803,6 +843,14 @@ export function DynamicIsland() {
                         : formatDurationClock(timerSeconds)}
                     </span>
                   </div>
+                ) : isSpotifyPlayingCompact ? (
+                  <div
+                    data-testid="island-compact-spotify"
+                    className="inline-flex max-w-[148px] items-center gap-1.5 rounded-full border border-[#1DB954]/40 bg-[#1DB954]/14 px-2.5 py-1 text-[11px] font-medium text-[#A9F5C2]"
+                  >
+                    <SpotifyIcon className="h-3 w-3 shrink-0 text-[#1DB954]" />
+                    <span className="truncate">{spotifyPlayback.title || "Spotify"}</span>
+                  </div>
                 ) : (
                   <MiniMascotSquad state={mascotState} variant="compact" />
                 )}
@@ -826,18 +874,29 @@ export function DynamicIsland() {
                     { id: "treinos" as HubTabId, icon: Dumbbell, label: "Treinos" },
                     { id: "agenda" as HubTabId, icon: Calendar, label: "Agenda" },
                     { id: "financeiro" as HubTabId, icon: TrendingUp, label: "Financeiro" },
-                  ].map(({ id, icon: Icon, label }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => handleQuickTab(id)}
-                      title={`Abrir ${label} no Hub`}
-                      aria-label={`Abrir ${label} no Hub`}
-                      className="flex h-8 w-8 items-center justify-center rounded-xl text-[#9898AD] transition-colors duration-150 hover:bg-white/[0.07] hover:text-[#F4F4F8] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70"
-                    >
-                      <Icon className="h-4 w-4" strokeWidth={1.8} />
-                    </button>
-                  ))}
+                    { id: "spotify" as HubTabId, icon: SpotifyIcon, label: "Spotify" },
+                  ].map(({ id, icon: Icon, label }) => {
+                    const isSpotifyLive = id === "spotify" && isSpotifyPlayingCompact;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => handleQuickTab(id)}
+                        title={`Abrir ${label} no Hub`}
+                        aria-label={`Abrir ${label} no Hub`}
+                        className={`relative flex h-8 w-8 items-center justify-center rounded-xl transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
+                          isSpotifyLive
+                            ? "bg-[#1DB954]/16 text-[#1DB954] hover:bg-[#1DB954]/24"
+                            : "text-[#9898AD] hover:bg-white/[0.07] hover:text-[#F4F4F8]"
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" strokeWidth={1.8} />
+                        {isSpotifyLive && (
+                          <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[#1DB954]" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -1155,6 +1214,18 @@ export function DynamicIsland() {
                   </p>
                 </div>
               </div>
+
+              {/* Mini-player integrado do Spotify (Windows SMTC sem login ou Spotify Web API) */}
+              {hasActiveSpotify && (
+                <IslandSpotifyMiniPlayer
+                  playback={spotifyPlayback}
+                  connected={spotifyAuth.connected}
+                  busy={spotifyBusy}
+                  onControl={handleSpotifyControl}
+                  onToggleLike={handleSpotifyLike}
+                  onOpenSpotifyTab={() => handleQuickTab("spotify")}
+                />
+              )}
 
               {/* Cartao de resposta expandida com ferramentas executadas e leitura por voz */}
               {lastReply && (

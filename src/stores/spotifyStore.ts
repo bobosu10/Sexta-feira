@@ -1,0 +1,191 @@
+import { create } from "zustand";
+import {
+  EMPTY_SPOTIFY_AUTH,
+  loadSpotifyAuth,
+  type SpotifyAuthState,
+} from "@/lib/spotify/spotifyAuth";
+import {
+  controlHybridSpotify,
+  EMPTY_SPOTIFY_PLAYBACK,
+  getUnifiedSpotifyPlayback,
+  setSpotifyTrackSaved,
+  spotifyApiSeek,
+  spotifyApiSetRepeat,
+  spotifyApiSetShuffle,
+  spotifyApiSetVolume,
+  type HybridMediaAction,
+  type UnifiedSpotifyPlayback,
+} from "@/lib/spotify/spotifyService";
+import { broadcastSpotifyChanged } from "@/lib/tauriBridge";
+
+interface SpotifyStoreState {
+  auth: SpotifyAuthState;
+  playback: UnifiedSpotifyPlayback;
+  loading: boolean;
+  actionBusy: boolean;
+  errorMessage: string | null;
+  lastSyncedAt: number;
+  refreshAuth: () => Promise<SpotifyAuthState>;
+  refreshPlayback: (silent?: boolean) => Promise<UnifiedSpotifyPlayback>;
+  runControl: (action: HybridMediaAction) => Promise<void>;
+  toggleLikeCurrent: () => Promise<void>;
+  setVolume: (volumePercent: number) => Promise<void>;
+  seekTo: (positionMs: number) => Promise<void>;
+  toggleShuffle: () => Promise<void>;
+  cycleRepeat: () => Promise<void>;
+  clearError: () => void;
+}
+
+export const useSpotifyStore = create<SpotifyStoreState>((set, get) => ({
+  auth: { ...EMPTY_SPOTIFY_AUTH },
+  playback: { ...EMPTY_SPOTIFY_PLAYBACK },
+  loading: false,
+  actionBusy: false,
+  errorMessage: null,
+  lastSyncedAt: 0,
+
+  refreshAuth: async () => {
+    const auth = await loadSpotifyAuth();
+    set({ auth });
+    return auth;
+  },
+
+  refreshPlayback: async (silent = true) => {
+    if (!silent) set({ loading: true });
+    try {
+      const [auth, playback] = await Promise.all([
+        loadSpotifyAuth(),
+        getUnifiedSpotifyPlayback(),
+      ]);
+      set({
+        auth,
+        playback,
+        lastSyncedAt: Date.now(),
+        ...(silent ? {} : { loading: false }),
+      });
+      return playback;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao atualizar Spotify.";
+      if (!silent) {
+        set({ loading: false, errorMessage: msg });
+      }
+      return get().playback;
+    }
+  },
+
+  runControl: async (action) => {
+    set({ actionBusy: true, errorMessage: null });
+    try {
+      const current = get().playback;
+      await controlHybridSpotify(action, current.isPlaying);
+
+      // Atualizacao otimista imediata + ressincronizacao real logo em seguida
+      if (action === "play") {
+        set((s) => ({ playback: { ...s.playback, isPlaying: true } }));
+      } else if (action === "pause") {
+        set((s) => ({ playback: { ...s.playback, isPlaying: false } }));
+      } else if (action === "toggle") {
+        set((s) => ({ playback: { ...s.playback, isPlaying: !s.playback.isPlaying } }));
+      }
+
+      window.setTimeout(() => {
+        void get().refreshPlayback(true);
+      }, 380);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Não foi possível controlar o Spotify.";
+      set({ errorMessage: msg });
+      throw err;
+    } finally {
+      set({ actionBusy: false });
+    }
+  },
+
+  toggleLikeCurrent: async () => {
+    const { playback, auth } = get();
+    if (!auth.connected || !playback.trackId) {
+      const msg = "Conecte sua conta Spotify no Hub para curtir faixas.";
+      set({ errorMessage: msg });
+      throw new Error(msg);
+    }
+    const nextLiked = !playback.isLiked;
+    set({ actionBusy: true, errorMessage: null });
+    try {
+      await setSpotifyTrackSaved(playback.trackId, nextLiked);
+      set((s) => ({ playback: { ...s.playback, isLiked: nextLiked } }));
+      await broadcastSpotifyChanged();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao curtir faixa no Spotify.";
+      set({ errorMessage: msg });
+      throw err;
+    } finally {
+      set({ actionBusy: false });
+    }
+  },
+
+  setVolume: async (volumePercent) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(volumePercent)));
+    set((s) => ({
+      errorMessage: null,
+      playback: { ...s.playback, volumePercent: clamped },
+    }));
+    try {
+      await spotifyApiSetVolume(clamped);
+      await broadcastSpotifyChanged();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao ajustar volume no Spotify.";
+      set({ errorMessage: msg });
+      throw err;
+    }
+  },
+
+  seekTo: async (positionMs) => {
+    const clamped = Math.max(0, Math.round(positionMs));
+    set((s) => ({
+      errorMessage: null,
+      playback: { ...s.playback, progressMs: clamped },
+    }));
+    try {
+      await spotifyApiSeek(clamped);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao avançar música no Spotify.";
+      set({ errorMessage: msg });
+      throw err;
+    }
+  },
+
+  toggleShuffle: async () => {
+    const next = !get().playback.shuffleState;
+    set({ actionBusy: true, errorMessage: null });
+    try {
+      await spotifyApiSetShuffle(next);
+      set((s) => ({ playback: { ...s.playback, shuffleState: next } }));
+      await broadcastSpotifyChanged();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao alternar modo aleatório.";
+      set({ errorMessage: msg });
+      throw err;
+    } finally {
+      set({ actionBusy: false });
+    }
+  },
+
+  cycleRepeat: async () => {
+    const current = get().playback.repeatState;
+    const next: "off" | "context" | "track" =
+      current === "off" ? "context" : current === "context" ? "track" : "off";
+    set({ actionBusy: true, errorMessage: null });
+    try {
+      await spotifyApiSetRepeat(next);
+      set((s) => ({ playback: { ...s.playback, repeatState: next } }));
+      await broadcastSpotifyChanged();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao alterar repetição.";
+      set({ errorMessage: msg });
+      throw err;
+    } finally {
+      set({ actionBusy: false });
+    }
+  },
+
+  clearError: () => set({ errorMessage: null }),
+}));

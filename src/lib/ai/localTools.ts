@@ -22,6 +22,13 @@ import {
   getMonthKey,
   type AssetClass,
 } from "@/lib/financeUtils";
+import {
+  controlHybridSpotify,
+  getUnifiedSpotifyPlayback,
+  likeCurrentSpotifyTrack,
+  searchAndPlayOnSpotify,
+  setSpotifyVolumeHybrid,
+} from "@/lib/spotify/spotifyService";
 import { broadcastAgendaChanged } from "@/lib/tauriBridge";
 import { listWorkoutLogs, listWorkoutPlans, saveWorkoutPlan } from "@/lib/workoutsDb";
 import { useWorkoutTimerStore } from "@/stores/workoutTimerStore";
@@ -163,6 +170,40 @@ export const LOCAL_TOOL_DEFINITIONS: LocalToolDefinition[] = [
       properties: {
         city: { type: "string", description: "Nome da cidade (ex.: São Paulo, Curitiba)." },
       },
+    },
+  },
+  {
+    name: "control_spotify",
+    description:
+      "Controla o Spotify: consultar música atual, tocar, pausar, pular para próxima ou voltar faixa (funciona sem login via Windows SMTC), além de buscar e tocar músicas/playlists, curtir faixa atual e ajustar volume via Spotify Web API.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          description: "Ação a executar no Spotify.",
+          enum: [
+            "status",
+            "play",
+            "pause",
+            "toggle",
+            "next",
+            "previous",
+            "search_and_play",
+            "set_volume",
+            "like_current",
+          ],
+        },
+        query: {
+          type: "string",
+          description: "Nome da música, artista ou playlist (para action=search_and_play).",
+        },
+        volume: {
+          type: "number",
+          description: "Volume de 0 a 100 (para action=set_volume).",
+        },
+      },
+      required: ["action"],
     },
   },
 ];
@@ -449,6 +490,83 @@ export async function executeLocalTool(
           ok: true,
           summary: `${w.cityLabel}: ${w.temperature}°C, ${w.condition.toLowerCase()}${range}, sensação ${w.apparentTemperature}°C${rain}.`,
           data: w,
+        };
+      }
+
+      case "control_spotify": {
+        const action = String(args.action ?? "status").trim().toLowerCase();
+
+        if (action === "status") {
+          const pb = await getUnifiedSpotifyPlayback();
+          if (!pb.available) {
+            return {
+              toolName,
+              ok: true,
+              summary: "Nenhuma música tocando no Spotify no momento.",
+              data: pb,
+            };
+          }
+          const stateLabel = pb.isPlaying ? "Tocando agora" : "Pausado";
+          const artistPart = pb.artist ? ` — ${pb.artist}` : "";
+          return {
+            toolName,
+            ok: true,
+            summary: `${stateLabel}: "${pb.title}"${artistPart} (${pb.sourceAppLabel}).`,
+            data: pb,
+          };
+        }
+
+        if (
+          action === "play" ||
+          action === "pause" ||
+          action === "toggle" ||
+          action === "next" ||
+          action === "previous"
+        ) {
+          const res = await controlHybridSpotify(action);
+          return {
+            toolName,
+            ok: true,
+            summary: res.summary,
+            data: res,
+          };
+        }
+
+        if (action === "search_and_play") {
+          const query = String(args.query ?? "").trim();
+          if (!query) {
+            return {
+              toolName,
+              ok: false,
+              summary: "Informe o nome da música, artista ou playlist para tocar.",
+            };
+          }
+          const summary = await searchAndPlayOnSpotify(query);
+          return { toolName, ok: true, summary };
+        }
+
+        if (action === "set_volume") {
+          const vol = Number(args.volume);
+          if (!Number.isFinite(vol)) {
+            return {
+              toolName,
+              ok: false,
+              summary: "Informe um valor de volume entre 0 e 100.",
+            };
+          }
+          const summary = await setSpotifyVolumeHybrid(vol);
+          return { toolName, ok: true, summary };
+        }
+
+        if (action === "like_current") {
+          const summary = await likeCurrentSpotifyTrack();
+          return { toolName, ok: true, summary };
+        }
+
+        return {
+          toolName,
+          ok: false,
+          summary: `Ação do Spotify desconhecida: ${action}`,
         };
       }
 
