@@ -50,6 +50,7 @@ describe("WhatsAppView — configurações GOWA, contatos rápidos, envio e hist
       qrData: null,
       loading: false,
       syncingGowa: false,
+      loadingQr: false,
       sending: false,
       feedback: null,
       errorMessage: null,

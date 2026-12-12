@@ -8,6 +8,15 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.14.6] - 2026-12-12
+
+### Corrigido
+- **Falso positivo `"Conectado como sexta-feira"` no GOWA v10 e flicker visual ao sincronizar / abrir QR Code** (`src/lib/whatsapp/gowaClient.ts`, `src/stores/whatsappStore.ts`, `src/components/hub/whatsapp/WhatsAppView.tsx`, `whatsappService.test.ts`):
+  - No GOWA v10, solicitar QR Code altera `state` em `GET /devices` de `"disconnected"` para `"connected"` (WebSocket aberto aguardando leitura) mesmo com `is_logged_in: false` e `jid: ""`. `checkGowaStatus()` agora valida sempre `GET /devices/{id}/status` no GOWA v10 e só marca como conectado quando `is_logged_in === true`, impedindo o desaparecimento prematuro do QR Code após 3s.
+  - Eliminado o piscar/salto de layout ao clicar em **Sincronizar agora**, **Conectar GOWA** ou **QR Code**: largura mínima fixa nos botões, estado `loadingQr` independente de `syncingGowa`, banner de feedback estável dentro do card GOWA sem desmontar/remontar a cada clique e botão **Gerar novo QR Code** ao lado do QR exibido.
+
+---
+
 ## [0.14.5] - 2026-12-12
 
 ### Corrigido

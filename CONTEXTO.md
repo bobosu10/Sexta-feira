@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.14.5`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.13.5`; commits locais `v0.14.0`–`v0.14.5` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Correção de Startup (`APP_HOST=127.0.0.1`) & Pareamento QR Code GOWA v10 (`v0.14.5`)** — `start_gowa_gateway` inicia GOWA v10 em loopback com CORS/trusted-origins liberados para Tauri/Vite e log de diagnóstico (`gowa-last.log`); `gowaClient` usa `/devices`, `/devices/{id}/status` e `/devices/{id}/login` com `X-Device-Id` automático e auto-polling do QR Code a cada 3s; validado via `pnpm verify` (58 testes Vitest + build + 11 testes Rust).
+- **Versão:** `0.14.6`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.13.5`; commits locais `v0.14.0`–`v0.14.6` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Correção de Falso Conectado GOWA v10 & Flicker na Tela WhatsApp (`v0.14.6`)** — `checkGowaStatus` valida `is_logged_in` em `/devices/{id}/status` (não confunde `state:"connected"` da sessão de QR com conta pareada), mantém o QR Code estável até o celular escanear de fato e elimina o piscar/salto visual nos botões e banner de feedback; validado via `pnpm verify` (58 testes Vitest + build + 11 testes Rust).
 - **Próximo passo exato:** **Etapa 14 — Estética Liquid Glass (`bilalgursen/liquid-glass`) (`v0.15.0`)** — criar primitivas Liquid Glass em React 19 + Tailwind CSS v4 (refração/lente especular + física spring com fallback leve em idle) e aplicar seletivamente nos botões visualmente estratégicos da Ilha e do Hub.
-- **Pendências:** Push manual para `origin` (`v0.14.0`–`v0.14.5`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.14.0`–`v0.14.6`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

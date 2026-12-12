@@ -168,26 +168,26 @@ describe("whatsappService — telefones, links, contatos e envio híbrido", () =
   it("interpreta GOWA v10 disconnected corretamente e gera QR Code em /devices/{id}/login", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      // 1) checkGowaStatus -> GET /devices
+      // 1) checkGowaStatus -> GET /devices (mesmo com state:"connected" durante sessão QR, sem login!)
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
             code: "SUCCESS",
             results: {
-              data: [{ id: "sexta-feira", state: "disconnected" }],
+              data: [{ id: "sexta-feira", state: "connected" }],
             },
           }),
           { status: 200, headers: { "Content-Type": "application/json" } }
         )
       )
-      // 2) checkGowaStatus -> GET /devices/sexta-feira/status
+      // 2) checkGowaStatus -> GET /devices/sexta-feira/status confirma is_logged_in=false
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
             code: "SUCCESS",
             results: {
               device_id: "sexta-feira",
-              is_connected: false,
+              is_connected: true,
               is_logged_in: false,
               jid: "",
             },

@@ -62,6 +62,7 @@ export function WhatsAppView() {
     gowaNeedsSetup,
     qrData,
     syncingGowa,
+    loadingQr,
     sending,
     feedback,
     errorMessage,
@@ -225,24 +226,24 @@ export function WhatsAppView() {
               type="button"
               onClick={() => void (gowaStatus.connected ? syncGowa(false) : connectGowa())}
               disabled={syncingGowa}
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-[#25D366] px-4 text-[12.5px] font-semibold text-[#04140A] transition-transform hover:scale-[1.02] active:scale-95 disabled:opacity-45"
+              className="inline-flex h-9 min-w-[152px] items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 text-[12.5px] font-semibold text-[#04140A] transition-transform hover:scale-[1.02] active:scale-95 disabled:opacity-75"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${syncingGowa ? "animate-spin" : ""}`} />
-              {syncingGowa
-                ? "Conectando..."
-                : gowaStatus.connected
-                  ? "Sincronizar agora"
-                  : "Conectar GOWA"}
+              <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${syncingGowa ? "animate-spin" : ""}`} />
+              <span>{gowaStatus.connected ? "Sincronizar agora" : "Conectar GOWA"}</span>
             </button>
 
             <button
               type="button"
               onClick={() => void requestQrLogin()}
-              disabled={syncingGowa}
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-4 text-[12.5px] font-medium text-white/90 transition-colors hover:bg-white/[0.15] active:scale-95 disabled:opacity-45"
+              disabled={loadingQr}
+              className="inline-flex h-9 min-w-[106px] items-center justify-center gap-2 rounded-full bg-white/[0.08] px-4 text-[12.5px] font-medium text-white/90 transition-colors hover:bg-white/[0.15] active:scale-95 disabled:opacity-75"
             >
-              <QrCode className="h-3.5 w-3.5" />
-              QR Code
+              {loadingQr ? (
+                <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin" />
+              ) : (
+                <QrCode className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span>QR Code</span>
             </button>
 
             <button
@@ -353,48 +354,68 @@ export function WhatsAppView() {
         )}
 
         {/* QR Code de pareamento GOWA quando solicitado */}
-        {qrData?.qrLink && (
-          <div className="flex items-center gap-4 rounded-2xl bg-[#111118] p-4">
+        {qrData?.qrLink && !gowaStatus.connected && (
+          <div
+            data-testid="whatsapp-qr-panel"
+            className={`flex flex-wrap items-center gap-4 rounded-2xl bg-[#111118] p-4 transition-opacity duration-200 ${
+              loadingQr ? "opacity-65" : "opacity-100"
+            }`}
+          >
             <img
               src={qrData.qrLink}
               alt="QR Code de pareamento WhatsApp GOWA"
-              className="h-32 w-32 rounded-xl bg-white p-1.5"
+              className="h-36 w-36 shrink-0 rounded-xl bg-white p-1.5"
             />
-            <div className="flex flex-col gap-1">
-              <p className="text-[13.5px] font-semibold text-white">
-                Escaneie com o WhatsApp do celular
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#22C55E]" />
+                <p className="text-[13.5px] font-semibold text-white">
+                  Escaneie com o WhatsApp do celular
+                </p>
+              </div>
+              <p className="text-[12px] leading-relaxed text-white/60">
+                Abra <strong>WhatsApp → Dispositivos conectados → Conectar dispositivo</strong> e
+                aponte a câmera para o código ao lado. Assim que ler, a Sexta-Feira conecta
+                sozinha (expira em ~{qrData.qrDurationSec}s).
               </p>
-              <p className="text-[12px] text-white/60">
-                Abra WhatsApp → Dispositivos conectados → Conectar dispositivo. Expira em ~
-                {qrData.qrDurationSec}s.
-              </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  disabled={loadingQr}
+                  onClick={() => void requestQrLogin()}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.1] px-3.5 text-[11.5px] font-medium text-white hover:bg-white/[0.16] active:scale-95 disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-3 w-3 ${loadingQr ? "animate-spin" : ""}`} />
+                  Gerar novo QR Code
+                </button>
+              </div>
             </div>
           </div>
         )}
-      </section>
 
-      {(feedback || errorMessage) && (
-        <div
-          data-testid="whatsapp-hub-feedback"
-          className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-[12.5px] ${
-            errorMessage
-              ? "bg-amber-500/16 text-amber-100"
-              : "bg-emerald-500/16 text-emerald-100"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>{errorMessage || feedback}</span>
-          </div>
-          <button
-            type="button"
-            onClick={clearFeedback}
-            className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] hover:bg-white/20"
+        {(feedback || errorMessage) && (
+          <div
+            data-testid="whatsapp-hub-feedback"
+            className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-[12.5px] transition-colors duration-200 ${
+              errorMessage
+                ? "bg-amber-500/16 text-amber-100"
+                : "bg-emerald-500/16 text-emerald-100"
+            }`}
           >
-            Ok
-          </button>
-        </div>
-      )}
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{errorMessage || feedback}</span>
+            </div>
+            <button
+              type="button"
+              onClick={clearFeedback}
+              className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] hover:bg-white/20"
+            >
+              Ok
+            </button>
+          </div>
+        )}
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         {/* Coluna Esquerda: Envio Rápido + Histórico */}

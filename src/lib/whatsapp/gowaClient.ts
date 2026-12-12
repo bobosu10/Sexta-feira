@@ -139,17 +139,17 @@ function extractDeviceArray(unwrapped: unknown): Record<string, unknown>[] {
 }
 
 function isGowaDeviceLoggedIn(device: Record<string, unknown>): boolean {
-  if (device.is_logged_in === true || device.is_connected === true) return true;
-  if (device.is_logged_in === false && device.is_connected === false) return false;
+  if (device.is_logged_in === true) return true;
+  if (device.is_logged_in === false) return false;
 
   const state = pickString(device, ["state", "status"]).toLowerCase();
+  const jid = pickString(device, ["jid", "device"]);
   if (state) {
-    return (
-      state === "logged_in" ||
-      state === "connected" ||
-      state === "online" ||
-      state === "authenticated"
-    );
+    // No GOWA v10, `state: "connected"` ocorre durante a geração do QR Code antes do pareamento (sem JID e is_logged_in=false).
+    // Só considera conta pareada quando explicitamente `logged_in` / `authenticated` ou com JID real vinculado.
+    if (state === "logged_in" || state === "authenticated") return true;
+    if ((state === "connected" || state === "online") && Boolean(jid)) return true;
+    return false;
   }
 
   // Fallback para GOWA v6/v7 (/app/devices) que não envia campo `state` e só lista dispositivos pareados
@@ -194,8 +194,10 @@ export async function checkGowaStatus(config: GowaConnectionConfig): Promise<Gow
         let jid = pickString(chosen, ["jid", "device"]);
         let name = pickString(chosen, ["display_name", "push_name", "name"]);
 
-        // No GOWA v10, confirma status detalhado em `/devices/{id}/status` se necessário
-        if (url.endsWith("/devices") && deviceId && !connected) {
+        // No GOWA v10 (que retorna campo `state`), `/devices/{id}/status` é a fonte definitiva (`is_logged_in` + `jid`),
+        // evitando falso positivo quando `state` vira `"connected"` apenas ao gerar QR Code.
+        const isV10MultiDevice = typeof chosen.state === "string" || typeof chosen.is_logged_in === "boolean";
+        if (url.endsWith("/devices") && deviceId && (isV10MultiDevice || !connected)) {
           try {
             const stRes = await fetchWithTimeout(
               `${base}/devices/${encodeURIComponent(deviceId)}/status`,
@@ -206,15 +208,16 @@ export async function checkGowaStatus(config: GowaConnectionConfig): Promise<Gow
               const stJson = (await stRes.json()) as unknown;
               const stObj = unwrapResults(stJson) as Record<string, unknown> | null;
               if (stObj) {
-                if (stObj.is_logged_in === true || stObj.is_connected === true) {
-                  connected = true;
+                if (typeof stObj.is_logged_in === "boolean") {
+                  connected = stObj.is_logged_in;
                 }
-                if (!jid) jid = pickString(stObj, ["jid"]);
+                const stJid = pickString(stObj, ["jid"]);
+                if (stJid) jid = stJid;
                 if (!name) name = pickString(stObj, ["display_name", "push_name", "name"]);
               }
             }
           } catch {
-            // Mantém o estado já inferido da listagem
+            // Mantém o estado inferido da listagem
           }
         }
 
@@ -223,7 +226,7 @@ export async function checkGowaStatus(config: GowaConnectionConfig): Promise<Gow
           return {
             reachable: true,
             connected: true,
-            connectedAs: name || fallbackLabel || deviceId || "WhatsApp",
+            connectedAs: name || fallbackLabel || "WhatsApp",
             deviceId,
             detail: "Gateway GOWA local conectado.",
           };
@@ -234,7 +237,7 @@ export async function checkGowaStatus(config: GowaConnectionConfig): Promise<Gow
           connected: false,
           connectedAs: null,
           deviceId,
-          detail: "GOWA ativo, mas nenhuma conta WhatsApp pareada ainda.",
+          detail: "GOWA ativo, aguardando leitura do QR Code no WhatsApp do celular.",
         };
       }
 
@@ -243,7 +246,7 @@ export async function checkGowaStatus(config: GowaConnectionConfig): Promise<Gow
         connected: false,
         connectedAs: null,
         deviceId: null,
-        detail: "GOWA ativo, mas nenhuma conta WhatsApp pareada ainda.",
+        detail: "GOWA ativo, aguardando leitura do QR Code no WhatsApp do celular.",
       };
     } catch {
       lastError = `Gateway GOWA não está rodando em ${base}.`;
