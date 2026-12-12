@@ -1,6 +1,6 @@
 [package]
 name = "sexta-feira"
-version = "0.9.4"
+version = "0.9.5"
 description = "Assistente virtual desktop leve em formato de Ilha Dinamica e Hub pessoal"
 authors = ["Lucas"]
 edition = "2021"
@@ -28,3 +28,10 @@ windows = { version = "0.62", features = [
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+# Reduz drasticamente o tamanho do target/debug no Windows (evita PDBs multi-GB das dependencias)
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = 0

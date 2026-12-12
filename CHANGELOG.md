@@ -8,6 +8,13 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.9.5] - 2026-12-11
+
+### Otimizado
+- **Redução drástica do consumo de disco em builds Rust de desenvolvimento** (`src-tauri/Cargo.toml`): configurado `[profile.dev]` com `debug = "line-tables-only"` e `[profile.dev.package."*"] debug = 0`, eliminando símbolos PDB multi-GB das dependências externas (`tauri`, `windows`, `sqlx`) que haviam inflado `src-tauri/target` para `28,1 GB`.
+
+---
+
 ## [0.9.4] - 2026-12-11
 
 ### Adicionado e Corrigido

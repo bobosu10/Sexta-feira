@@ -51,7 +51,7 @@ export function HubApp({ initialTab }: HubAppProps) {
   const [activeTab, setActiveTab] = useState<HubTabId>(initialTab);
   const [collapsed, setCollapsed] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
-  const [version, setVersion] = useState("0.9.4");
+  const [version, setVersion] = useState("0.9.5");
   const [counts, setCounts] = useState<DashboardCounts>(EMPTY_COUNTS);
   const [autostartEnabled, setAutostartState] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
