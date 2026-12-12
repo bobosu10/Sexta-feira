@@ -13,7 +13,6 @@ import {
   Play,
   Plus,
   RotateCcw,
-  SlidersHorizontal,
   Timer,
   TrendingUp,
   Volume2,
@@ -23,6 +22,7 @@ import {
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { MiniMascotSquad } from "@/components/mascot/MiniMascotSquad";
+import { IslandAiHomeView, getPowerSourceMeta } from "@/components/island/IslandAiHomeView";
 import { IslandChatAiSelector } from "@/components/island/IslandChatAiSelector";
 import { IslandIntroStage } from "@/components/island/IslandIntroStage";
 import { IslandSpotifyMiniPlayer } from "@/components/island/IslandSpotifyMiniPlayer";
@@ -61,6 +61,7 @@ import {
 import { isSpeechInputSupported, voiceEngine } from "@/lib/voiceEngine";
 import { formatDurationClock, type WorkoutTimerSnapshot } from "@/lib/workoutUtils";
 import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
+import { useAiActivityStore, type PermissionDecision } from "@/stores/aiActivityStore";
 import {
   MASCOT_STATE_META,
   type MascotState,
@@ -117,6 +118,7 @@ export function DynamicIsland() {
   const [isHubReturning, setIsHubReturning] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [expandedView, setExpandedView] = useState<"home" | "chat" | "music">("chat");
+  const [isHomeExpanded, setIsHomeExpanded] = useState(false);
   const [showLyrics, setShowLyrics] = useState(false);
   const [aiPickerOpen, setAiPickerOpen] = useState(false);
   const [shortcutLabel, setShortcutLabel] = useState("Ctrl+Shift+Espaço");
@@ -159,6 +161,14 @@ export function DynamicIsland() {
   useAgendaAlertWatcher();
   const activeAlert = useAgendaAlertStore((s) => s.activeAlert);
   const dismissAlert = useAgendaAlertStore((s) => s.dismissAlert);
+  const aiIsRunning = useAiActivityStore((s) => s.isRunning);
+  const aiSteps = useAiActivityStore((s) => s.steps);
+  const aiAlwaysAllowedTools = useAiActivityStore((s) => s.alwaysAllowedTools);
+  const pendingAiPermission = useAiActivityStore((s) => s.pendingPermission);
+  const hydrateAiPermissions = useAiActivityStore((s) => s.hydratePermissions);
+  const setAiPermissionGateEnabled = useAiActivityStore((s) => s.setPermissionGateEnabled);
+  const resolveAiPermission = useAiActivityStore((s) => s.resolvePendingPermission);
+  const revokeAiAlwaysTool = useAiActivityStore((s) => s.revokeAlwaysTool);
   const spotifyAuth = useSpotifyStore((s) => s.auth);
   const spotifyPlayback = useSpotifyStore((s) => s.playback);
   const spotifyAudioPeak = useSpotifyStore((s) => s.audioPeak);
@@ -220,6 +230,8 @@ export function DynamicIsland() {
     };
 
     hydrate();
+    void hydrateAiPermissions();
+    setAiPermissionGateEnabled(true);
 
     let unlisten: (() => void) | null = null;
     void onSettingsUpdated((payload) => {
@@ -239,9 +251,23 @@ export function DynamicIsland() {
     });
 
     return () => {
+      setAiPermissionGateEnabled(false);
       if (unlisten) unlisten();
     };
-  }, [setAssistantMode, setMuted]);
+  }, [setAssistantMode, setMuted, hydrateAiPermissions, setAiPermissionGateEnabled]);
+
+  // Quando uma ação da IA solicita permissão (Deny / Allow / Always), traz a Ilha à frente na Casinha expandida
+  useEffect(() => {
+    if (!pendingAiPermission) return;
+    setIsIntroPlaying(false);
+    setIsHubReturning(false);
+    setExpandedView("home");
+    setIsHomeExpanded(true);
+    setShowLyrics(false);
+    setAiPickerOpen(false);
+    setExpanded(true);
+    soundEngine.play("alert", useAssistantStore.getState().muted);
+  }, [pendingAiPermission, setExpanded]);
 
   // Callback executado ao fim da coreografia contínua de abertura (IslandIntroStage)
   const handleIntroComplete = useCallback(() => {
@@ -261,17 +287,23 @@ export function DynamicIsland() {
     } else {
       setShowLyrics(false);
       setAiPickerOpen(false);
+      setIsHomeExpanded(false);
       setExpandedView("chat");
     }
   }, [isExpanded, isIntroPlaying, isHubReturning]);
 
-  // Sempre não intrusiva: fica atrás das janelas por padrão e sobe apenas quando chamada pelo atalho, em intro/retorno, expandida ou em alerta
+  // Sempre não intrusiva: fica atrás das janelas por padrão e sobe apenas quando chamada pelo atalho, em intro/retorno, expandida, em alerta ou pedindo permissão
   useEffect(() => {
     const shouldBeOnTop =
-      isIntroPlaying || isHubReturning || isSummoned || isExpanded || hasActiveAlert;
-    const shouldFocus = isExpanded || isSummoned;
+      isIntroPlaying ||
+      isHubReturning ||
+      isSummoned ||
+      isExpanded ||
+      hasActiveAlert ||
+      pendingAiPermission !== null;
+    const shouldFocus = isExpanded || isSummoned || pendingAiPermission !== null;
     void setIslandLayer(shouldBeOnTop, shouldFocus);
-  }, [isIntroPlaying, isHubReturning, isSummoned, isExpanded, hasActiveAlert]);
+  }, [isIntroPlaying, isHubReturning, isSummoned, isExpanded, hasActiveAlert, pendingAiPermission]);
 
   // Sincroniza hitbox da Ilha com o backend Rust para click-through preciso
   const pushHitbox = useCallback(() => {
@@ -314,6 +346,8 @@ export function DynamicIsland() {
     isHubReturning,
     isExpanded,
     expandedView,
+    isHomeExpanded,
+    pendingAiPermission,
     showLyrics,
     aiPickerOpen,
     hasActiveTimer,
@@ -348,6 +382,7 @@ export function DynamicIsland() {
   const handleClose = useCallback(() => {
     setExpanded(false);
     setExpandedView("chat");
+    setIsHomeExpanded(false);
     setShowLyrics(false);
     setAiPickerOpen(false);
     setIsSummoned(false);
@@ -408,14 +443,16 @@ export function DynamicIsland() {
     const dismissIfSettled = () => {
       const state = useAssistantStore.getState();
       if (!state.isExpanded && !isSummonedRef.current) return;
-      // Não fecha quando a captura de voz estiver ativa ouvindo
+      // Não fecha quando a captura de voz estiver ativa ou houver pedido de permissão pendente
       if (state.mascotState === "listening") return;
+      if (useAiActivityStore.getState().pendingPermission !== null) return;
       const lastActivatedAt = Math.max(expandedAtRef.current, summonedAtRef.current);
       if (Date.now() - lastActivatedAt < 350) return;
       handleClose();
     };
 
     const handleMouseDownOutside = (e: MouseEvent) => {
+      if (useAiActivityStore.getState().pendingPermission !== null) return;
       const el = containerRef.current;
       if (!el) return;
       if (!el.contains(e.target as Node)) {
@@ -536,7 +573,13 @@ export function DynamicIsland() {
     setExpandedView(nextView);
     if (nextView !== "music") setShowLyrics(false);
     if (nextView !== "chat") setAiPickerOpen(false);
+    if (nextView !== "home") setIsHomeExpanded(false);
     soundEngine.play("tick", muted);
+  };
+
+  const handleResolveAiPermission = (decision: PermissionDecision) => {
+    resolveAiPermission(decision);
+    soundEngine.play(decision === "deny" ? "close" : "success", muted);
   };
 
   const handleToggleMode = () => {
@@ -760,19 +803,18 @@ export function DynamicIsland() {
   const expandedStatusLabel =
     mascotState === "alert" && !hasActiveAlert ? "Aviso" : meta.label;
 
-  const notchBgHex =
-    isIntroPlaying || isMusicExpandedMode
-      ? "#040406"
-      : showSurfaceHighlight
-        ? "#0A0A0F"
-        : "#040406";
-  const notchBorderColor = isIntroPlaying
-    ? "rgba(139, 92, 246, 0.24)"
-    : isMusicExpandedMode
-      ? "rgba(255, 255, 255, 0.14)"
-      : showSurfaceHighlight
-        ? `rgba(${meta.rgb}, ${isExpanded ? 0.34 : 0.30})`
-        : "rgba(255, 255, 255, 0.08)";
+  const activePowerMeta = getPowerSourceMeta(aiConfig.provider);
+  // Cor de iluminação ambiente sincronizada com o que a Sexta-Feira está fazendo (ou sua fonte de poder ativa)
+  const ambientGlow = pendingAiPermission
+    ? { hex: "#F59E0B", rimHex: "#FDE68A", rgb: "245, 158, 11" }
+    : mascotState !== "idle"
+      ? { hex: meta.hex, rimHex: meta.rimHex, rgb: meta.rgb }
+      : assistantMode === "cloud-ai"
+        ? { hex: activePowerMeta.hex, rimHex: activePowerMeta.rimHex, rgb: activePowerMeta.rgb }
+        : { hex: meta.hex, rimHex: meta.rimHex, rgb: meta.rgb };
+
+  const notchBgHex = "#040406";
+  const notchBorderColor = "transparent";
 
   return (
     <div
@@ -842,19 +884,13 @@ export function DynamicIsland() {
                 }
               : undefined
           }
-          className={`relative overflow-hidden border border-t-0 text-[#F4F4F8] transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
-            isIntroPlaying || isMusicExpandedMode
-              ? "bg-[#040406]"
-              : showSurfaceHighlight
-                ? "bg-[#0A0A0F]"
-                : "bg-[#040406]"
-          } ${
+          className={`relative overflow-hidden border-0 border-t-0 bg-[#040406] text-[#F4F4F8] transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
             isExpanded
               ? isMusicExpandedMode
                 ? showLyrics
                   ? "flex max-h-[556px] w-[576px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-4"
                   : "flex max-h-[556px] w-[520px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-4"
-                : "flex max-h-[556px] w-[544px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-3.5"
+                : "flex max-h-[556px] w-[560px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-3.5"
               : isIntroPlaying
                 ? "h-[120px] w-[420px] cursor-pointer rounded-t-none rounded-b-[28px] p-0"
                 : isHubReturning
@@ -868,35 +904,34 @@ export function DynamicIsland() {
                         : "h-[48px] w-[264px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
           }`}
           style={{
-            borderColor: notchBorderColor,
             boxShadow: isIntroPlaying
-              ? "0 10px 26px -8px rgba(0, 0, 0, 0.65), 0 4px 16px -6px rgba(139, 92, 246, 0.22)"
+              ? "0 12px 28px -8px rgba(0, 0, 0, 0.72)"
               : isMusicExpandedMode
-                ? "0 14px 32px -10px rgba(0, 0, 0, 0.82)"
+                ? "0 14px 32px -10px rgba(0, 0, 0, 0.85)"
                 : showSurfaceHighlight
-                  ? `0 8px 22px -6px rgba(0, 0, 0, 0.5), 0 4px 14px -4px rgba(${meta.rgb}, ${
-                      mascotState === "focus" ? 0.12 : 0.24
-                    }), inset 0 -1px 0 rgba(255, 255, 255, 0.06)`
-                  : "0 8px 20px -6px rgba(0, 0, 0, 0.55)",
+                  ? `0 14px 32px -10px rgba(0, 0, 0, 0.82), 0 6px 20px -8px rgba(${ambientGlow.rgb}, ${
+                      mascotState === "focus" ? 0.14 : 0.24
+                    })`
+                  : "0 10px 24px -8px rgba(0, 0, 0, 0.68)",
           }}
         >
-          {/* Luz inferior sutil acompanhando a borda do notch — oculta no repouso preto puro, na intro e no modo música P&B */}
+          {/* Reflexo inferior difuso e suave (sem linha rígida) — oculto no repouso, intro e modo música P&B */}
           <div
-            className="pointer-events-none absolute inset-x-10 bottom-0 h-[1.5px]"
+            className="pointer-events-none absolute inset-x-12 bottom-0 h-[1.5px]"
             style={{
-              opacity: showSurfaceHighlight && !isIntroPlaying && !isMusicExpandedMode ? 0.85 : 0,
-              background: `linear-gradient(90deg, transparent, ${meta.hex}, transparent)`,
-              transition: "opacity 200ms var(--ease-out), background 220ms var(--ease-out)",
+              opacity: showSurfaceHighlight && !isIntroPlaying && !isMusicExpandedMode ? 0.52 : 0,
+              background: `linear-gradient(90deg, transparent, ${ambientGlow.hex}, transparent)`,
+              transition: "opacity 220ms var(--ease-out), background 240ms var(--ease-out)",
             }}
           />
 
         {/* Halo interno difuso sobre o fundo — oculto na intro e no modo música preto puro */}
         <div
-          className="pointer-events-none absolute -top-10 left-6 h-24 w-36 rounded-full blur-2xl"
+          className="pointer-events-none absolute -top-10 left-6 h-24 w-44 rounded-full blur-2xl"
           style={{
-            opacity: showSurfaceHighlight && !isIntroPlaying && !isMusicExpandedMode ? 1 : 0,
-            background: `rgba(${meta.rgb}, ${mascotState === "focus" ? 0.14 : 0.24})`,
-            transition: "opacity 220ms var(--ease-out), background 240ms var(--ease-out)",
+            opacity: showSurfaceHighlight && !isIntroPlaying && !isMusicExpandedMode ? 0.85 : 0,
+            background: `rgba(${ambientGlow.rgb}, ${mascotState === "focus" ? 0.12 : 0.2})`,
+            transition: "opacity 240ms var(--ease-out), background 260ms var(--ease-out)",
           }}
         />
 
@@ -1058,7 +1093,7 @@ export function DynamicIsland() {
                     onClick={() => handleSwitchView("home")}
                     title="Central de IA (Início)"
                     aria-label="Central de IA (Início)"
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white/80 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-white/80 transition-colors hover:bg-white/[0.16] hover:text-white active:scale-95"
                   >
                     <Home className="h-3.5 w-3.5" />
                   </button>
@@ -1068,7 +1103,7 @@ export function DynamicIsland() {
                     onClick={() => handleSwitchView("chat")}
                     title="Voltar para o chat da Sexta-Feira"
                     aria-label="Voltar para o chat da Sexta-Feira"
-                    className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-[11px] font-medium text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-full bg-white/[0.08] px-2.5 text-[11px] font-medium text-white/85 transition-colors hover:bg-white/[0.16] hover:text-white active:scale-95"
                   >
                     <MessageSquare className="h-3 w-3" />
                     <span>Chat</span>
@@ -1104,24 +1139,24 @@ export function DynamicIsland() {
               transition={{ duration: 0.18 }}
               className="relative z-10 flex min-h-0 flex-col gap-2.5"
             >
-              {/* Barra superior reestruturada: Visões Internas (Casinha + Chat) | Módulos Rápidos | Hub + Som */}
+              {/* Barra superior soft sem bordas: Visões Internas (Casinha + Chat) | Módulos Rápidos | Hub + Som */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  {/* Navegação interna da Ilha: Casinha (Central de IA) e Chat */}
-                  <div className="flex items-center gap-0.5 rounded-full border border-white/[0.08] bg-white/[0.03] p-0.5">
+                  {/* Navegação interna flutuante sem bordas (inspirada na referência) */}
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => handleSwitchView("home")}
                       aria-pressed={expandedView === "home"}
                       title="Central de IA (Início)"
                       aria-label="Central de IA (Início)"
-                      className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
+                      className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
                         expandedView === "home"
-                          ? "bg-white/[0.15] text-white shadow-sm"
-                          : "text-[#9898AD] hover:bg-white/[0.07] hover:text-[#F4F4F8]"
+                          ? "bg-white/[0.14] text-white"
+                          : "text-white/55 hover:bg-white/[0.08] hover:text-white"
                       }`}
                     >
-                      <Home className="h-3.5 w-3.5" strokeWidth={1.9} />
+                      <Home className="h-4 w-4" strokeWidth={1.9} />
                     </button>
 
                     <button
@@ -1130,17 +1165,17 @@ export function DynamicIsland() {
                       aria-pressed={expandedView === "chat"}
                       title="Chat da Sexta-Feira"
                       aria-label="Chat da Sexta-Feira"
-                      className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
+                      className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
                         expandedView === "chat"
-                          ? "bg-white/[0.15] text-white shadow-sm"
-                          : "text-[#9898AD] hover:bg-white/[0.07] hover:text-[#F4F4F8]"
+                          ? "bg-white/[0.14] text-white"
+                          : "text-white/55 hover:bg-white/[0.08] hover:text-white"
                       }`}
                     >
-                      <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.9} />
+                      <MessageSquare className="h-4 w-4" strokeWidth={1.9} />
                     </button>
                   </div>
 
-                  <span className="h-4 w-px bg-white/10" aria-hidden="true" />
+                  <span className="mx-0.5 h-3.5 w-px bg-white/[0.08]" aria-hidden="true" />
 
                   {/* Atalhos rápidos dos módulos */}
                   <div className="flex items-center gap-0.5">
@@ -1167,15 +1202,15 @@ export function DynamicIsland() {
                           aria-label={
                             opensMusicView ? "Abrir player do Spotify na Ilha" : `Abrir ${label} no Hub`
                           }
-                          className={`relative flex h-8 w-8 items-center justify-center rounded-xl transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
+                          className={`relative flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
                             isSpotifyLive
                               ? "bg-white/[0.12] text-white hover:bg-white/[0.18]"
-                              : "text-[#9898AD] hover:bg-white/[0.07] hover:text-[#F4F4F8]"
+                              : "text-white/55 hover:bg-white/[0.08] hover:text-white"
                           }`}
                         >
                           <Icon className="h-4 w-4" strokeWidth={1.8} />
                           {isSpotifyLive && (
-                            <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-white" />
+                            <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-white" />
                           )}
                         </button>
                       );
@@ -1184,16 +1219,15 @@ export function DynamicIsland() {
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  {/* Retorno do botão dedicado para a página inicial do Hub em Tela Cheia */}
+                  {/* Botão soft sem borda para a página inicial do Hub */}
                   <button
                     type="button"
                     onClick={handleOpenHub}
                     title="Abrir página inicial do Hub"
                     aria-label="Abrir página inicial do Hub"
-                    className="inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium text-[#F4F4F8] transition-colors duration-150 hover:brightness-110 active:scale-95"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium text-white/90 transition-colors duration-150 hover:brightness-115 active:scale-95"
                     style={{
-                      borderColor: `rgba(${meta.rgb}, 0.42)`,
-                      backgroundColor: `rgba(${meta.rgb}, 0.16)`,
+                      backgroundColor: `rgba(${ambientGlow.rgb}, 0.2)`,
                     }}
                   >
                     <Maximize2 className="h-3 w-3" />
@@ -1206,10 +1240,10 @@ export function DynamicIsland() {
                     onClick={handleToggleMute}
                     title={muted ? "Ativar efeitos sonoros" : "Silenciar efeitos sonoros"}
                     aria-label={muted ? "Ativar efeitos sonoros" : "Silenciar efeitos sonoros"}
-                    className="flex h-8 w-8 items-center justify-center rounded-xl text-[#9898AD] transition-colors duration-150 hover:bg-white/[0.07] hover:text-[#F4F4F8] active:scale-95"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-white/55 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white active:scale-95"
                   >
                     {muted ? (
-                      <VolumeX className="h-4 w-4 text-zinc-500" strokeWidth={1.8} />
+                      <VolumeX className="h-4 w-4 text-white/35" strokeWidth={1.8} />
                     ) : (
                       <Volume2 className="h-4 w-4" strokeWidth={1.8} />
                     )}
@@ -1217,13 +1251,17 @@ export function DynamicIsland() {
                 </div>
               </div>
 
-              {/* Banner animado de alerta da Agenda (luz Ambar) */}
+              {/* Banner animado de alerta da Agenda (soft sem borda, luz Âmbar) */}
               {activeAlert && (
                 <motion.div
                   data-testid="island-agenda-alert"
                   initial={{ opacity: 0, y: -4, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-amber-400/45 bg-amber-500/14 px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-amber-500/14 px-3.5 py-2.5"
+                  style={{
+                    backgroundImage:
+                      "radial-gradient(ellipse 80% 120% at 15% 50%, rgba(245, 158, 11, 0.24) 0%, transparent 72%)",
+                  }}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300">
@@ -1252,7 +1290,7 @@ export function DynamicIsland() {
                       type="button"
                       onClick={handleOpenAlertInAgenda}
                       aria-label="Ver lembrete na Agenda"
-                      className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-semibold text-[#140F04] transition-opacity hover:opacity-90 active:scale-95"
+                      className="rounded-full bg-amber-400 px-3 py-1 text-[11px] font-semibold text-[#140F04] transition-opacity hover:opacity-90 active:scale-95"
                     >
                       Ver Agenda
                     </button>
@@ -1260,7 +1298,7 @@ export function DynamicIsland() {
                       type="button"
                       onClick={handleDismissAlert}
                       aria-label="Dispensar lembrete"
-                      className="rounded-lg border border-amber-300/25 bg-black/20 px-2 py-1 text-[11px] font-medium text-amber-100 hover:bg-black/35 active:scale-95"
+                      className="rounded-full bg-white/[0.1] px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-white/[0.16] active:scale-95"
                     >
                       Dispensar
                     </button>
@@ -1268,16 +1306,16 @@ export function DynamicIsland() {
                 </motion.div>
               )}
 
-              {/* Barra de Timer de Descanso / Cronometro de Treino ao vivo */}
+              {/* Barra de Timer de Descanso / Cronometro de Treino ao vivo (soft sem borda) */}
               {hasActiveTimer && (
                 <div
                   data-testid="island-expanded-timer"
-                  className={`flex flex-col gap-2 rounded-2xl border px-3.5 py-2.5 ${
+                  className={`flex flex-col gap-2 rounded-2xl px-3.5 py-2.5 ${
                     workoutTimer.status === "finished"
-                      ? "border-amber-400/45 bg-amber-500/12"
+                      ? "bg-amber-500/14"
                       : workoutTimer.mode === "rest"
-                        ? "border-emerald-400/35 bg-emerald-500/10"
-                        : "border-violet-400/35 bg-violet-500/10"
+                        ? "bg-emerald-500/12"
+                        : "bg-violet-500/12"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -1386,87 +1424,28 @@ export function DynamicIsland() {
               {/* Conteúdo principal alternável entre Visão Casinha (Central de IA) e Visão Chat */}
               <AnimatePresence mode="wait" initial={false}>
                 {expandedView === "home" ? (
-                  <motion.div
-                    key="view-home"
-                    data-testid="island-home-view"
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 4 }}
-                    transition={{ duration: 0.16 }}
-                    className="grid grid-cols-[1.25fr_1fr] gap-2.5"
-                  >
-                    {/* Painel esquerdo: Sexta-Feira + IA ativa no momento */}
-                    <div className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#12121A]/90 px-3.5 py-3">
-                      <MascotRenderer
-                        state={mascotState}
-                        size={54}
-                        interactive
-                        trackPointer
-                        musicVibing={isSpotifyPlayingCompact}
-                      />
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: meta.hex }}
-                          />
-                          <span className="truncate text-[12.5px] font-semibold text-[#F4F4F8]">
-                            Sexta-Feira
-                          </span>
-                          <span className="truncate text-[10.5px] text-[#8E8EA6]">
-                            {assistantMode === "cloud-ai"
-                              ? AI_PROVIDER_PRESETS[aiConfig.provider].shortLabel
-                              : "Sem IA"}
-                          </span>
-                        </div>
-                        <p className="truncate text-[11px] text-[#B8B8CC]">
-                          {statusMessage || meta.hint}
-                        </p>
-                        <div className="mt-1 flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleSwitchView("chat")}
-                            className="inline-flex h-6 items-center gap-1 rounded-full border border-white/12 bg-white/[0.06] px-2.5 text-[10.5px] font-medium text-white hover:bg-white/[0.12] active:scale-95"
-                          >
-                            <MessageSquare className="h-3 w-3" />
-                            <span>Abrir Chat</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleQuickTab("configuracoes")}
-                            aria-label="Configurar IA no Hub"
-                            title="Configurar IA no Hub"
-                            className="flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#9898AD] hover:bg-white/[0.1] hover:text-white active:scale-95"
-                          >
-                            <SlidersHorizontal className="h-3 w-3" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Painel direito: Prévia das 4 fontes de poder (expansão completa na Etapa 12) */}
-                    <div className="flex flex-col justify-between gap-2 rounded-2xl border border-white/[0.08] bg-[#101017]/90 px-3 py-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-[#E4E4F0]">
-                          Fontes de Poder
-                        </span>
-                        <span className="rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-px text-[9.5px] text-[#9898AD]">
-                          4 IAs
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <MiniMascotSquad state={mascotState} variant="compact" />
-                        <span className="text-right text-[10.5px] leading-snug text-[#8E8EA6]">
-                          Motor atual:{" "}
-                          <strong className="font-medium text-[#E4E4F0]">
-                            {assistantMode === "cloud-ai"
-                              ? AI_PROVIDER_PRESETS[aiConfig.provider].shortLabel
-                              : "Local"}
-                          </strong>
-                        </span>
-                      </div>
-                    </div>
-                  </motion.div>
+                  <IslandAiHomeView
+                    mascotState={mascotState}
+                    assistantMode={assistantMode}
+                    aiConfig={aiConfig}
+                    isSpotifyPlaying={isSpotifyPlayingCompact}
+                    isExpandedPanel={isHomeExpanded}
+                    isRunning={aiIsRunning}
+                    steps={aiSteps}
+                    alwaysAllowedTools={aiAlwaysAllowedTools}
+                    pendingPermission={pendingAiPermission}
+                    statusHint={statusMessage || meta.hint}
+                    onToggleExpandPanel={() => {
+                      setIsHomeExpanded((prev) => !prev);
+                      soundEngine.play("tick", muted);
+                    }}
+                    onSelectPowerSource={(provider) => handleSelectAiProvider(provider)}
+                    onResolvePermission={handleResolveAiPermission}
+                    onRevokeAlwaysTool={(tool) => {
+                      void revokeAiAlwaysTool(tool);
+                      soundEngine.play("tick", muted);
+                    }}
+                  />
                 ) : (
                   <motion.div
                     key="view-chat"
@@ -1477,8 +1456,16 @@ export function DynamicIsland() {
                     transition={{ duration: 0.16 }}
                     className="flex min-h-0 flex-col gap-2.5"
                   >
-                    {/* Area central: Mascote + Comando Rapido + Seletor de IA embaixo do chat */}
-                    <div className="flex items-start gap-3.5 rounded-2xl border border-white/[0.07] bg-[#12121A]/90 px-3.5 py-3">
+                    {/* Area central soft sem bordas com iluminação ambiente refletindo o estado atual */}
+                    <div
+                      data-testid="island-chat-surface"
+                      className="flex items-start gap-3.5 rounded-2xl bg-white/[0.045] px-4 py-3.5 transition-[background-image] duration-300"
+                      style={{
+                        backgroundImage: `radial-gradient(ellipse 85% 120% at 15% 48%, rgba(${ambientGlow.rgb}, ${
+                          mascotState === "focus" ? 0.12 : 0.22
+                        }) 0%, rgba(${ambientGlow.rgb}, 0.06) 50%, transparent 78%)`,
+                      }}
+                    >
                       <div className="pt-1">
                         <MascotRenderer
                           state={mascotState}
@@ -1486,13 +1473,14 @@ export function DynamicIsland() {
                           interactive
                           trackPointer
                           musicVibing={isSpotifyPlayingCompact}
+                          accentOverride={ambientGlow}
                         />
                       </div>
 
                       <div className="flex min-w-0 flex-1 flex-col gap-2">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="text-[13px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
+                            <span className="text-[13px] font-semibold tracking-[-0.02em] text-white">
                               Sexta-Feira
                             </span>
                             {showStatusBadge && (
@@ -1500,30 +1488,30 @@ export function DynamicIsland() {
                                 data-testid="island-expanded-status-badge"
                                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium"
                                 style={{
-                                  backgroundColor: `rgba(${meta.rgb}, 0.16)`,
-                                  color: meta.rimHex,
+                                  backgroundColor: `rgba(${ambientGlow.rgb}, 0.2)`,
+                                  color: ambientGlow.rimHex,
                                 }}
                               >
                                 <span
                                   className="h-1.5 w-1.5 rounded-full"
-                                  style={{ backgroundColor: meta.hex }}
+                                  style={{ backgroundColor: ambientGlow.hex }}
                                 />
                                 {expandedStatusLabel}
                               </span>
                             )}
                           </div>
                           <span
-                            className="tabular-nums text-[10.5px] text-[#78788F]"
+                            className="tabular-nums text-[10.5px] text-white/40"
                             title={`Chamar Sexta-Feira à frente: ${shortcutLabel}`}
                           >
                             {shortcutLabel}
                           </span>
                         </div>
 
-                        {/* Caixa de entrada de comando */}
+                        {/* Caixa de entrada de comando soft sem borda dura */}
                         <form
                           onSubmit={handleSubmit}
-                          className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#0A0A0F]/90 px-2.5 py-1.5 focus-within:border-white/20"
+                          className="flex items-center gap-1.5 rounded-xl bg-black/45 px-3 py-1.5 transition-colors focus-within:bg-black/60"
                         >
                           <input
                             ref={inputRef}
@@ -1531,7 +1519,7 @@ export function DynamicIsland() {
                             value={commandText}
                             onChange={(e) => handleInputChange(e.target.value)}
                             placeholder="Pergunte as horas, o clima ou peça algo..."
-                            className="min-w-0 flex-1 bg-transparent text-[12.5px] text-[#F4F4F8] placeholder-[#6F6F85] outline-none"
+                            className="min-w-0 flex-1 bg-transparent text-[12.5px] text-white placeholder-white/40 outline-none"
                           />
 
                           <button
@@ -1539,10 +1527,10 @@ export function DynamicIsland() {
                             onClick={handleMicToggle}
                             title="Comando de voz"
                             aria-label="Comando de voz"
-                            className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors duration-150 active:scale-95 ${
+                            className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 ${
                               mascotState === "listening"
-                                ? "bg-pink-500/20 text-pink-300"
-                                : "text-[#8F8FA5] hover:bg-white/[0.07] hover:text-[#F4F4F8]"
+                                ? "bg-pink-500/25 text-pink-200"
+                                : "text-white/55 hover:bg-white/[0.1] hover:text-white"
                             }`}
                           >
                             <Mic className="h-3.5 w-3.5" />
@@ -1553,7 +1541,7 @@ export function DynamicIsland() {
                             title="Enviar comando"
                             aria-label="Enviar comando"
                             disabled={!commandText.trim()}
-                            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F4F4F8] text-[#0A0A0F] transition-opacity duration-150 hover:opacity-90 active:scale-95 disabled:opacity-35"
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#08080D] transition-opacity duration-150 hover:opacity-90 active:scale-95 disabled:opacity-30"
                           >
                             <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.4} />
                           </button>
@@ -1580,15 +1568,20 @@ export function DynamicIsland() {
                       </div>
                     </div>
 
-                    {/* Cartao de resposta expandida com ferramentas executadas e leitura por voz */}
+                    {/* Cartao de resposta expandida soft sem bordas com iluminação ambiente */}
                     {lastReply && (
                       <div
                         data-testid="island-reply-card"
-                        className={`flex min-h-0 flex-col gap-2 rounded-2xl border px-3.5 py-2.5 text-[12px] leading-relaxed ${
+                        className={`flex min-h-0 flex-col gap-2 rounded-2xl px-4 py-3 text-[12px] leading-relaxed ${
                           lastReply.isError
-                            ? "border-amber-400/40 bg-amber-500/12 text-amber-100"
-                            : "border-white/[0.08] bg-[#14141F]/95 text-[#E8E8F4]"
+                            ? "bg-amber-500/14 text-amber-100"
+                            : "bg-white/[0.045] text-white/90"
                         }`}
+                        style={{
+                          backgroundImage: lastReply.isError
+                            ? "radial-gradient(ellipse 80% 110% at 12% 30%, rgba(245, 158, 11, 0.2) 0%, transparent 72%)"
+                            : `radial-gradient(ellipse 80% 110% at 12% 30%, rgba(${ambientGlow.rgb}, 0.14) 0%, transparent 72%)`,
+                        }}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div
@@ -1603,7 +1596,7 @@ export function DynamicIsland() {
                               onClick={() => voiceEngine.speak(lastReply.text, muted)}
                               aria-label="Ouvir resposta"
                               title="Ouvir resposta"
-                              className="flex h-6 w-6 items-center justify-center rounded-md text-[#9898AD] hover:bg-white/[0.08] hover:text-[#F4F4F8]"
+                              className="flex h-6 w-6 items-center justify-center rounded-full text-white/55 hover:bg-white/[0.1] hover:text-white"
                             >
                               <Volume2 className="h-3.5 w-3.5" />
                             </button>
@@ -1614,7 +1607,7 @@ export function DynamicIsland() {
                                 clearTransientAlert();
                               }}
                               aria-label="Fechar resposta"
-                              className="flex h-6 w-6 items-center justify-center rounded-md text-[#9898AD] hover:bg-white/[0.08] hover:text-[#F4F4F8]"
+                              className="flex h-6 w-6 items-center justify-center rounded-full text-white/55 hover:bg-white/[0.1] hover:text-white"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
@@ -1625,7 +1618,7 @@ export function DynamicIsland() {
                             {lastReply.tools.map((tool, idx) => (
                               <span
                                 key={`${tool}_${idx}`}
-                                className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-medium text-emerald-200"
+                                className="inline-flex items-center gap-1 rounded-full bg-emerald-500/16 px-2.5 py-0.5 text-[10px] font-medium text-emerald-200"
                               >
                                 <Wrench className="h-2.5 w-2.5" />
                                 {tool}

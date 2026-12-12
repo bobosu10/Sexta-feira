@@ -31,6 +31,11 @@ import {
 } from "@/lib/spotify/spotifyService";
 import { broadcastAgendaChanged } from "@/lib/tauriBridge";
 import { listWorkoutLogs, listWorkoutPlans, saveWorkoutPlan } from "@/lib/workoutsDb";
+import {
+  doesToolRequirePermission,
+  formatToolPermissionPreview,
+  useAiActivityStore,
+} from "@/stores/aiActivityStore";
 import { useWorkoutTimerStore } from "@/stores/workoutTimerStore";
 
 export interface LocalToolDefinition {
@@ -306,8 +311,37 @@ export async function fetchOpenMeteoWeather(city: string): Promise<{
 export async function executeLocalTool(
   toolName: string,
   args: Record<string, unknown>,
-  context: { defaultCity?: string } = {}
+  context: { defaultCity?: string; providerLabel?: string } = {}
 ): Promise<LocalToolResult> {
+  const activityStore = useAiActivityStore.getState();
+  const preview = formatToolPermissionPreview(toolName, args);
+
+  if (activityStore.permissionGateEnabled && doesToolRequirePermission(toolName, args)) {
+    const decision = await activityStore.requestToolPermission({
+      toolName,
+      title: preview.title,
+      commandPreview: preview.commandPreview,
+      providerLabel: context.providerLabel ?? "Sexta-Feira",
+    });
+
+    if (decision === "deny") {
+      return {
+        toolName,
+        ok: false,
+        summary: `Ação negada pelo usuário (${preview.commandPreview}).`,
+      };
+    }
+  }
+
+  const stepId = activityStore.addStep(preview.title, "running", preview.commandPreview);
+
+  const finalize = (result: LocalToolResult): LocalToolResult => {
+    useAiActivityStore
+      .getState()
+      .updateStep(stepId, result.ok ? "done" : "error", result.summary);
+    return result;
+  };
+
   try {
     switch (toolName) {
       case "get_daily_summary": {
@@ -335,7 +369,7 @@ export async function executeLocalTool(
         const financeText = `saldo do mês ${formatBRL(cashflow.balance)} · carteira ${formatBRL(portfolio.totalValue)}`;
         const workoutText = `${plans.length} ficha(s), ${logs.length} sessão(ões) registradas`;
 
-        return {
+        return finalize({
           toolName,
           ok: true,
           summary: `Resumo de hoje: ${agendaText}; ${financeText}; Treinos: ${workoutText}.`,
@@ -352,7 +386,7 @@ export async function executeLocalTool(
             workoutPlansCount: plans.length,
             workoutLogsCount: logs.length,
           },
-        };
+        });
       }
 
       case "schedule_agenda_event": {
@@ -376,12 +410,12 @@ export async function executeLocalTool(
         });
         await broadcastAgendaChanged();
 
-        return {
+        return finalize({
           toolName,
           ok: true,
           summary: `Agendado: "${saved.title}" em ${date} às ${time}.`,
           data: saved,
-        };
+        });
       }
 
       case "register_finance_transaction": {
@@ -406,12 +440,12 @@ export async function executeLocalTool(
           category,
           date,
         });
-        return {
+        return finalize({
           toolName,
           ok: true,
           summary: `${kind === "income" ? "Receita" : "Despesa"} registrada: ${saved.description} (${formatBRL(saved.amount)}).`,
           data: saved,
-        };
+        });
       }
 
       case "register_investment_contribution": {
@@ -435,12 +469,12 @@ export async function executeLocalTool(
               currentPrice: price,
             });
 
-        return {
+        return finalize({
           toolName,
           ok: true,
           summary: `Aporte registrado em ${saved.symbol}: ${saved.quantity} un. · PM ${formatBRL(saved.avgPrice)}.`,
           data: saved,
-        };
+        });
       }
 
       case "create_workout_plan": {
@@ -448,12 +482,12 @@ export async function executeLocalTool(
         const type = args.type === "running" ? "running" : "gym";
         const notes = typeof args.notes === "string" ? args.notes : "";
         const saved = await saveWorkoutPlan({ name, type, notes, exercises: [] });
-        return {
+        return finalize({
           toolName,
           ok: true,
           summary: `Ficha de treino "${saved.name}" criada.`,
           data: saved,
-        };
+        });
       }
 
       case "start_island_timer": {
@@ -461,19 +495,19 @@ export async function executeLocalTool(
         const label = typeof args.label === "string" && args.label.trim() ? args.label.trim() : undefined;
         if (mode === "stopwatch") {
           useWorkoutTimerStore.getState().startStopwatch(label ?? "Cronômetro");
-          return {
+          return finalize({
             toolName,
             ok: true,
             summary: `Cronômetro "${label ?? "Cronômetro"}" iniciado na Ilha Dinâmica.`,
-          };
+          });
         }
         const seconds = Math.max(5, Math.round(Number(args.seconds) || 60));
         useWorkoutTimerStore.getState().startRestTimer(seconds, label ?? `Timer ${seconds}s`);
-        return {
+        return finalize({
           toolName,
           ok: true,
           summary: `Timer regressivo de ${seconds}s iniciado na Ilha Dinâmica.`,
-        };
+        });
       }
 
       case "get_weather": {
@@ -485,12 +519,12 @@ export async function executeLocalTool(
         const range =
           w.minToday != null && w.maxToday != null ? ` (${w.minToday}°–${w.maxToday}°C)` : "";
         const rain = w.rainChance != null ? ` · chuva ${w.rainChance}%` : "";
-        return {
+        return finalize({
           toolName,
           ok: true,
           summary: `${w.cityLabel}: ${w.temperature}°C, ${w.condition.toLowerCase()}${range}, sensação ${w.apparentTemperature}°C${rain}.`,
           data: w,
-        };
+        });
       }
 
       case "control_spotify": {
@@ -499,21 +533,21 @@ export async function executeLocalTool(
         if (action === "status") {
           const pb = await getUnifiedSpotifyPlayback();
           if (!pb.available) {
-            return {
+            return finalize({
               toolName,
               ok: true,
               summary: "Nenhuma música tocando no Spotify no momento.",
               data: pb,
-            };
+            });
           }
           const stateLabel = pb.isPlaying ? "Tocando agora" : "Pausado";
           const artistPart = pb.artist ? ` — ${pb.artist}` : "";
-          return {
+          return finalize({
             toolName,
             ok: true,
             summary: `${stateLabel}: "${pb.title}"${artistPart} (${pb.sourceAppLabel}).`,
             data: pb,
-          };
+          });
         }
 
         if (
@@ -524,64 +558,64 @@ export async function executeLocalTool(
           action === "previous"
         ) {
           const res = await controlHybridSpotify(action);
-          return {
+          return finalize({
             toolName,
             ok: true,
             summary: res.summary,
             data: res,
-          };
+          });
         }
 
         if (action === "search_and_play") {
           const query = String(args.query ?? "").trim();
           if (!query) {
-            return {
+            return finalize({
               toolName,
               ok: false,
               summary: "Informe o nome da música, artista ou playlist para tocar.",
-            };
+            });
           }
           const summary = await searchAndPlayOnSpotify(query);
-          return { toolName, ok: true, summary };
+          return finalize({ toolName, ok: true, summary });
         }
 
         if (action === "set_volume") {
           const vol = Number(args.volume);
           if (!Number.isFinite(vol)) {
-            return {
+            return finalize({
               toolName,
               ok: false,
               summary: "Informe um valor de volume entre 0 e 100.",
-            };
+            });
           }
           const summary = await setSpotifyVolumeHybrid(vol);
-          return { toolName, ok: true, summary };
+          return finalize({ toolName, ok: true, summary });
         }
 
         if (action === "like_current") {
           const summary = await likeCurrentSpotifyTrack();
-          return { toolName, ok: true, summary };
+          return finalize({ toolName, ok: true, summary });
         }
 
-        return {
+        return finalize({
           toolName,
           ok: false,
           summary: `Ação do Spotify desconhecida: ${action}`,
-        };
+        });
       }
 
       default:
-        return {
+        return finalize({
           toolName,
           ok: false,
           summary: `Ferramenta desconhecida: ${toolName}`,
-        };
+        });
     }
   } catch (err) {
-    return {
+    return finalize({
       toolName,
       ok: false,
       summary: err instanceof Error ? err.message : `Falha ao executar ${toolName}.`,
-    };
+    });
   }
 }

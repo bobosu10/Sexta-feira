@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { DynamicIsland } from "./DynamicIsland";
 import { soundEngine } from "@/lib/soundEngine";
 import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
+import { useAiActivityStore } from "@/stores/aiActivityStore";
 import { useAssistantStore } from "@/stores/assistantStore";
 import { useSpotifyStore } from "@/stores/spotifyStore";
 import { EMPTY_SPOTIFY_AUTH } from "@/lib/spotify/spotifyAuth";
@@ -90,6 +91,8 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     });
     useWorkoutTimerStore.setState({ timer: { ...INITIAL_WORKOUT_TIMER } });
     useAgendaAlertStore.setState({ activeAlert: null });
+    useAiActivityStore.getState().resetActivity();
+    useAiActivityStore.setState({ alwaysAllowedTools: [], permissionGateEnabled: false });
     useSpotifyStore.setState({
       auth: { ...EMPTY_SPOTIFY_AUTH },
       playback: { ...EMPTY_SPOTIFY_PLAYBACK },
@@ -235,6 +238,10 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     expect(region.className).toContain("border-t-0");
     expect(region.className).toContain("max-h-[556px]");
     expect(screen.getAllByText(/Resultado: 30\./)).toHaveLength(1);
+
+    // Iluminação ambiente refletida no próprio cartão do chat + visual soft sem borda dura
+    const chatSurface = screen.getByTestId("island-chat-surface");
+    expect(chatSurface.style.backgroundImage).toContain("radial-gradient");
 
     // Seletor de IA embaixo do chat: alterna para IA Nuvem, seleciona provedor/modelo e altera nível de pensamento
     const aiSelector = screen.getByTestId("island-chat-ai-selector");
@@ -689,5 +696,85 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     } finally {
       fetchSpy.mockRestore();
     }
+  });
+
+  it("Central de IA (Casinha): 4 mini-mascotes trocam fonte de poder sem textos extras, expande empilhando à direita e aprova Deny/Allow/Always", async () => {
+    const user = userEvent.setup();
+    useAssistantStore.setState({ isExpanded: true });
+    render(<DynamicIsland />);
+
+    // Abre a Casinha
+    await user.click(screen.getByRole("button", { name: /Central de IA \(Início\)/i }));
+    const homeView = await screen.findByTestId("island-home-view");
+
+    // Visual limpo sem textos redundantes ("Fontes de Poder", "4 IAs", "Motor atual")
+    expect(within(homeView).queryByText(/Fontes de Poder/i)).not.toBeInTheDocument();
+    expect(within(homeView).queryByText(/Motor atual/i)).not.toBeInTheDocument();
+    expect(within(homeView).queryByText(/4 IAs/i)).not.toBeInTheDocument();
+
+    // Grade 2x2 com os 4 mini-mascotes selecionáveis
+    const grid = within(homeView).getByTestId("island-home-power-grid");
+    await user.click(within(grid).getByRole("button", { name: /Selecionar fonte de poder OpenAI/i }));
+
+    expect(screen.getByTestId("power-mini-mascot-openai")).toHaveAttribute("data-selected", "true");
+    expect(screen.getByTestId("power-selected-check-openai")).toBeInTheDocument();
+    expect(mockSetSetting).toHaveBeenCalledWith("ai_provider", "openai");
+    expect(useAssistantStore.getState().assistantMode).toBe("cloud-ai");
+
+    // Botão Expandir (↗) amplia o painel da IA atual e empilha os 4 mini-mascotes verticalmente à direita
+    await user.click(screen.getByRole("button", { name: /Expandir atividade da IA/i }));
+    expect(screen.getByTestId("island-home-expanded-details")).toBeInTheDocument();
+    expect(screen.getByTestId("island-home-power-stack")).toBeInTheDocument();
+    expect(screen.queryByTestId("island-home-power-grid")).not.toBeInTheDocument();
+
+    // Pedido de permissão real: exibe alerta (!) + comando + botões Deny / Allow / Always
+    let firstDecisionPromise: Promise<string>;
+    act(() => {
+      firstDecisionPromise = useAiActivityStore.getState().requestToolPermission({
+        toolName: "register_finance_transaction",
+        title: "Registrar no Financeiro",
+        commandPreview: "finance.despesa R$ 45.00 · Almoço",
+        providerLabel: "OpenAI",
+      });
+    });
+
+    const promptBox = await screen.findByTestId("island-ai-permission-prompt");
+    expect(promptBox).toHaveTextContent("finance.despesa R$ 45.00 · Almoço");
+    expect(screen.getByTestId("mascot-badge-bubble")).toHaveAttribute("data-badge-variant", "alert");
+
+    await user.click(within(promptBox).getByRole("button", { name: /Negar ação da IA \(Deny\)/i }));
+    expect(await firstDecisionPromise!).toBe("deny");
+
+    // Novo pedido aprovado com "Always": persiste no SQLite e libera automaticamente na próxima chamada
+    let secondDecisionPromise: Promise<string>;
+    act(() => {
+      secondDecisionPromise = useAiActivityStore.getState().requestToolPermission({
+        toolName: "schedule_agenda_event",
+        title: "Agendar na Agenda",
+        commandPreview: 'agenda.add "Dentista" (15:00)',
+        providerLabel: "OpenAI",
+      });
+    });
+
+    const promptBox2 = await screen.findByTestId("island-ai-permission-prompt");
+    await user.click(
+      within(promptBox2).getByRole("button", { name: /Sempre permitir esta ação da IA \(Always\)/i })
+    );
+    expect(await secondDecisionPromise!).toBe("always");
+    expect(useAiActivityStore.getState().alwaysAllowedTools).toContain("schedule_agenda_event");
+    expect(mockSetSetting).toHaveBeenCalledWith(
+      "ai_always_allowed_tools",
+      JSON.stringify(["schedule_agenda_event"])
+    );
+
+    // Próxima chamada da mesma ferramenta aprova imediatamente sem abrir novo prompt
+    const autoApproved = await useAiActivityStore.getState().requestToolPermission({
+      toolName: "schedule_agenda_event",
+      title: "Agendar na Agenda",
+      commandPreview: 'agenda.add "Reunião" (17:00)',
+      providerLabel: "OpenAI",
+    });
+    expect(autoApproved).toBe("always");
+    expect(screen.queryByTestId("island-ai-permission-prompt")).not.toBeInTheDocument();
   });
 });

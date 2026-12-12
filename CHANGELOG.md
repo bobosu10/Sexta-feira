@@ -8,6 +8,21 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.13.0] - 2026-12-12
+
+### Adicionado e Aprimorado — Etapa 12: Central de IA (Casinha), 4 Mini-Mascotes "Fontes de Poder", `Deny`/`Allow`/`Always` & Visual Soft Sem Bordas
+- **Central de IA na Casinha com 4 Mini-Mascotes "Fontes de Poder"** (`src/components/island/IslandAiHomeView.tsx`, `MinimalistPoroMascot.tsx`, `MascotRenderer.tsx`):
+  - Painel esquerdo com a Sexta-Feira energizada pela cor da fonte de poder/estado ativo, nome da IA, progresso em tempo real e botão **Expandir (`↗`)**.
+  - Painel direito em grade 2×2 limpa (sem textos redundantes) com os **4 mini-mascotes** (`Gemini`, `OpenAI`, `Claude`, `Local`): selecioná-los troca a fonte de poder da Sexta-Feira sem trocar de lugar com ela, disparando mini-animação elástica com olhos felizes, partículas estelares, selo de check verde e pulso de energia.
+  - Ao expandir (`↗`) ou quando há permissão pendente, o painel esquerdo amplia os detalhes enquanto os **4 mini-mascotes se empilham verticalmente à direita**.
+- **Fluxo interativo de permissões `Deny` / `Allow` / `Always`** (`src/stores/aiActivityStore.ts`, `src/lib/ai/localTools.ts`, `assistantOrchestrator.ts`, `DynamicIsland.tsx`):
+  - Ações mutáveis da IA abrem automaticamente a Casinha expandida com iluminação âmbar, badge `!` no mascote, prévia do comando e botões **`Deny`**, **`Allow`** e **`Always`** (com persistência local das regras `Always` no SQLite e revogação rápida).
+- **Visual soft sem bordas rígidas + Iluminação ambiente no Chat e nos cartões** (`DynamicIsland.tsx`, `IslandChatAiSelector.tsx`, `IslandSpotifyMiniPlayer.tsx`, `HubSidebar.tsx`, `HubApp.tsx`):
+  - Removidas bordas duras em toda a Ilha e cabeçalho/sidebar do Hub em favor de superfícies elevadas suaves e fluidas.
+  - Adicionado gradiente radial de iluminação ambiente refletindo o estado/atividade atual da Sexta-Feira diretamente no fundo do cartão do Chat, na Casinha e nos cartões de resposta.
+
+---
+
 ## [0.12.0] - 2026-12-12
 
 ### Adicionado — Etapa 11: Nova Barra Superior da Ilha, Visão Chat com Seletor Inferior & Retorno do Botão Hub

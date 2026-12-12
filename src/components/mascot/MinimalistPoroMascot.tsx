@@ -33,6 +33,9 @@ export interface MascotPresentationProps {
   handsOverride?: boolean;
   wavingHandStyle?: "circle" | "pill";
   badgeBubble?: boolean;
+  badgeVariant?: "dots" | "alert";
+  /** Sobrescreve a cor de energia/iluminação do mascote (ex.: fonte de poder ativa) */
+  accentOverride?: { hex: string; rimHex: string; rgb: string } | null;
   glowIntensity?: "normal" | "intense";
   /** Permite clicar no pet para fazer carinho (reação feliz com estrelas) */
   interactive?: boolean;
@@ -59,6 +62,8 @@ export function MinimalistPoroMascot({
   handsOverride,
   wavingHandStyle = "circle",
   badgeBubble = false,
+  badgeVariant = "dots",
+  accentOverride = null,
   glowIntensity = "normal",
   interactive = false,
   trackPointer = false,
@@ -66,7 +71,15 @@ export function MinimalistPoroMascot({
   onPet,
 }: MinimalistPoroMascotProps) {
   const uid = useId().replace(/:/g, "");
-  const meta = MASCOT_STATE_META[state];
+  const baseMeta = MASCOT_STATE_META[state];
+  const meta = accentOverride
+    ? {
+        ...baseMeta,
+        hex: accentOverride.hex,
+        rimHex: accentOverride.rimHex,
+        rgb: accentOverride.rgb,
+      }
+    : baseMeta;
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const petTimerRef = useRef<number | null>(null);
   const [isBlinking, setIsBlinking] = useState(false);
@@ -855,26 +868,44 @@ export function MinimalistPoroMascot({
             </motion.g>
           )}
 
-          {/* Mini bolha expressiva (...) no topo esquerdo (ex.: beat de boas-vindas na intro) */}
+          {/* Mini bolha expressiva (...) ou alerta (!) no topo esquerdo */}
           {badgeBubble && (
             <motion.g
               data-testid="mascot-badge-bubble"
+              data-badge-variant={badgeVariant}
               initial={{ opacity: 0, scale: 0.65, y: 4 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ type: "spring", stiffness: 460, damping: 24 }}
               style={{ transformOrigin: "34px 27px" }}
             >
-              <circle
-                cx="34"
-                cy="27"
-                r="10.2"
-                fill="#38BDF8"
-                stroke="#07070C"
-                strokeWidth="2.4"
-              />
-              <circle cx="29.6" cy="27" r="1.45" fill="#0B1220" />
-              <circle cx="34" cy="27" r="1.45" fill="#0B1220" />
-              <circle cx="38.4" cy="27" r="1.45" fill="#0B1220" />
+              {badgeVariant === "alert" ? (
+                <>
+                  <circle
+                    cx="34"
+                    cy="27"
+                    r="10.4"
+                    fill="#F59E0B"
+                    stroke="#07070C"
+                    strokeWidth="2.4"
+                  />
+                  <rect x="32.6" y="21.4" width="2.8" height="7.4" rx="1.4" fill="#120B02" />
+                  <circle cx="34" cy="31.8" r="1.55" fill="#120B02" />
+                </>
+              ) : (
+                <>
+                  <circle
+                    cx="34"
+                    cy="27"
+                    r="10.2"
+                    fill="#38BDF8"
+                    stroke="#07070C"
+                    strokeWidth="2.4"
+                  />
+                  <circle cx="29.6" cy="27" r="1.45" fill="#0B1220" />
+                  <circle cx="34" cy="27" r="1.45" fill="#0B1220" />
+                  <circle cx="38.4" cy="27" r="1.45" fill="#0B1220" />
+                </>
+              )}
             </motion.g>
           )}
         </motion.g>

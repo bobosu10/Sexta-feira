@@ -50,12 +50,12 @@ export function HubSidebar({
   return (
     <aside
       aria-label="Navegação principal do Hub"
-      className={`relative flex h-full shrink-0 flex-col border-r border-white/[0.07] bg-[#0D0D14] transition-[width] duration-200 ease-out ${
+      className={`relative flex h-full shrink-0 flex-col bg-[#0B0B11] transition-[width] duration-200 ease-out ${
         collapsed ? "w-[78px]" : "w-[248px]"
       }`}
     >
       {/* Cabeçalho da marca */}
-      <div className="flex h-[74px] items-center justify-between border-b border-white/[0.06] px-4">
+      <div className="flex h-[74px] items-center justify-between px-4">
         <div className="flex min-w-0 items-center gap-3">
           <MascotRenderer state="idle" size={34} interactive trackPointer />
           {!collapsed && (
@@ -102,7 +102,7 @@ export function HubSidebar({
                 <motion.span
                   layoutId="hub-sidebar-active"
                   transition={{ type: "spring", stiffness: 460, damping: 34 }}
-                  className="absolute inset-0 rounded-xl border border-violet-500/35 bg-violet-500/[0.13]"
+                  className="absolute inset-0 rounded-xl bg-violet-500/[0.15]"
                 />
               )}
 
@@ -129,7 +129,7 @@ export function HubSidebar({
       </nav>
 
       {/* Rodape com status do banco local */}
-      <div className="border-t border-white/[0.06] px-3.5 py-3">
+      <div className="px-3.5 py-3">
         <div
           className={`flex items-center gap-2.5 rounded-xl bg-white/[0.03] px-2.5 py-2 ${
             collapsed ? "justify-center" : ""

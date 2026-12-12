@@ -235,8 +235,8 @@ export function HubApp({ initialTab }: HubAppProps) {
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Cabecalho superior contextual */}
-        <header className="flex h-[64px] shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#0A0A10]/90 px-7">
+        {/* Cabecalho superior contextual (soft sem borda dura) */}
+        <header className="flex h-[64px] shrink-0 items-center justify-between bg-[#09090D]/90 px-7">
           <div className="flex items-center gap-3">
             <h1 className="text-[15px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
               {currentNav.label}
@@ -251,7 +251,7 @@ export function HubApp({ initialTab }: HubAppProps) {
               onClick={() => void refreshData()}
               title="Atualizar dados do banco local"
               aria-label="Atualizar dados do banco local"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#9898AD] transition-colors duration-150 hover:bg-white/[0.08] hover:text-[#F4F4F8] active:scale-95"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-white/65 transition-colors duration-150 hover:bg-white/[0.12] hover:text-white active:scale-95"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
             </button>

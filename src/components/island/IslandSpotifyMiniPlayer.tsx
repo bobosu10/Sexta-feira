@@ -407,10 +407,10 @@ export function IslandSpotifyMiniPlayer({
       aria-pressed={showLyrics}
       aria-label={showLyrics ? "Ocultar letra da música" : "Mostrar letra da música"}
       title={showLyrics ? "Fechar letra" : "Ver letra da música"}
-      className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+      className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
         showLyrics
-          ? "border-white bg-white text-[#040406]"
-          : "border-white/18 bg-white/[0.06] text-white/90 hover:bg-white/[0.14] hover:text-white"
+          ? "bg-white text-[#040406]"
+          : "bg-white/[0.08] text-white/90 hover:bg-white/[0.16] hover:text-white"
       }`}
     >
       <AlignLeft className="h-3.5 w-3.5" />
@@ -567,7 +567,7 @@ export function IslandSpotifyMiniPlayer({
         {/* Coluna Esquerda: Capa em destaque + metadados + controles brancos */}
         <div
           data-testid="island-spotify-lyrics-left"
-          className="flex w-[206px] shrink-0 flex-col justify-between gap-2.5 border-r border-white/[0.08] pr-3.5"
+          className="flex w-[206px] shrink-0 flex-col justify-between gap-2.5 pr-1"
         >
           <button
             type="button"
@@ -625,7 +625,7 @@ export function IslandSpotifyMiniPlayer({
               Letra
             </span>
             {lyricsState.result?.syncedLines.length ? (
-              <span className="rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[9.5px] font-medium text-white/75">
+              <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[9.5px] font-medium text-white/75">
                 Sincronizada
               </span>
             ) : null}
@@ -639,7 +639,7 @@ export function IslandSpotifyMiniPlayer({
             onTouchStart={() => {
               userScrolledUntilRef.current = Date.now() + 4500;
             }}
-            className="island-scroll h-[242px] overflow-y-auto rounded-2xl border border-white/[0.08] bg-white/[0.03] px-2.5"
+            className="island-scroll h-[242px] overflow-y-auto rounded-2xl bg-white/[0.04] px-2.5"
             style={{
               maskImage:
                 "linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)",
@@ -693,7 +693,7 @@ export function IslandSpotifyMiniPlayer({
               <p className="truncate text-[14.5px] font-semibold tracking-[-0.02em] text-white group-hover:underline">
                 {playback.title || "Spotify"}
               </p>
-              <span className="shrink-0 rounded-full border border-white/15 bg-white/[0.06] px-1.5 py-px text-[9.5px] font-medium text-white/75">
+              <span className="shrink-0 rounded-full bg-white/[0.08] px-1.5 py-px text-[9.5px] font-medium text-white/75">
                 {playback.source === "spotify-api" ? "API" : "Windows"}
               </span>
             </div>
