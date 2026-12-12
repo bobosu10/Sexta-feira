@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.14.7] - 2026-12-12
+
+### Adicionado e Corrigido
+- **Prévias reais de mensagens e contagem de não lidas no WhatsApp da Ilha (GOWA v10)** (`src/lib/whatsapp/gowaClient.ts`, `src/stores/whatsappStore.ts`, `src/components/island/IslandWhatsAppView.tsx`, `src/components/island/DynamicIsland.tsx`, `whatsappService.test.ts`):
+  - Adicionado `enrichGowaChatsWithPreviews()` para hidratar as 15 conversas mais recentes do GOWA v10 (onde `GET /chats` não inclui texto nem contador) com a prévia da última mensagem (`"Sam: the build is green"`, `"Você: ..."`, `[Foto]`, `[Áudio]`, `[Figurinha]`) e o contador real de mensagens não lidas com badge verde (`2`, `5`, pílula `X não lidas`) e destaque esverdeado nas linhas não lidas.
+  - Filtrado `status@broadcast` / `@broadcast` / `@newsletter` da lista de conversas, ordenada a conversa aberta em ordem cronológica (mais recente embaixo) e adicionado controle persistente local de leitura (`markWhatsAppReadLocally`) integrado ao toggle **Marcar como lida ao abrir uma conversa**.
+  - Feedback temporário de envio na Ilha agora desaparece automaticamente após ~4s e a Ilha sincroniza silenciosamente a cada 15s quando o GOWA está ativo.
+
+---
+
 ## [0.14.6] - 2026-12-12
 
 ### Corrigido

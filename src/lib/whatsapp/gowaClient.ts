@@ -91,18 +91,58 @@ function pickNumber(obj: Record<string, unknown>, keys: string[]): number {
   return 0;
 }
 
+const WHATSAPP_READ_MAP_STORAGE_KEY = "sexta_feira_whatsapp_read_map";
+
+function parseTimestampMs(isoOrEpoch: string | null | undefined): number {
+  if (!isoOrEpoch) return 0;
+  const num = Number(isoOrEpoch);
+  if (Number.isFinite(num) && num > 0) {
+    return num > 1e12 ? num : num * 1000;
+  }
+  const parsed = Date.parse(isoOrEpoch);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function formatMediaLabel(mediaType: string): string {
+  const norm = mediaType.trim().toLowerCase();
+  if (!norm) return "[Mídia]";
+  if (norm.includes("image") || norm.includes("photo")) return "[Foto]";
+  if (norm.includes("video")) return "[Vídeo]";
+  if (norm.includes("audio") || norm.includes("ptt") || norm.includes("voice")) return "[Áudio]";
+  if (norm.includes("sticker")) return "[Figurinha]";
+  if (norm.includes("doc") || norm.includes("pdf") || norm.includes("file")) return "[Documento]";
+  return "[Mídia]";
+}
+
+export function loadWhatsAppReadMap(): Record<string, number> {
+  try {
+    const raw = window.localStorage.getItem(WHATSAPP_READ_MAP_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return {};
+    return parsed as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+
+export function markWhatsAppReadLocally(chatJid: string, upToMs = Date.now()): void {
+  if (!chatJid) return;
+  try {
+    const map = loadWhatsAppReadMap();
+    map[chatJid] = Math.max(map[chatJid] ?? 0, upToMs);
+    window.localStorage.setItem(WHATSAPP_READ_MAP_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignora erro de storage
+  }
+}
+
 /**
  * Formata timestamp ISO/epoch para rótulo curto estilo notch ("agora", "4 min", "2 h").
  */
 export function formatRelativeChatTime(isoOrEpoch: string | null | undefined): string {
-  if (!isoOrEpoch) return "";
-  const parsed = Number.isFinite(Number(isoOrEpoch))
-    ? Number(isoOrEpoch) > 1e12
-      ? Number(isoOrEpoch)
-      : Number(isoOrEpoch) * 1000
-    : Date.parse(isoOrEpoch);
-
-  if (!Number.isFinite(parsed)) return "";
+  const parsed = parseTimestampMs(isoOrEpoch);
+  if (!parsed) return "";
   const diffSec = Math.max(0, Math.floor((Date.now() - parsed) / 1000));
   if (diffSec < 60) return "agora";
   const diffMin = Math.floor(diffSec / 60);
@@ -449,7 +489,81 @@ export async function fetchGowaChats(config: GowaConnectionConfig, limit = 30): 
         isGroup: jid.endsWith("@g.us"),
       };
     })
-    .filter((c) => Boolean(c.jid || c.phone));
+    .filter(
+      (c) =>
+        Boolean(c.jid || c.phone) &&
+        c.jid !== "status@broadcast" &&
+        !c.jid.endsWith("@broadcast") &&
+        !c.jid.endsWith("@newsletter")
+    );
+}
+
+/**
+ * Hidrata prévia da última mensagem e contagem de não lidas para GOWA v10
+ * (onde `GET /chats` retorna apenas metadados e não traz `last_message` nem `unread_count`).
+ */
+export async function enrichGowaChatsWithPreviews(
+  config: GowaConnectionConfig,
+  chats: GowaChatThread[],
+  readMap: Record<string, number> = loadWhatsAppReadMap(),
+  maxChats = 15
+): Promise<GowaChatThread[]> {
+  if (chats.length === 0) return chats;
+
+  const targetSlice = chats.slice(0, maxChats);
+  const restSlice = chats.slice(maxChats);
+
+  const enrichedHead = await Promise.all(
+    targetSlice.map(async (chat) => {
+      if (!chat.jid || (chat.lastMessage && chat.unreadCount > 0)) {
+        return chat;
+      }
+
+      try {
+        const msgs = await fetchGowaChatMessages(config, chat.jid, 12);
+        if (msgs.length === 0) return chat;
+
+        const latest = msgs[msgs.length - 1];
+        const firstName = latest.senderName.split(/\s+/)[0]?.trim() ?? "";
+
+        let preview = chat.lastMessage;
+        if (!preview) {
+          if (latest.fromMe) {
+            preview = `Você: ${latest.body}`;
+          } else if (chat.isGroup && firstName) {
+            preview = `${firstName}: ${latest.body}`;
+          } else {
+            preview = latest.body;
+          }
+        }
+
+        let unreadCount = chat.unreadCount;
+        if (unreadCount === 0) {
+          const readCutoffMs = readMap[chat.jid] ?? 0;
+          let count = 0;
+          for (let i = msgs.length - 1; i >= 0; i -= 1) {
+            const m = msgs[i];
+            if (m.fromMe) break;
+            const msgMs = parseTimestampMs(m.timestamp);
+            if (readCutoffMs > 0 && msgMs > 0 && msgMs <= readCutoffMs) break;
+            count += 1;
+          }
+          unreadCount = count;
+        }
+
+        return {
+          ...chat,
+          lastMessage: preview,
+          lastMessageAt: chat.lastMessageAt || latest.timestamp || null,
+          unreadCount,
+        };
+      } catch {
+        return chat;
+      }
+    })
+  );
+
+  return [...enrichedHead, ...restSlice];
 }
 
 /**
@@ -511,13 +625,19 @@ export async function fetchGowaChatMessages(
 
   return rawList
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
-    .map((item, idx) => ({
-      id: pickString(item, ["id", "message_id"]) || `msg_${idx}`,
-      fromMe: Boolean(item.is_from_me ?? item.from_me ?? item.fromMe),
-      senderName: pickString(item, ["sender_name", "push_name", "sender"]) || "",
-      body: pickString(item, ["content", "text", "body", "message"]) || "[mídia]",
-      timestamp: pickString(item, ["timestamp", "created_at"]) || "",
-    }));
+    .map((item, idx) => {
+      const content = pickString(item, ["content", "text", "body", "message"]);
+      const mediaType = pickString(item, ["media_type", "type"]);
+      return {
+        id: pickString(item, ["id", "message_id"]) || `msg_${idx}`,
+        fromMe: Boolean(item.is_from_me ?? item.from_me ?? item.fromMe),
+        senderName:
+          pickString(item, ["sender_display_name", "sender_name", "push_name", "sender"]) || "",
+        body: content || formatMediaLabel(mediaType),
+        timestamp: pickString(item, ["timestamp", "created_at"]) || "",
+      };
+    })
+    .sort((a, b) => parseTimestampMs(a.timestamp) - parseTimestampMs(b.timestamp));
 }
 
 /**

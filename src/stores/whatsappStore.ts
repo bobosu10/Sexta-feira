@@ -6,10 +6,13 @@ import {
 } from "@/lib/tauriBridge";
 import {
   checkGowaStatus,
+  enrichGowaChatsWithPreviews,
   fetchGowaChatMessages,
   fetchGowaChats,
   fetchGowaContacts,
+  loadWhatsAppReadMap,
   markGowaChatAsRead,
+  markWhatsAppReadLocally,
   requestGowaQrLogin,
   type GowaChatThread,
   type GowaContactItem,
@@ -44,6 +47,19 @@ export const EMPTY_GOWA_STATUS: GowaStatusInfo = {
   deviceId: null,
   detail: "Gateway GOWA não conectado.",
 };
+
+let feedbackAutoHideTimer: number | null = null;
+
+function scheduleFeedbackClear(clearFn: () => void, delayMs = 4200): void {
+  if (typeof window === "undefined") return;
+  if (feedbackAutoHideTimer !== null) {
+    window.clearTimeout(feedbackAutoHideTimer);
+  }
+  feedbackAutoHideTimer = window.setTimeout(() => {
+    feedbackAutoHideTimer = null;
+    clearFn();
+  }, delayMs);
+}
 
 function resolveGowaConfig(
   cfg: WhatsAppConfig,
@@ -284,10 +300,18 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
         void saveWhatsAppConfig({ gowaDeviceId: status.deviceId }).catch(() => {});
       }
 
-      const [chats, remoteContacts] = await Promise.all([
+      const [rawChats, remoteContacts] = await Promise.all([
         fetchGowaChats(effectiveCfg, 40).catch(() => get().chats),
         fetchGowaContacts(effectiveCfg).catch(() => get().remoteContacts),
       ]);
+
+      // Hidrata prévia das mensagens e contagem de não lidas nas conversas recentes (GOWA v10)
+      const chats = await enrichGowaChatsWithPreviews(
+        effectiveCfg,
+        rawChats,
+        loadWhatsAppReadMap(),
+        15
+      );
 
       // Ordena não lidas primeiro, depois mais recentes
       const sortedChats = [...chats].sort((a, b) => {
@@ -429,6 +453,7 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
 
   markChatRead: async (chatJid) => {
     const { config, gowaStatus } = get();
+    markWhatsAppReadLocally(chatJid, Date.now());
     // Atualiza otimisticamente o badge na UI
     set((s) => ({
       chats: s.chats.map((c) => (c.jid === chatJid ? { ...c, unreadCount: 0 } : c)),
@@ -486,8 +511,25 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
         configOverride: resolveGowaConfig(config, gowaStatus.deviceId),
       });
 
-      // Atualiza a conversa aberta otimisticamente
+      const nowIso = new Date().toISOString();
+      if (options?.recipientJid) {
+        markWhatsAppReadLocally(options.recipientJid, Date.now());
+      }
+
+      // Atualiza a conversa aberta e a prévia na lista otimisticamente
       set((s) => ({
+        chats: options?.recipientJid
+          ? s.chats.map((c) =>
+              c.jid === options.recipientJid
+                ? {
+                    ...c,
+                    lastMessage: `Você: ${message.trim()}`,
+                    lastMessageAt: nowIso,
+                    unreadCount: 0,
+                  }
+                : c
+            )
+          : s.chats,
         activeThreadMessages: [
           ...s.activeThreadMessages,
           {
@@ -495,13 +537,18 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
             fromMe: true,
             senderName: "Você",
             body: message.trim(),
-            timestamp: new Date().toISOString(),
+            timestamp: nowIso,
           },
         ],
       }));
 
       await get().hydrate();
       set({ sending: false, feedback: res.summary });
+      scheduleFeedbackClear(() => {
+        if (get().feedback === res.summary) {
+          set({ feedback: null });
+        }
+      });
       return res;
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Não foi possível enviar a mensagem.";

@@ -834,8 +834,10 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
 
   it("abre visão WhatsApp na Ilha com pet à esquerda, lista rolável de >3 não lidas, pesquisa de contato sem não lidas e leitura automática", async () => {
     const user = userEvent.setup();
+    const originalSyncGowa = useWhatsAppStore.getState().syncGowa;
     useAssistantStore.setState({ isExpanded: true });
     useWhatsAppStore.setState({
+      syncGowa: vi.fn().mockResolvedValue(undefined),
       config: { ...DEFAULT_WHATSAPP_CONFIG, mode: "desktop", markReadOnOpen: true },
       chats: [
         {
@@ -931,5 +933,6 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       within(waView).getByRole("button", { name: /Abrir painel completo do WhatsApp no Hub/i })
     );
     expect(mockOpenHubWindow).toHaveBeenCalledWith("whatsapp");
+    useWhatsAppStore.setState({ syncGowa: originalSyncGowa });
   });
 });

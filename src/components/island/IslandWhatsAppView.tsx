@@ -527,7 +527,7 @@ export function IslandWhatsAppView({
                   }
                   className={`flex h-[34px] shrink-0 items-center justify-between gap-2 rounded-xl px-2.5 text-left transition-colors active:scale-[0.99] ${
                     hasUnread
-                      ? "bg-[#15221B]/90 hover:bg-[#1B2C23]"
+                      ? "bg-[#16271D]/95 hover:bg-[#1D3326]"
                       : "bg-transparent hover:bg-white/[0.06]"
                   }`}
                 >
@@ -535,15 +535,15 @@ export function IslandWhatsAppView({
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
                         hasUnread
-                          ? "bg-[#25D366]/25 text-[#4ADE80]"
-                          : "bg-white/[0.1] text-white/60"
+                          ? "bg-[#25D366]/28 text-[#4ADE80]"
+                          : "bg-white/[0.1] text-white/55"
                       }`}
                     >
                       {getInitials(chat.name)}
                     </span>
 
                     <span
-                      className={`shrink-0 max-w-[116px] truncate text-[12px] ${
+                      className={`shrink-0 max-w-[118px] truncate text-[12px] ${
                         hasUnread ? "font-semibold text-white" : "font-medium text-white/55"
                       }`}
                     >
@@ -556,7 +556,7 @@ export function IslandWhatsAppView({
 
                     <span
                       className={`min-w-0 flex-1 truncate text-[11.5px] ${
-                        hasUnread ? "text-white/75" : "text-white/40"
+                        hasUnread ? "text-white/80" : "text-white/38"
                       }`}
                     >
                       {chat.lastMessage}

@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   checkGowaStatus,
+  enrichGowaChatsWithPreviews,
   fetchGowaChats,
   formatRelativeChatTime,
+  markWhatsAppReadLocally,
   requestGowaQrLogin,
 } from "./gowaClient";
 import {
@@ -232,6 +234,121 @@ describe("whatsappService — telefones, links, contatos e envio híbrido", () =
       expect(qr.deviceId).toBe("sexta-feira");
       expect(qr.qrLink).toBe("http://127.0.0.1:3000/statics/qrcode/scan-qr-test.png");
       expect(qr.qrDurationSec).toBe(30);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("filtra status@broadcast e hidrata prévia + contagem de não lidas do GOWA v10", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      // 1) GET /chats com status@broadcast + 1 grupo + 1 chat respondido
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            results: {
+              data: [
+                { jid: "status@broadcast", name: "Status", last_message_time: "2026-12-12T17:10:00Z" },
+                { jid: "120363001@g.us", name: "Coucou team", last_message_time: "2026-12-12T17:05:40Z" },
+                { jid: "5511999990009@s.whatsapp.net", name: "Hugo", last_message_time: "2026-12-12T17:00:00Z" },
+              ],
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      // 2) Mensagens do grupo (2 recebidas após 1 minha)
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            results: {
+              data: [
+                {
+                  id: "m3",
+                  sender_display_name: "Sam Silva",
+                  content: "the build is green",
+                  is_from_me: false,
+                  timestamp: "2026-12-12T17:05:40Z",
+                },
+                {
+                  id: "m2",
+                  sender_display_name: "Ana",
+                  content: "rodando testes",
+                  is_from_me: false,
+                  timestamp: "2026-12-12T17:05:10Z",
+                },
+                {
+                  id: "m1",
+                  sender_display_name: "Você",
+                  content: "subi o PR",
+                  is_from_me: true,
+                  timestamp: "2026-12-12T17:01:00Z",
+                },
+              ],
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      // 3) Mensagens do Hugo (última enviada por mim -> 0 não lidas)
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            results: {
+              data: [
+                {
+                  id: "h1",
+                  sender_display_name: "Você",
+                  content: "Sending you the deck",
+                  is_from_me: true,
+                  timestamp: "2026-12-12T17:00:00Z",
+                },
+              ],
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    try {
+      const chats = await fetchGowaChats(DEFAULT_WHATSAPP_CONFIG);
+      expect(chats).toHaveLength(2);
+      expect(chats.some((c) => c.jid === "status@broadcast")).toBe(false);
+
+      const enriched = await enrichGowaChatsWithPreviews(DEFAULT_WHATSAPP_CONFIG, chats, {});
+      expect(enriched[0].name).toBe("Coucou team");
+      expect(enriched[0].lastMessage).toBe("Sam: the build is green");
+      expect(enriched[0].unreadCount).toBe(2);
+
+      expect(enriched[1].name).toBe("Hugo");
+      expect(enriched[1].lastMessage).toBe("Você: Sending you the deck");
+      expect(enriched[1].unreadCount).toBe(0);
+
+      // Marcando localmente como lido até 17:06 zera a contagem na próxima hidratação
+      markWhatsAppReadLocally("120363001@g.us", Date.parse("2026-12-12T17:06:00Z"));
+      fetchSpy.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            results: {
+              data: [
+                {
+                  id: "m3",
+                  sender_display_name: "Sam Silva",
+                  content: "the build is green",
+                  is_from_me: false,
+                  timestamp: "2026-12-12T17:05:40Z",
+                },
+              ],
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+      const afterRead = await enrichGowaChatsWithPreviews(
+        DEFAULT_WHATSAPP_CONFIG,
+        [chats[0]]
+      );
+      expect(afterRead[0].unreadCount).toBe(0);
     } finally {
       fetchSpy.mockRestore();
     }

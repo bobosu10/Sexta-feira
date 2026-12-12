@@ -295,6 +295,15 @@ export function DynamicIsland() {
     };
   }, [setAssistantMode, setMuted, hydrateAiPermissions, hydrateWhatsApp, setAiPermissionGateEnabled]);
 
+  // Sincronização silenciosa periódica do WhatsApp (GOWA) para manter mensagens não lidas atualizadas na Ilha
+  useEffect(() => {
+    if (whatsappConfig.mode !== "gowa" || !whatsappConfig.showMessagesInNotch) return;
+    const interval = window.setInterval(() => {
+      void syncWhatsAppGowa(true);
+    }, 15_000);
+    return () => window.clearInterval(interval);
+  }, [whatsappConfig.mode, whatsappConfig.showMessagesInNotch, syncWhatsAppGowa]);
+
   // Quando uma ação da IA solicita permissão (Deny / Allow / Always), traz a Ilha à frente na Casinha expandida
   useEffect(() => {
     if (!pendingAiPermission) return;
