@@ -8,6 +8,20 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.9.7] - 2026-12-11
+
+### Aprimorado
+- **Motor contínuo de abertura em Canvas 2D HiDPI + GSAP Master Timeline (60–120 fps)** (`src/components/island/introCanvasRenderer.ts`, `IslandIntroStage.tsx`, `DynamicIsland.tsx`, `MinimalistPoroMascot.tsx`):
+  - Substituída a intro baseada em `setTimeout` + troca seca de JSX por uma **timeline GSAP unificada** renderizada em um único `<canvas>` HiDPI sem realocação de textura, entregando fluidez contínua de ponta a ponta.
+  - **Nuvem 3D de 76 estrelas orbitais** com ordenação de profundidade (passam atrás e na frente do pet com parallax suave) e glow radial aveludado nativo em Canvas.
+  - **Morphing contínuo dos olhos** (`^ ^` → piscada suave → `• •` com brilho especular), mãozinha direita em cápsula acenando com *follow-through*, bolinha `•••` com onda animada e antecipação elástica (*squash & stretch*).
+  - **Caminhada parabólica real dos 4 mini-pets coloridos** no ato final (passinhos elásticos, pezinhos alternados, balanço de mãozinhas, sombra colorida que contrai no salto e pouso macio na formação 2×2).
+  - **Handoff contínuo sem cortes (`dock`):** a própria pílula contrai de `420 × 120 px` até `264 × 48 px` enquanto todos os 5 personagens e o título `"Sexta-Feira"` pousam pixel a pixel nas coordenadas exatas do modo compacto.
+  - Removido o filtro SVG pesado `<feDropShadow>` de `MinimalistPoroMascot.tsx` para eliminar repintura em CPU no WebView2 durante o uso 24/7.
+- **Validação completa (`pnpm verify`):** 34 testes Vitest (incluindo verificação da timeline GSAP em todas as 5 fases e contração real da pílula) + build limpo + 6 testes unitários Rust.
+
+---
+
 ## [0.9.6] - 2026-12-11
 
 ### Aprimorado

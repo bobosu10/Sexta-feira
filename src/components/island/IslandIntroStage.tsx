@@ -1,209 +1,555 @@
-import { useEffect, useState } from "react";
-import { motion } from "motion/react";
-import { MascotRenderer } from "@/components/mascot/MascotRenderer";
-import { MiniMascotSquad } from "@/components/mascot/MiniMascotSquad";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import gsap from "gsap";
+import {
+  COMPACT_PILL_HEIGHT,
+  COMPACT_PILL_WIDTH,
+  createInitialIntroScene,
+  createStarfield,
+  drawIntroScene,
+  INTRO_PILL_HEIGHT,
+  INTRO_PILL_WIDTH,
+} from "./introCanvasRenderer";
 
-export type IntroStagePhase = "smile" | "wave" | "charm" | "march";
+export type IntroStagePhase = "smile" | "wave" | "charm" | "march" | "dock";
 
-export const INTRO_TIMINGS_MS = {
-  wave: 1050,
-  charm: 2150,
-  march: 2700,
-  complete: 4450,
+export const INTRO_TIMINGS_SEC = {
+  wave: 1.18,
+  charm: 2.35,
+  march: 3.05,
+  dock: 4.72,
+  complete: 5.3,
 } as const;
 
-// Partículas sutis em órbita elíptica ao redor do pet na chegada (referência visual 1)
-const SPARKLE_RING_DOTS: ReadonlyArray<{
-  cx: number;
-  cy: number;
-  r: number;
-  delay: number;
-  duration: number;
-  tint: string;
-}> = [
-  { cx: 66, cy: 52, r: 1.15, delay: 0.05, duration: 1.7, tint: "#FFFFFF" },
-  { cx: 80, cy: 40, r: 0.9, delay: 0.35, duration: 1.9, tint: "#DDD6FE" },
-  { cx: 98, cy: 31, r: 1.35, delay: 0.12, duration: 1.6, tint: "#FFFFFF" },
-  { cx: 118, cy: 25, r: 1.0, delay: 0.45, duration: 2.0, tint: "#E9D5FF" },
-  { cx: 142, cy: 21, r: 1.2, delay: 0.22, duration: 1.8, tint: "#FFFFFF" },
-  { cx: 168, cy: 19, r: 0.95, delay: 0.55, duration: 1.7, tint: "#C4B5FD" },
-  { cx: 196, cy: 20, r: 1.3, delay: 0.18, duration: 1.9, tint: "#FFFFFF" },
-  { cx: 222, cy: 23, r: 1.0, delay: 0.4, duration: 1.6, tint: "#DDD6FE" },
-  { cx: 246, cy: 29, r: 1.35, delay: 0.08, duration: 1.8, tint: "#FFFFFF" },
-  { cx: 266, cy: 38, r: 1.05, delay: 0.5, duration: 2.0, tint: "#E9D5FF" },
-  { cx: 280, cy: 49, r: 1.2, delay: 0.28, duration: 1.7, tint: "#FFFFFF" },
-  { cx: 274, cy: 64, r: 0.95, delay: 0.62, duration: 1.8, tint: "#C4B5FD" },
-  { cx: 258, cy: 76, r: 1.3, delay: 0.16, duration: 1.6, tint: "#FFFFFF" },
-  { cx: 236, cy: 84, r: 1.0, delay: 0.48, duration: 1.9, tint: "#DDD6FE" },
-  { cx: 210, cy: 90, r: 1.25, delay: 0.24, duration: 1.7, tint: "#FFFFFF" },
-  { cx: 182, cy: 93, r: 0.9, delay: 0.58, duration: 2.0, tint: "#E9D5FF" },
-  { cx: 152, cy: 92, r: 1.35, delay: 0.1, duration: 1.8, tint: "#FFFFFF" },
-  { cx: 126, cy: 87, r: 1.0, delay: 0.42, duration: 1.6, tint: "#C4B5FD" },
-  { cx: 102, cy: 79, r: 1.2, delay: 0.2, duration: 1.9, tint: "#FFFFFF" },
-  { cx: 82, cy: 69, r: 0.95, delay: 0.52, duration: 1.7, tint: "#DDD6FE" },
-  { cx: 70, cy: 59, r: 1.1, delay: 0.3, duration: 1.8, tint: "#FFFFFF" },
-  { cx: 112, cy: 46, r: 0.85, delay: 0.65, duration: 1.5, tint: "#F5F3FF" },
-  { cx: 234, cy: 52, r: 0.85, delay: 0.38, duration: 1.6, tint: "#F5F3FF" },
-  { cx: 162, cy: 31, r: 0.8, delay: 0.26, duration: 1.5, tint: "#FFFFFF" },
-];
-
 interface IslandIntroStageProps {
+  pillRef: RefObject<HTMLDivElement | null>;
   onComplete: () => void;
 }
 
 /**
- * Coreografia de abertura da Ilha Dinâmica Sexta-Feira:
- * 1. "smile": Apenas o pet centralizado com glow envolvente + poeira estelar, sorrindo.
- * 2. "wave": Olhos expressivos abrem e o pet acena animadamente com a mãozinha.
- * 3. "charm": Bolinha expressiva (...) aparece no pet antes de chamar a equipe.
- * 4. "march": O pet desliza para a esquerda e só então os 4 mini-pets coloridos
- *    surgem e caminham até o lado direito onde descansam naturalmente em 2x2.
+ * Palco cinematográfico da introdução da Sexta-Feira em Canvas 2D HiDPI + GSAP:
+ * - Uma única timeline contínua (60–120fps) sem cortes nem filtros SVG pesados.
+ * - 1. "smile": Pet solo centralizado com glow envolvente e nuvem 3D de estrelas, sorrindo.
+ * - 2. "wave": Piscada-morph contínua para olhos brilhantes + aceno fluido com mãozinha.
+ * - 3. "charm": Bolinha expressiva (...) + pulinho elástico de antecipação.
+ * - 4. "march": Pet desliza para a esquerda e só então os 4 mini-pets coloridos
+ *      caminham em fila com passinhos parabólicos até o lado direito (formação 2x2).
+ * - 5. "dock": A própria pílula contrai continuamente (420x120 → 264x48) enquanto
+ *      todos os personagens pousam exatamente nas coordenadas finais do modo compacto.
  */
-export function IslandIntroStage({ onComplete }: IslandIntroStageProps) {
+export function IslandIntroStage({ pillRef, onComplete }: IslandIntroStageProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
   const [phase, setPhase] = useState<IntroStagePhase>("smile");
 
   useEffect(() => {
-    const waveTimer = window.setTimeout(() => setPhase("wave"), INTRO_TIMINGS_MS.wave);
-    const charmTimer = window.setTimeout(() => setPhase("charm"), INTRO_TIMINGS_MS.charm);
-    const marchTimer = window.setTimeout(() => setPhase("march"), INTRO_TIMINGS_MS.march);
-    const doneTimer = window.setTimeout(() => onComplete(), INTRO_TIMINGS_MS.complete);
+    const canvas = canvasRef.current;
+    const pill = pillRef.current;
+    const ctx = canvas ? canvas.getContext("2d") : null;
+    const stars = createStarfield(76);
+    const scene = createInitialIntroScene();
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Configura buffer HiDPI fixo em 420x120 (zero realocação de textura durante o shrink!)
+    if (canvas && ctx) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(INTRO_PILL_WIDTH * dpr);
+      canvas.height = Math.round(INTRO_PILL_HEIGHT * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // Aplica dimensões e superfície iniciais diretamente no container da pílula
+    const applyPillGeometry = () => {
+      if (!pill) return;
+      const d = scene.dockProgress;
+      const radius = 30 - d * 6; // 30px → 24px
+      const borderAlpha = 0.24 - d * 0.16; // 0.24 → 0.08
+      const violetMix = 1 - d;
+
+      pill.style.width = `${scene.pillWidth}px`;
+      pill.style.height = `${scene.pillHeight}px`;
+      pill.style.borderRadius = `${radius}px`;
+      pill.style.borderColor =
+        violetMix > 0.04
+          ? `rgba(${Math.round(139 + 116 * d)}, ${Math.round(92 + 163 * d)}, ${Math.round(246 + 9 * d)}, ${borderAlpha.toFixed(3)})`
+          : "rgba(255, 255, 255, 0.08)";
+      pill.style.boxShadow =
+        violetMix > 0.04
+          ? `0 8px 24px -8px rgba(0, 0, 0, ${(0.65 - 0.1 * d).toFixed(2)}), 0 2px 16px -6px rgba(139, 92, 246, ${(0.22 * violetMix).toFixed(3)}), inset 0 1px 0 rgba(255, 255, 255, ${(0.07 - 0.02 * d).toFixed(3)})`
+          : "0 6px 18px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05)";
+    };
+
+    applyPillGeometry();
+
+    const startTimeMs = performance.now();
+    const renderFrame = () => {
+      applyPillGeometry();
+      if (!ctx) return;
+      const elapsedSec = (performance.now() - startTimeMs) / 1000;
+      drawIntroScene(ctx, scene, stars, elapsedSec);
+    };
+
+    // Desenha o primeiro frame imediatamente
+    renderFrame();
+
+    if (prefersReducedMotion) {
+      scene.petAlpha = 1;
+      scene.petX = COMPACT_PILL_WIDTH / 2;
+      scene.petY = COMPACT_PILL_HEIGHT / 2;
+      scene.petSize = 32;
+      scene.pillWidth = COMPACT_PILL_WIDTH;
+      scene.pillHeight = COMPACT_PILL_HEIGHT;
+      scene.dockProgress = 1;
+      renderFrame();
+
+      const fastTimer = window.setTimeout(() => {
+        onCompleteRef.current();
+      }, 450);
+
+      return () => {
+        window.clearTimeout(fastTimer);
+        if (pill) {
+          gsap.set(pill, {
+            clearProps: "width,height,borderRadius,borderColor,boxShadow",
+          });
+        }
+      };
+    }
+
+    const tl = gsap.timeline({
+      defaults: { overwrite: "auto" },
+      onUpdate: renderFrame,
+      onComplete: () => {
+        onCompleteRef.current();
+      },
+    });
+
+    // ================= FASE 1: "smile" (0.00s → 1.18s) =================
+    // Apenas o pet da Sexta-Feira no centro com glow envolvente + galáxia de estrelas, sorrindo
+    tl.to(
+      scene,
+      {
+        glowAlpha: 1,
+        glowScale: 1,
+        duration: 0.72,
+        ease: "power2.out",
+      },
+      0
+    )
+      .to(
+        scene,
+        {
+          sparkleAlpha: 1,
+          sparkleSpread: 1,
+          duration: 0.85,
+          ease: "power2.out",
+        },
+        0.05
+      )
+      .to(
+        scene,
+        {
+          petAlpha: 1,
+          petY: INTRO_PILL_HEIGHT / 2,
+          duration: 0.62,
+          ease: "power3.out",
+        },
+        0.04
+      )
+      .to(
+        scene,
+        {
+          petScaleX: 1,
+          petScaleY: 1,
+          duration: 0.7,
+          ease: "back.out(1.65)",
+        },
+        0.04
+      )
+      // Balanço gentil e alegre enquanto sorri no centro
+      .to(
+        scene,
+        {
+          petRotate: -0.045,
+          duration: 0.32,
+          ease: "sine.inOut",
+        },
+        0.58
+      )
+      .to(
+        scene,
+        {
+          petRotate: 0.035,
+          duration: 0.34,
+          ease: "sine.inOut",
+        },
+        0.9
+      );
+
+    // ================= FASE 2: "wave" (1.18s → 2.35s) =================
+    // Piscada-morph suave (^ ^ → piscada → • •) + mãozinhas emergindo + aceno fluido
+    tl.call(() => setPhase("wave"), undefined, INTRO_TIMINGS_SEC.wave)
+      .to(
+        scene,
+        {
+          eyeBlink: 1,
+          duration: 0.11,
+          ease: "power2.in",
+        },
+        INTRO_TIMINGS_SEC.wave
+      )
+      .to(
+        scene,
+        {
+          eyeSmile: 0,
+          duration: 0.06,
+          ease: "none",
+        },
+        INTRO_TIMINGS_SEC.wave + 0.09
+      )
+      .to(
+        scene,
+        {
+          eyeBlink: 0,
+          duration: 0.16,
+          ease: "power2.out",
+        },
+        INTRO_TIMINGS_SEC.wave + 0.12
+      )
+      .to(
+        scene,
+        {
+          gazeX: 0.24,
+          gazeY: -0.1,
+          duration: 0.28,
+          ease: "power2.out",
+        },
+        INTRO_TIMINGS_SEC.wave + 0.12
+      )
+      .to(
+        scene,
+        {
+          leftHandScale: 1,
+          rightHandScale: 1,
+          duration: 0.32,
+          ease: "back.out(2.1)",
+        },
+        INTRO_TIMINGS_SEC.wave + 0.08
+      )
+      // 3 oscilações contínuas do aceno com inclinação orgânica do corpo
+      .to(
+        scene,
+        {
+          rightHandWave: -0.14,
+          petRotate: -0.055,
+          petScaleX: 0.97,
+          petScaleY: 1.03,
+          duration: 0.22,
+          ease: "sine.inOut",
+        },
+        INTRO_TIMINGS_SEC.wave + 0.22
+      )
+      .to(
+        scene,
+        {
+          rightHandWave: -0.74,
+          petRotate: 0.045,
+          petScaleX: 1.02,
+          petScaleY: 0.98,
+          duration: 0.22,
+          ease: "sine.inOut",
+        },
+        INTRO_TIMINGS_SEC.wave + 0.44
+      )
+      .to(
+        scene,
+        {
+          rightHandWave: -0.16,
+          petRotate: -0.045,
+          petScaleX: 0.98,
+          petScaleY: 1.02,
+          duration: 0.22,
+          ease: "sine.inOut",
+        },
+        INTRO_TIMINGS_SEC.wave + 0.66
+      )
+      .to(
+        scene,
+        {
+          rightHandWave: -0.66,
+          petRotate: 0,
+          petScaleX: 1,
+          petScaleY: 1,
+          duration: 0.24,
+          ease: "sine.inOut",
+        },
+        INTRO_TIMINGS_SEC.wave + 0.88
+      );
+
+    // ================= FASE 3: "charm" (2.35s → 3.05s) =================
+    // Mãozinhas recolhem, bolinha azul (...) surge, pet olha para a direita e dá pulinho elástico
+    tl.call(() => setPhase("charm"), undefined, INTRO_TIMINGS_SEC.charm)
+      .to(
+        scene,
+        {
+          leftHandScale: 0,
+          rightHandScale: 0,
+          duration: 0.22,
+          ease: "power2.in",
+        },
+        INTRO_TIMINGS_SEC.charm - 0.05
+      )
+      .to(
+        scene,
+        {
+          bubbleScale: 1,
+          duration: 0.32,
+          ease: "back.out(2.25)",
+        },
+        INTRO_TIMINGS_SEC.charm + 0.06
+      )
+      .to(
+        scene,
+        {
+          gazeX: 0.64,
+          gazeY: 0.06,
+          duration: 0.28,
+          ease: "power2.out",
+        },
+        INTRO_TIMINGS_SEC.charm + 0.08
+      )
+      // Antecipação (squash) → pulinho animado (stretch) → pouso macio
+      .to(
+        scene,
+        {
+          petScaleX: 1.08,
+          petScaleY: 0.92,
+          petY: INTRO_PILL_HEIGHT / 2 + 3,
+          duration: 0.14,
+          ease: "power2.in",
+        },
+        INTRO_TIMINGS_SEC.charm + 0.22
+      )
+      .to(
+        scene,
+        {
+          petScaleX: 0.94,
+          petScaleY: 1.07,
+          petY: INTRO_PILL_HEIGHT / 2 - 6.5,
+          duration: 0.18,
+          ease: "power2.out",
+        },
+        INTRO_TIMINGS_SEC.charm + 0.36
+      )
+      .to(
+        scene,
+        {
+          petScaleX: 1,
+          petScaleY: 1,
+          petY: INTRO_PILL_HEIGHT / 2,
+          duration: 0.18,
+          ease: "power2.inOut",
+        },
+        INTRO_TIMINGS_SEC.charm + 0.54
+      );
+
+    // ================= FASE 4: "march" (3.05s → 4.72s) =================
+    // Pet desliza para a esquerda e SOMENTE AGORA os 4 mini-pets coloridos caminham até a direita
+    tl.call(() => setPhase("march"), undefined, INTRO_TIMINGS_SEC.march)
+      .to(
+        scene,
+        {
+          bubbleScale: 0,
+          duration: 0.18,
+          ease: "power2.in",
+        },
+        INTRO_TIMINGS_SEC.march
+      )
+      .to(
+        scene,
+        {
+          sparkleAlpha: 0,
+          sparkleSpread: 1.15,
+          duration: 0.48,
+          ease: "power2.out",
+        },
+        INTRO_TIMINGS_SEC.march
+      )
+      .to(
+        scene,
+        {
+          glowAlpha: 0.52,
+          glowScale: 0.72,
+          duration: 0.56,
+          ease: "power2.out",
+        },
+        INTRO_TIMINGS_SEC.march
+      )
+      .to(
+        scene,
+        {
+          petX: 62,
+          petSize: 46,
+          gazeX: 0.2,
+          gazeY: 0,
+          eyeSmile: 1,
+          duration: 0.66,
+          ease: "power3.inOut",
+        },
+        INTRO_TIMINGS_SEC.march + 0.04
+      )
+      .to(
+        scene,
+        {
+          petRotate: -0.085,
+          duration: 0.24,
+          ease: "sine.out",
+        },
+        INTRO_TIMINGS_SEC.march + 0.06
+      )
+      .to(
+        scene,
+        {
+          petRotate: 0.03,
+          duration: 0.26,
+          ease: "sine.inOut",
+        },
+        INTRO_TIMINGS_SEC.march + 0.3
+      )
+      .to(
+        scene,
+        {
+          petRotate: 0,
+          duration: 0.18,
+          ease: "sine.out",
+        },
+        INTRO_TIMINGS_SEC.march + 0.56
+      );
+
+    // Caminhada escalonada dos 4 mini-pets coloridos da esquerda até a formação 2x2 na direita
+    scene.minis.forEach((mini, idx) => {
+      const startAt = INTRO_TIMINGS_SEC.march + 0.18 + idx * 0.13;
+      const walkDuration = 1.02;
+
+      tl.to(
+        mini,
+        {
+          alpha: 1,
+          strideAlpha: 1,
+          duration: 0.18,
+          ease: "power2.out",
+        },
+        startAt
+      )
+        .to(
+          mini,
+          {
+            walkProgress: 1,
+            duration: walkDuration,
+            ease: "power1.inOut",
+          },
+          startAt
+        )
+        // Pouso elástico + recolhimento suave dos pezinhos e mãozinhas ao chegar na direita
+        .to(
+          mini,
+          {
+            landBounce: 1,
+            duration: 0.1,
+            ease: "power2.out",
+          },
+          startAt + walkDuration - 0.05
+        )
+        .to(
+          mini,
+          {
+            landBounce: 0,
+            strideAlpha: 0,
+            duration: 0.2,
+            ease: "power2.out",
+          },
+          startAt + walkDuration + 0.05
+        );
+    });
+
+    // ================= FASE 5: "dock" (4.72s → 5.30s) =================
+    // Contração contínua da pílula (420x120 → 264x48) alinhando tudo pixel a pixel com o modo compacto
+    tl.call(() => setPhase("dock"), undefined, INTRO_TIMINGS_SEC.dock)
+      .to(
+        scene,
+        {
+          pillWidth: COMPACT_PILL_WIDTH,
+          pillHeight: COMPACT_PILL_HEIGHT,
+          dockProgress: 1,
+          petX: 28,
+          petY: (COMPACT_PILL_HEIGHT - 2) / 2,
+          petSize: 32,
+          gazeX: 0,
+          gazeY: 0,
+          eyeSmile: 0,
+          glowAlpha: 0,
+          duration: 0.54,
+          ease: "power3.inOut",
+        },
+        INTRO_TIMINGS_SEC.dock
+      )
+      .to(
+        scene.minis,
+        {
+          size: 16,
+          duration: 0.54,
+          ease: "power3.inOut",
+        },
+        INTRO_TIMINGS_SEC.dock
+      )
+      .to(
+        scene,
+        {
+          labelAlpha: 1,
+          labelOffsetX: 0,
+          duration: 0.34,
+          ease: "power2.out",
+        },
+        INTRO_TIMINGS_SEC.dock + 0.2
+      );
+
+    // Loop contínuo sincronizado com o ticker do GSAP (60–120fps nativos)
+    gsap.ticker.add(renderFrame);
 
     return () => {
-      window.clearTimeout(waveTimer);
-      window.clearTimeout(charmTimer);
-      window.clearTimeout(marchTimer);
-      window.clearTimeout(doneTimer);
+      gsap.ticker.remove(renderFrame);
+      tl.kill();
+      if (pill) {
+        gsap.set(pill, {
+          clearProps: "width,height,borderRadius,borderColor,boxShadow",
+        });
+      }
     };
-  }, [onComplete]);
-
-  const isMarching = phase === "march";
-  const showSparkles = phase === "smile" || phase === "wave";
-
-  const mascotState =
-    phase === "smile" || phase === "wave" ? "waving" : "idle";
-
-  const expressionOverride =
-    phase === "smile" || phase === "march" ? "happy" : "open";
-
-  const handsOverride = phase === "wave";
-  const lookX = phase === "wave" ? 0.22 : phase === "charm" ? 0.62 : 0;
-  const lookY = phase === "wave" ? -0.1 : phase === "charm" ? 0.08 : 0;
+  }, [pillRef]);
 
   return (
-    <motion.div
-      key="intro"
+    <div
       data-testid="island-intro-stage"
       data-intro-phase={phase}
-      initial={{ opacity: 0, scale: 0.95, y: -5 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
-      className="relative z-10 flex h-full w-full items-center justify-center overflow-visible"
+      className="relative z-10 h-full w-full overflow-hidden select-none"
+      aria-label="Animação de abertura da Sexta-Feira"
     >
-      {/* Glow envolvente suave ao redor do pet (acompanha o pet quando desliza para a esquerda) */}
-      <motion.div
-        data-testid="intro-pet-glow"
-        className="pointer-events-none absolute h-[144px] w-[224px] rounded-full blur-2xl"
-        initial={{ opacity: 0, scale: 0.84, x: 0 }}
-        animate={{
-          opacity: isMarching ? 0.42 : 0.88,
-          scale: isMarching ? 0.72 : [0.95, 1.06, 0.95],
-          x: isMarching ? -142 : 0,
-        }}
-        transition={{
-          x: { type: "spring", stiffness: 210, damping: 24 },
-          opacity: { duration: 0.45, ease: [0.23, 1, 0.32, 1] },
-          scale: isMarching
-            ? { duration: 0.45 }
-            : { duration: 2.6, repeat: Infinity, ease: "easeInOut" },
-        }}
+      <canvas
+        ref={canvasRef}
+        data-testid="intro-canvas"
+        width={INTRO_PILL_WIDTH}
+        height={INTRO_PILL_HEIGHT}
+        className="pointer-events-none block"
         style={{
-          background:
-            "radial-gradient(ellipse at center, rgba(255, 255, 255, 0.22) 0%, rgba(139, 92, 246, 0.44) 36%, rgba(168, 85, 247, 0.14) 64%, transparent 82%)",
+          width: `${INTRO_PILL_WIDTH}px`,
+          height: `${INTRO_PILL_HEIGHT}px`,
         }}
       />
-
-      {/* Nuvem elíptica de poeira estelar cintilando em volta do pet na abertura */}
-      <motion.svg
-        data-testid="intro-sparkle-ring"
-        viewBox="0 0 340 112"
-        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-        fill="none"
-        aria-hidden="true"
-        initial={{ opacity: 0, scale: 0.92 }}
-        animate={{
-          opacity: showSparkles ? 1 : 0,
-          scale: showSparkles ? 1 : 0.96,
-        }}
-        transition={{ duration: 0.38, ease: [0.23, 1, 0.32, 1] }}
-      >
-        <g transform="rotate(-7 170 56)">
-          {SPARKLE_RING_DOTS.map((dot, idx) => (
-            <motion.circle
-              key={idx}
-              cx={dot.cx}
-              cy={dot.cy}
-              r={dot.r}
-              fill={dot.tint}
-              animate={{
-                opacity: [0.15, 0.92, 0.22],
-                scale: [0.85, 1.25, 0.85],
-              }}
-              transition={{
-                duration: dot.duration,
-                delay: dot.delay,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              style={{ transformOrigin: `${dot.cx}px ${dot.cy}px` }}
-            />
-          ))}
-        </g>
-      </motion.svg>
-
-      {/* Pet principal da Sexta-Feira — começa centralizado e só vai para a esquerda no final */}
-      <motion.div
-        data-testid="intro-main-pet"
-        initial={{ opacity: 0, scale: 0.88, y: 6, x: 0 }}
-        animate={{
-          opacity: 1,
-          x: isMarching ? -144 : 0,
-          y: phase === "charm" ? [0, -5, 0] : 0,
-          scale: isMarching ? 0.62 : 1,
-        }}
-        transition={{
-          opacity: { duration: 0.34, ease: [0.23, 1, 0.32, 1] },
-          x: { type: "spring", stiffness: 220, damping: 25, mass: 0.9 },
-          scale: { type: "spring", stiffness: 240, damping: 26 },
-          y:
-            phase === "charm"
-              ? { duration: 0.46, ease: "easeInOut" }
-              : { duration: 0.32, ease: [0.23, 1, 0.32, 1] },
-        }}
-        className="relative z-20 flex items-center justify-center"
-      >
-        <MascotRenderer
-          state={mascotState}
-          size={60}
-          lookX={lookX}
-          lookY={lookY}
-          expressionOverride={expressionOverride}
-          handsOverride={handsOverride}
-          wavingHandStyle="pill"
-          badgeBubble={phase === "charm"}
-          glowIntensity={isMarching ? "normal" : "intense"}
-        />
-      </motion.div>
-
-      {/* Só na etapa final ("march") surgem os 4 mini-pets coloridos caminhando até o lado direito */}
-      {isMarching && (
-        <div
-          data-testid="intro-marching-squad"
-          className="pointer-events-none absolute right-1 top-1/2 z-20 -translate-y-1/2"
-        >
-          <MiniMascotSquad state="idle" variant="march" />
-        </div>
-      )}
-    </motion.div>
+    </div>
   );
 }

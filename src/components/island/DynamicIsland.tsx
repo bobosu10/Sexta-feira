@@ -104,6 +104,7 @@ export function DynamicIsland() {
       useAssistantStore.getState().mascotState === "waving" &&
       !useAssistantStore.getState().isExpanded
   );
+  const skipNextCompactEnterRef = useRef(false);
   const [isHubReturning, setIsHubReturning] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [shortcutLabel, setShortcutLabel] = useState("Ctrl+Shift+Espaço");
@@ -206,8 +207,9 @@ export function DynamicIsland() {
     };
   }, [setAssistantMode, setMuted]);
 
-  // Callback executado ao fim da coreografia de abertura (IslandIntroStage)
+  // Callback executado ao fim da coreografia contínua de abertura (IslandIntroStage)
   const handleIntroComplete = useCallback(() => {
+    skipNextCompactEnterRef.current = true;
     setIsIntroPlaying(false);
     if (useAssistantStore.getState().mascotState === "waving") {
       setMascotState("idle", null);
@@ -632,7 +634,7 @@ export function DynamicIsland() {
     <div className="flex w-full justify-center px-12 pt-4 pb-12">
       <motion.div
         ref={containerRef}
-        layout
+        layout={!isIntroPlaying}
         transition={ISLAND_SPRING}
         onMouseEnter={() => setIsHovered(true)}
         onMouseMove={handleMouseMove}
@@ -657,7 +659,7 @@ export function DynamicIsland() {
         }
         className={`relative overflow-hidden border text-[#F4F4F8] backdrop-blur-xl transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
           isIntroPlaying
-            ? "bg-[#050508]/98"
+            ? "bg-[#040406]"
             : showSurfaceHighlight
               ? "bg-[#0A0A0F]/95"
               : "bg-[#040406]"
@@ -665,7 +667,7 @@ export function DynamicIsland() {
           isExpanded
             ? "flex max-h-[556px] w-[544px] flex-col rounded-[26px] px-4 pt-3 pb-3.5"
             : isIntroPlaying
-              ? "h-[120px] w-[420px] cursor-pointer rounded-[30px] px-5 py-3"
+              ? "h-[120px] w-[420px] cursor-pointer rounded-[30px] p-0"
               : isHubReturning
                 ? "h-[82px] w-[388px] cursor-pointer rounded-[28px] px-5 py-3"
                 : hasActiveAlert
@@ -709,11 +711,12 @@ export function DynamicIsland() {
           }}
         />
 
+        {!isExpanded && isIntroPlaying ? (
+          /* ================= ANIMAÇÃO DE INICIALIZAÇÃO CONTÍNUA (CANVAS 2D + GSAP) ================= */
+          <IslandIntroStage pillRef={containerRef} onComplete={handleIntroComplete} />
+        ) : (
         <AnimatePresence mode="popLayout" initial={false}>
-          {!isExpanded && isIntroPlaying ? (
-            /* ================= ANIMAÇÃO DE INICIALIZAÇÃO CINEMATOGRÁFICA ================= */
-            <IslandIntroStage key="intro" onComplete={handleIntroComplete} />
-          ) : !isExpanded && isHubReturning ? (
+          {!isExpanded && isHubReturning ? (
             /* ================= RETORNO FLUIDO DO HUB PARA A ILHA ================= */
             <motion.div
               key="hub-returning"
@@ -736,10 +739,13 @@ export function DynamicIsland() {
             /* ================= MODO COMPACTO (PÍLULA) ================= */
             <motion.div
               key="compact"
-              initial={{ opacity: 0, scale: 0.96 }}
+              initial={skipNextCompactEnterRef.current ? false : { opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.16 }}
+              onAnimationComplete={() => {
+                skipNextCompactEnterRef.current = false;
+              }}
               className="relative z-10 flex h-full w-full items-center justify-between gap-2"
             >
               <div className="flex items-center gap-2.5">
@@ -1202,6 +1208,7 @@ export function DynamicIsland() {
             </motion.div>
           )}
         </AnimatePresence>
+        )}
       </motion.div>
     </div>
   );

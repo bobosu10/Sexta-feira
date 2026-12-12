@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import gsap from "gsap";
 import { DynamicIsland } from "./DynamicIsland";
 import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
 import { useAssistantStore } from "@/stores/assistantStore";
@@ -287,82 +288,82 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     expect(screen.queryByTestId("mini-mascot-hands-inicio")).not.toBeInTheDocument();
   });
 
-  it("executa intro solo com glow e animações do pet e só no final os 4 mini-pets caminham até a direita", async () => {
-    vi.useFakeTimers();
+  it("executa intro contínua em Canvas 2D + GSAP (smile → wave → charm → march → dock) e acopla no modo compacto", () => {
+    const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     try {
       useAssistantStore.setState({ mascotState: "waving", isExpanded: false });
       render(<DynamicIsland />);
+      const baseTime = gsap.globalTimeline.time();
 
-      // Fase 1 ("smile"): apenas o pet principal centralizado com glow + partículas, sem texto nem mini-pets
+      // Fase 1 ("smile"): palco Canvas 2D limpo com apenas o pet sorrindo, sem texto nem mini-pets DOM
+      const pill = screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i });
+      expect(pill.style.width).toBe("420px");
+      expect(pill.style.height).toBe("120px");
+
       const stage = screen.getByTestId("island-intro-stage");
       expect(stage).toHaveAttribute("data-intro-phase", "smile");
-      expect(screen.getByTestId("intro-pet-glow")).toBeInTheDocument();
-      expect(screen.getByTestId("intro-sparkle-ring")).toBeInTheDocument();
-      expect(screen.getByTestId("intro-main-pet")).toBeInTheDocument();
+      expect(screen.getByTestId("intro-canvas")).toBeInTheDocument();
       expect(screen.queryByText("Online")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("mascot-hands")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("intro-marching-squad")).not.toBeInTheDocument();
       expect(screen.queryByTestId("mini-mascot-squad")).not.toBeInTheDocument();
       expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, false);
 
-      // Fase 2 ("wave"): pet acena animadamente com mãozinhas, ainda sem mini-pets
+      // Fase 2 ("wave"): piscada-morph + aceno fluido do pet
       act(() => {
-        vi.advanceTimersByTime(1100);
+        gsap.globalTimeline.time(baseTime + 1.25, false);
       });
       expect(screen.getByTestId("island-intro-stage")).toHaveAttribute("data-intro-phase", "wave");
-      expect(screen.getByTestId("mascot-hands")).toBeInTheDocument();
-      expect(screen.queryByTestId("intro-marching-squad")).not.toBeInTheDocument();
 
-      // Fase 3 ("charm"): bolinha expressiva (...) aparece no pet, ainda sem mini-pets
+      // Fase 3 ("charm"): bolinha expressiva (...) + pulinho elástico
       act(() => {
-        vi.advanceTimersByTime(1100);
+        gsap.globalTimeline.time(baseTime + 2.45, false);
       });
       expect(screen.getByTestId("island-intro-stage")).toHaveAttribute("data-intro-phase", "charm");
-      expect(screen.getByTestId("mascot-badge-bubble")).toBeInTheDocument();
-      expect(screen.queryByTestId("intro-marching-squad")).not.toBeInTheDocument();
 
-      // Fase 4 ("march"): só no final surgem os 4 mini-pets coloridos caminhando até o lado direito
+      // Fase 4 ("march"): pet desliza para a esquerda e só agora os 4 mini-pets caminham até a direita
       act(() => {
-        vi.advanceTimersByTime(600);
+        gsap.globalTimeline.time(baseTime + 3.2, false);
       });
       expect(screen.getByTestId("island-intro-stage")).toHaveAttribute("data-intro-phase", "march");
-      expect(screen.getByTestId("intro-marching-squad")).toBeInTheDocument();
-      expect(screen.getByTestId("mini-mascot-inicio")).toHaveAttribute("data-marching", "true");
-      expect(screen.getByTestId("mini-mascot-treinos")).toHaveAttribute("data-marching", "true");
-      expect(screen.getByTestId("mini-mascot-agenda")).toHaveAttribute("data-marching", "true");
-      expect(screen.getByTestId("mini-mascot-financeiro")).toHaveAttribute("data-marching", "true");
-      expect(screen.getByTestId("mini-mascot-feet-inicio")).toBeInTheDocument();
 
-      // Conclusão da intro: contrai suavemente para o estado compacto em repouso
+      // Fase 5 ("dock"): pílula contrai continuamente até o tamanho exato do modo compacto
       act(() => {
-        vi.advanceTimersByTime(1800);
+        gsap.globalTimeline.time(baseTime + 5.0, false);
+      });
+      expect(screen.getByTestId("island-intro-stage")).toHaveAttribute("data-intro-phase", "dock");
+      expect(parseFloat(pill.style.width)).toBeLessThan(420);
+      expect(parseFloat(pill.style.width)).toBeGreaterThan(264);
+
+      // Conclusão da timeline: handoff contínuo sem corte para o modo compacto em repouso
+      act(() => {
+        gsap.globalTimeline.time(baseTime + 5.45, false);
       });
       expect(useAssistantStore.getState().mascotState).toBe("idle");
       expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
-    } finally {
-      vi.useRealTimers();
-    }
 
-    await waitFor(() => {
       expect(screen.queryByTestId("island-intro-stage")).not.toBeInTheDocument();
-    });
-    expect(screen.getByTestId("mini-mascot-squad")).toBeInTheDocument();
-    expect(screen.queryByTestId("mascot-hands")).not.toBeInTheDocument();
+      expect(screen.getByTestId("mini-mascot-squad")).toBeInTheDocument();
+      expect(screen.queryByTestId("mascot-hands")).not.toBeInTheDocument();
+    } finally {
+      getContextSpy.mockRestore();
+    }
   });
 
   it("permite interromper a intro imediatamente ao clicar na Ilha para abrir o chat", async () => {
-    const user = userEvent.setup();
-    useAssistantStore.setState({ mascotState: "waving", isExpanded: false });
-    render(<DynamicIsland />);
+    const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    try {
+      const user = userEvent.setup();
+      useAssistantStore.setState({ mascotState: "waving", isExpanded: false });
+      render(<DynamicIsland />);
 
-    expect(screen.getByTestId("island-intro-stage")).toBeInTheDocument();
+      expect(screen.getByTestId("island-intro-stage")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
-    expect(screen.getByPlaceholderText(/Pergunte as horas/i)).toBeInTheDocument();
-    expect(useAssistantStore.getState().mascotState).toBe("idle");
-    await waitFor(() => {
+      await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
+      expect(screen.getByPlaceholderText(/Pergunte as horas/i)).toBeInTheDocument();
+      expect(useAssistantStore.getState().mascotState).toBe("idle");
       expect(screen.queryByTestId("island-intro-stage")).not.toBeInTheDocument();
-    });
+    } finally {
+      getContextSpy.mockRestore();
+    }
   });
 
   it("executa animação fluida de retorno quando o Hub em Tela Cheia é fechado", async () => {

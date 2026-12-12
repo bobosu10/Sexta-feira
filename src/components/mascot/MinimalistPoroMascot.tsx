@@ -185,16 +185,6 @@ export function MinimalistPoroMascot({
             <stop offset="0%" stopColor="#FFFFFF" />
             <stop offset="100%" stopColor="#DFDCEB" />
           </radialGradient>
-
-          <filter id={`soft-glow-${uid}`} x="-35%" y="-35%" width="170%" height="170%">
-            <feDropShadow
-              dx="0"
-              dy="2"
-              stdDeviation="3.5"
-              floodColor={meta.hex}
-              floodOpacity={state === "focus" ? "0.35" : "0.62"}
-            />
-          </filter>
         </defs>
 
         {/* Efeito de ondas sonoras no estado Ouvindo */}
@@ -310,7 +300,9 @@ export function MinimalistPoroMascot({
                 cy="66"
                 r="8.5"
                 fill={`url(#hand-${uid})`}
-                filter={`url(#soft-glow-${uid})`}
+                stroke={meta.rimHex}
+                strokeOpacity="0.45"
+                strokeWidth="1"
                 initial={{ opacity: 0, scale: 0.7 }}
                 animate={
                   state === "typing"
@@ -405,8 +397,8 @@ export function MinimalistPoroMascot({
             </g>
           )}
 
-          {/* Corpo squircle fofo inspirado no Poro + referencias minimalistas */}
-          <g filter={`url(#soft-glow-${uid})`}>
+          {/* Corpo squircle fofo inspirado no Poro + referencias minimalistas (sem feDropShadow para 60fps em WebView2) */}
+          <g>
             {/* Topinho sutil fofinho (referencia delicada ao Poro) */}
             <path
               d="M 52 24 Q 56 17 61 23 Q 65 18 68 24"
