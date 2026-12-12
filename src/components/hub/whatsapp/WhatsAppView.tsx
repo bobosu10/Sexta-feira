@@ -14,6 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/SolidIcons";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import { onWhatsAppChanged, openExternalUrl } from "@/lib/tauriBridge";
 import type { WhatsAppTransportMode } from "@/lib/whatsapp/whatsappDb";
 import {
@@ -222,21 +223,21 @@ export function WhatsAppView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <LiquidGlassButton
+              variant="emerald"
               onClick={() => void (gowaStatus.connected ? syncGowa(false) : connectGowa())}
               disabled={syncingGowa}
-              className="inline-flex h-9 min-w-[152px] items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 text-[12.5px] font-semibold text-[#04140A] transition-transform hover:scale-[1.02] active:scale-95 disabled:opacity-75"
+              className="inline-flex h-9 min-w-[152px] items-center justify-center gap-2 rounded-full px-4 text-[12.5px] font-semibold disabled:opacity-75"
             >
               <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${syncingGowa ? "animate-spin" : ""}`} />
               <span>{gowaStatus.connected ? "Sincronizar agora" : "Conectar GOWA"}</span>
-            </button>
+            </LiquidGlassButton>
 
-            <button
-              type="button"
+            <LiquidGlassButton
+              variant="clear"
               onClick={() => void requestQrLogin()}
               disabled={loadingQr}
-              className="inline-flex h-9 min-w-[106px] items-center justify-center gap-2 rounded-full bg-white/[0.08] px-4 text-[12.5px] font-medium text-white/90 transition-colors hover:bg-white/[0.15] active:scale-95 disabled:opacity-75"
+              className="inline-flex h-9 min-w-[106px] items-center justify-center gap-2 rounded-full px-4 text-[12.5px] font-medium disabled:opacity-75"
             >
               {loadingQr ? (
                 <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin" />
@@ -244,16 +245,16 @@ export function WhatsAppView() {
                 <QrCode className="h-3.5 w-3.5 shrink-0" />
               )}
               <span>QR Code</span>
-            </button>
+            </LiquidGlassButton>
 
-            <button
-              type="button"
+            <LiquidGlassButton
+              variant="clear"
               onClick={() => void openWhatsAppApp("desktop")}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[0.08] px-3.5 text-[12px] font-medium text-white/85 transition-colors hover:bg-white/[0.15] active:scale-95"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              App Desktop
-            </button>
+              <span>App Desktop</span>
+            </LiquidGlassButton>
           </div>
         </div>
 

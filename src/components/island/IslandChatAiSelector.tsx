@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { Brain, Check, ChevronDown, Cpu, Sparkles } from "lucide-react";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import {
   AI_PROVIDER_ORDER,
   AI_PROVIDER_PRESETS,
@@ -38,56 +39,52 @@ export function IslandChatAiSelector({
     <div data-testid="island-chat-ai-selector" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          {/* Alternador rápido Modo Sem IA / IA na Nuvem (soft sem bordas) */}
-          <button
-            type="button"
+          {/* Alternador rápido Modo Sem IA / IA na Nuvem em Liquid Glass */}
+          <LiquidGlassButton
+            variant={assistantMode === "cloud-ai" ? "accent" : "clear"}
             onClick={onToggleMode}
             title="Alternar entre Modo Sem IA (Alexa) e IA na Nuvem"
-            className={`inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[10.5px] font-medium transition-colors duration-150 active:scale-95 ${
-              assistantMode === "cloud-ai"
-                ? "bg-violet-500/22 text-violet-100 hover:bg-violet-500/30"
-                : "bg-white/[0.08] text-white/85 hover:bg-white/[0.14]"
-            }`}
+            className="inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[10.5px] font-medium"
           >
             {assistantMode === "cloud-ai" ? (
-              <Sparkles className="h-3 w-3 text-violet-300" />
+              <Sparkles className="h-3 w-3 text-violet-200" />
             ) : (
               <Cpu className="h-3 w-3 text-sky-400" />
             )}
             <span>{assistantMode === "cloud-ai" ? "IA Nuvem" : "Sem IA"}</span>
-          </button>
+          </LiquidGlassButton>
 
           {/* Seletor de Provedor/Modelo + Nível de Pensamento quando em IA Nuvem */}
           {assistantMode === "cloud-ai" && (
             <>
-              <button
-                type="button"
+              <LiquidGlassButton
+                variant="clear"
                 onClick={onTogglePicker}
                 aria-expanded={pickerOpen}
                 aria-label="Selecionar provedor e modelo de IA"
                 title="Escolher provedor e modelo de IA"
-                className="inline-flex h-6 max-w-[190px] items-center gap-1 rounded-full bg-white/[0.08] px-2.5 text-[10.5px] font-medium text-white/90 transition-colors hover:bg-white/[0.15] active:scale-95"
+                className="inline-flex h-6 max-w-[190px] items-center gap-1 rounded-full px-2.5 text-[10.5px] font-medium"
               >
                 <span className="truncate">
                   {activePreset.shortLabel} · {activeModelLabel}
                 </span>
                 <ChevronDown
-                  className={`h-3 w-3 shrink-0 text-white/50 transition-transform duration-150 ${
+                  className={`h-3 w-3 shrink-0 text-white/60 transition-transform duration-150 ${
                     pickerOpen ? "rotate-180" : ""
                   }`}
                 />
-              </button>
+              </LiquidGlassButton>
 
-              <button
-                type="button"
+              <LiquidGlassButton
+                variant="accent"
                 onClick={onCycleThinkingLevel}
                 title="Alternar nível de pensamento (Off / Baixo / Médio / Alto)"
                 aria-label="Alternar nível de pensamento"
-                className="inline-flex h-6 items-center gap-1 rounded-full bg-violet-500/18 px-2.5 text-[10.5px] font-medium text-violet-200 transition-colors hover:bg-violet-500/28 active:scale-95"
+                className="inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[10.5px] font-medium"
               >
                 <Brain className="h-3 w-3" />
                 <span>{THINKING_LEVEL_META[aiConfig.thinkingLevel].short}</span>
-              </button>
+              </LiquidGlassButton>
             </>
           )}
         </div>

@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowDownLeft, ArrowUpRight, Check, ChevronRight, X } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import { AI_PROVIDER_PRESETS, type AiConfig, type AiProviderId } from "@/lib/ai/aiConfig";
 import type {
   AiActivityStep,
@@ -327,30 +328,30 @@ export function IslandAiHomeView({
               </div>
 
               <div className="flex items-center gap-2 pt-0.5">
-                <button
-                  type="button"
+                <LiquidGlassButton
+                  variant="danger"
                   onClick={() => onResolvePermission("deny")}
                   aria-label="Negar ação da IA (Deny)"
-                  className="inline-flex h-8 items-center justify-center rounded-full bg-white/[0.09] px-4 text-[12px] font-medium text-white/90 transition-colors hover:bg-white/[0.16] active:scale-95"
+                  className="inline-flex h-8 items-center justify-center rounded-full px-4 text-[12px] font-medium"
                 >
                   Deny
-                </button>
-                <button
-                  type="button"
+                </LiquidGlassButton>
+                <LiquidGlassButton
+                  variant="bright"
                   onClick={() => onResolvePermission("allow")}
                   aria-label="Permitir ação da IA (Allow)"
-                  className="inline-flex h-8 items-center justify-center rounded-full bg-white px-4 text-[12px] font-semibold text-[#08080D] shadow-sm transition-transform hover:scale-[1.02] hover:bg-white/95 active:scale-95"
+                  className="inline-flex h-8 items-center justify-center rounded-full px-4 text-[12px] font-semibold"
                 >
                   Allow
-                </button>
-                <button
-                  type="button"
+                </LiquidGlassButton>
+                <LiquidGlassButton
+                  variant="amber"
                   onClick={() => onResolvePermission("always")}
                   aria-label="Sempre permitir esta ação da IA (Always)"
-                  className="inline-flex h-8 items-center justify-center rounded-full bg-white/[0.09] px-4 text-[12px] font-medium text-white/90 transition-colors hover:bg-white/[0.16] active:scale-95"
+                  className="inline-flex h-8 items-center justify-center rounded-full px-4 text-[12px] font-medium"
                 >
                   Always
-                </button>
+                </LiquidGlassButton>
               </div>
             </div>
           ) : (
@@ -379,8 +380,8 @@ export function IslandAiHomeView({
                       {doneCount}/{steps.length}
                     </span>
                   )}
-                  <button
-                    type="button"
+                  <LiquidGlassButton
+                    variant="clear"
                     onClick={onToggleExpandPanel}
                     aria-expanded={effectiveExpanded}
                     aria-label={
@@ -389,14 +390,14 @@ export function IslandAiHomeView({
                         : "Expandir atividade da IA"
                     }
                     title={effectiveExpanded ? "Recolher" : "Expandir atividade"}
-                    className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.07] text-white/75 transition-colors hover:bg-white/[0.15] hover:text-white active:scale-95"
+                    className="flex h-6 w-6 items-center justify-center rounded-full"
                   >
                     {effectiveExpanded ? (
                       <ArrowDownLeft className="h-3.5 w-3.5" />
                     ) : (
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     )}
-                  </button>
+                  </LiquidGlassButton>
                 </div>
               </div>
 

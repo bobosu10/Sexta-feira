@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.14.7`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.13.5`; commits locais `v0.14.0`–`v0.14.7` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Prévias de Mensagens & Badges de Não Lidas do WhatsApp na Ilha (`v0.14.7`)** — `enrichGowaChatsWithPreviews()` hidrata as conversas recentes do GOWA v10 com prévia da última mensagem (incluindo remetente em grupos e rótulos de mídia) e contagem real de mensagens não lidas (pílula `X não lidas`, badges verdes e destaque por linha), filtra `status@broadcast`, sincroniza a cada 15s e auto-oculta feedback temporário após 4s; validado via `pnpm verify` (59 testes Vitest + build + 11 testes Rust).
-- **Próximo passo exato:** **Etapa 14 — Estética Liquid Glass (`bilalgursen/liquid-glass`) (`v0.15.0`)** — criar primitivas Liquid Glass em React 19 + Tailwind CSS v4 (refração/lente especular + física spring com fallback leve em idle) e aplicar seletivamente nos botões visualmente estratégicos da Ilha e do Hub.
-- **Pendências:** Push manual para `origin` (`v0.14.0`–`v0.14.7`) quando autorizado pelo usuário.
+- **Versão:** `0.15.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commit local `v0.15.0` pendente de push quando solicitado)
+- **Última entrega concluída:** **Etapa 14 — Estética Liquid Glass (`v0.15.0`)** — criado `LiquidGlassButton` + shader WebGL2 sob demanda (`liquidGlassShader.ts`, 0% custo em repouso + fallback CSS óptico + física spring) inspirado em `bilalgursen/liquid-glass`, aplicado seletivamente nos botões de destaque da Ilha (`Hub`, `Deny`/`Allow`/`Always`, `↗`, `Letra`, `Chat`, seletor de IA, WhatsApp) e do Hub (`WhatsApp`, `Início`), e adicionado sidecar `gowa.exe` (`externalBin`) ao plano da Etapa 15; validado via `pnpm verify` (62 testes Vitest + build + 11 testes Rust).
+- **Próximo passo exato:** **Etapa 15 — Otimização 24/7, Configurações Completas, Sidecar `gowa.exe` e Instalador Windows (`v1.0.0`)** — auditar consumo de RAM/CPU em idle, implementar a tela completa de Configurações (cores, sons, atalhos, permissões `Always`, backup SQLite), embutir `gowa.exe` via Tauri sidecar (`externalBin`) e gerar o instalador `.exe`/`.msi`.
+- **Pendências:** Push manual para `origin` (`v0.15.0`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
@@ -25,5 +25,5 @@
 - `src-tauri/src/lib.rs` / `src-tauri/src/spotify.rs` / `src-tauri/capabilities/default.json` — Ilha + `click-through`, `open_hub_window` async, Tray, SQLite v1–v5 (13 tabelas), Windows SMTC + callback OAuth PKCE + protocolo `whatsapp://` e 11 testes unitários Rust.
 - `src/lib/` — `database.ts`, `tauriBridge.ts`, `voiceEngine.ts`, `workoutsDb.ts`, `agendaDb.ts`, `financeDb.ts`, `src/lib/spotify/` (`spotifyAuth`, `spotifyApi`, `spotifyService`, `lyricsService`, `.test.ts`), `src/lib/whatsapp/` (`gowaClient`, `whatsappDb`, `whatsappService`, `.test.ts`) e `src/lib/ai/` (`aiConfig`, `localTools`, `noAiEngine`, `cloudAiEngine`, `assistantOrchestrator`, `aiEngines.test.ts`).
 - `src/stores/` & `src/hooks/` — `assistantStore`, `aiActivityStore`, `workoutTimerStore`, `agendaAlertStore`, `spotifyStore`, `whatsappStore`, `useWorkoutTimerTick`, `useAgendaAlertWatcher`, `useSpotifyPoller`, `useInterpolatedTrackProgress`.
-- `src/components/island/DynamicIsland.tsx` (+ `IslandAiHomeView.tsx`, `IslandChatAiSelector.tsx`, `IslandWhatsAppView.tsx`, `IslandIntroStage.tsx`, `IslandSpotifyMiniPlayer.tsx`, `introCanvasRenderer.ts`, `.test.tsx`), `src/components/icons/SolidIcons.tsx`, `src/components/spotify/` (`SpotifyIcon.tsx`, `SpotifyWaveform.tsx`) e `src/components/mascot/`.
+- `src/components/island/DynamicIsland.tsx` (+ `IslandAiHomeView.tsx`, `IslandChatAiSelector.tsx`, `IslandWhatsAppView.tsx`, `IslandIntroStage.tsx`, `IslandSpotifyMiniPlayer.tsx`, `introCanvasRenderer.ts`, `.test.tsx`), `src/components/ui/` (`LiquidGlassButton.tsx`, `liquidGlassShader.ts`, `.test.tsx`), `src/components/icons/SolidIcons.tsx`, `src/components/spotify/` (`SpotifyIcon.tsx`, `SpotifyWaveform.tsx`) e `src/components/mascot/`.
 - `src/components/hub/` — `HubApp.tsx` (+ `.test.tsx`), `HubSidebar.tsx`, `HubViews.tsx` (Início + Configurações de IA), `treinos/`, `agenda/`, `financeiro/`, `spotify/` e `whatsapp/` (`WhatsAppView.tsx`, `.test.tsx`).

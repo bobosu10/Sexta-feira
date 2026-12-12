@@ -57,6 +57,109 @@ body,
   background-color: rgba(255, 255, 255, 0.28);
 }
 
+/* ================= ESTÉTICA LIQUID GLASS (INSPIRADA EM bilalgursen/liquid-glass) ================= */
+.liquid-glass-btn {
+  --lg-rgb: 255, 255, 255;
+  --lg-bg-alpha: 0.1;
+  --lg-spec-alpha: 0.3;
+  --lg-x: 50%;
+  --lg-y: 26%;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 0;
+  background-color: rgba(var(--lg-rgb), var(--lg-bg-alpha));
+  backdrop-filter: blur(16px) saturate(185%);
+  -webkit-backdrop-filter: blur(16px) saturate(185%);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.32),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
+    inset 1px 0 0.75px rgba(175, 220, 255, 0.14),
+    inset -1px 0 0.75px rgba(255, 195, 225, 0.12),
+    0 6px 18px -10px rgba(0, 0, 0, 0.72),
+    0 0 16px -6px rgba(var(--lg-rgb), 0.34);
+  transition:
+    background-color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    color 160ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+
+/* Menisco especular superior + profundidade líquida */
+.liquid-glass-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(255, 255, 255, 0.06) 36%,
+    rgba(255, 255, 255, 0) 58%,
+    rgba(255, 255, 255, 0.09) 100%
+  );
+  opacity: 0.85;
+  transition: opacity 180ms var(--ease-out);
+}
+
+/* Cáustica especular seguindo o ponteiro */
+.liquid-glass-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(
+    circle 66px at var(--lg-x) var(--lg-y),
+    rgba(255, 255, 255, var(--lg-spec-alpha)) 0%,
+    rgba(var(--lg-rgb), 0.14) 38%,
+    transparent 72%
+  );
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .liquid-glass-btn:hover:not(:disabled) {
+    background-color: rgba(var(--lg-rgb), calc(var(--lg-bg-alpha) + 0.08));
+    box-shadow:
+      inset 0 1px 0.75px rgba(255, 255, 255, 0.44),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.12),
+      inset 1px 0 1px rgba(175, 225, 255, 0.22),
+      inset -1px 0 1px rgba(255, 195, 230, 0.2),
+      0 10px 22px -10px rgba(0, 0, 0, 0.8),
+      0 0 22px -4px rgba(var(--lg-rgb), 0.48);
+  }
+
+  .liquid-glass-btn:hover:not(:disabled)::after {
+    opacity: 1;
+  }
+}
+
+.liquid-glass-btn:active:not(:disabled)::after {
+  opacity: 1;
+}
+
+.liquid-glass-btn--bright {
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1.5px 2px rgba(12, 12, 22, 0.12),
+    0 8px 20px -8px rgba(255, 255, 255, 0.35);
+}
+
+.liquid-glass-btn--bright::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.12) 48%,
+    rgba(220, 226, 245, 0.22) 100%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import {
   AI_PROVIDER_ORDER,
   AI_PROVIDER_PRESETS,
@@ -82,10 +83,10 @@ export function InicioView({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       {/* Banner de boas-vindas com o mascote */}
-      <section className="relative overflow-hidden rounded-2xl border border-violet-500/25 bg-[#12121B] p-6">
+      <section className="relative overflow-hidden rounded-3xl bg-[#181820] p-6">
         <div
           className="pointer-events-none absolute -top-16 right-12 h-44 w-72 rounded-full blur-3xl"
-          style={{ background: "rgba(139, 92, 246, 0.22)" }}
+          style={{ background: "rgba(139, 92, 246, 0.24)" }}
         />
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
@@ -105,14 +106,14 @@ export function InicioView({
             </div>
           </div>
 
-          <button
-            type="button"
+          <LiquidGlassButton
+            variant="accent"
             onClick={() => onNavigate("configuracoes")}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-2 text-[13px] font-medium text-[#E8E8F2] transition-colors duration-150 hover:bg-white/[0.1] active:scale-[0.98]"
+            className="inline-flex h-10 items-center gap-2 rounded-full px-5 text-[13px] font-medium"
           >
             <span>Ajustar sistema</span>
             <ArrowRight className="h-4 w-4" />
-          </button>
+          </LiquidGlassButton>
         </div>
       </section>
 

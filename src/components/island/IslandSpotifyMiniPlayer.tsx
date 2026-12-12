@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
 import { SpotifyWaveform } from "@/components/spotify/SpotifyWaveform";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import { useInterpolatedTrackProgress } from "@/hooks/useInterpolatedTrackProgress";
 import {
   fetchTrackLyrics,
@@ -401,21 +402,17 @@ export function IslandSpotifyMiniPlayer({
   );
 
   const renderLyricsButton = () => (
-    <button
-      type="button"
+    <LiquidGlassButton
+      variant={showLyrics ? "bright" : "clear"}
       onClick={onToggleLyrics}
       aria-pressed={showLyrics}
       aria-label={showLyrics ? "Ocultar letra da música" : "Mostrar letra da música"}
       title={showLyrics ? "Fechar letra" : "Ver letra da música"}
-      className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
-        showLyrics
-          ? "bg-white text-[#040406]"
-          : "bg-white/[0.08] text-white/90 hover:bg-white/[0.16] hover:text-white"
-      }`}
+      className="inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
     >
       <AlignLeft className="h-3.5 w-3.5" />
       <span>Letra</span>
-    </button>
+    </LiquidGlassButton>
   );
 
   const renderLikeButton = () =>

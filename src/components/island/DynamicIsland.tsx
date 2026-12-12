@@ -31,6 +31,7 @@ import { IslandIntroStage } from "@/components/island/IslandIntroStage";
 import { IslandSpotifyMiniPlayer } from "@/components/island/IslandSpotifyMiniPlayer";
 import { IslandWhatsAppView } from "@/components/island/IslandWhatsAppView";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import { SpotifyWaveform } from "@/components/spotify/SpotifyWaveform";
 import { useAgendaAlertWatcher } from "@/hooks/useAgendaAlertWatcher";
 import { useSpotifyPoller } from "@/hooks/useSpotifyPoller";
@@ -1173,16 +1174,16 @@ export function DynamicIsland() {
                     <SolidHomeIcon className="h-3.5 w-3.5" />
                   </button>
 
-                  <button
-                    type="button"
+                  <LiquidGlassButton
+                    variant="clear"
                     onClick={() => handleSwitchView("chat")}
                     title="Voltar para o chat da Sexta-Feira"
                     aria-label="Voltar para o chat da Sexta-Feira"
-                    className="inline-flex h-7 items-center gap-1.5 rounded-full bg-white/[0.08] px-2.5 text-[11px] font-medium text-white/85 transition-colors hover:bg-white/[0.16] hover:text-white active:scale-95"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium"
                   >
                     <SolidChatIcon className="h-3 w-3" />
                     <span>Chat</span>
-                  </button>
+                  </LiquidGlassButton>
                 </div>
               </div>
 
@@ -1315,20 +1316,18 @@ export function DynamicIsland() {
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  {/* Botão soft sem borda para a página inicial do Hub */}
-                  <button
-                    type="button"
+                  {/* Botão Liquid Glass para a página inicial do Hub */}
+                  <LiquidGlassButton
+                    variant="accent"
+                    accentRgb={ambientGlow.rgb}
                     onClick={handleOpenHub}
                     title="Abrir página inicial do Hub"
                     aria-label="Abrir página inicial do Hub"
-                    className="inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium text-white/95 transition-colors duration-150 hover:brightness-115 active:scale-95"
-                    style={{
-                      backgroundColor: `rgba(${ambientGlow.rgb}, 0.24)`,
-                    }}
+                    className="inline-flex h-7 items-center gap-1.5 rounded-full px-3.5 text-[11px] font-medium"
                   >
                     <Maximize2 className="h-3 w-3" />
                     <span>Hub</span>
-                  </button>
+                  </LiquidGlassButton>
 
                   {/* Botao de som / mudo */}
                   <button

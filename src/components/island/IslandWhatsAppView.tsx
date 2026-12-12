@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import {
   formatRelativeChatTime,
   type GowaChatThread,
@@ -341,15 +342,15 @@ export function IslandWhatsAppView({
               <ExternalLink className="h-3 w-3" />
             </button>
 
-            <button
-              type="button"
+            <LiquidGlassButton
+              variant="emerald"
               onClick={onOpenHubWhatsApp}
               aria-label="Abrir painel completo do WhatsApp no Hub"
               title="Configurações e painel completo do WhatsApp no Hub"
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-[#25D366]/20 text-[#4ADE80] transition-colors hover:bg-[#25D366]/32 active:scale-95"
+              className="flex h-6 w-6 items-center justify-center rounded-full"
             >
               <ArrowUpRight className="h-3.5 w-3.5" />
-            </button>
+            </LiquidGlassButton>
           </div>
         </div>
 
@@ -397,14 +398,15 @@ export function IslandWhatsAppView({
                 autoFocus
                 className="min-w-0 flex-1 rounded-xl bg-[#0A0A0F]/80 px-3 py-1.5 text-[12px] text-white placeholder-white/40 outline-none focus:bg-[#08080C]"
               />
-              <button
+              <LiquidGlassButton
                 type="submit"
+                variant="emerald"
                 disabled={sending || !replyText.trim()}
                 aria-label="Enviar mensagem no WhatsApp"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-[#04140A] transition-transform hover:scale-105 active:scale-95 disabled:opacity-40"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
               >
                 <Send className="h-3.5 w-3.5" />
-              </button>
+              </LiquidGlassButton>
             </form>
           </div>
         ) : searchOpen ? (

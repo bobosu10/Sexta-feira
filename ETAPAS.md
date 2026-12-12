@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.14.7`  
+> **Versão atual:** `0.15.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -104,17 +104,18 @@
 - [x] Aumentar levemente o tamanho do pet da Sexta-Feira, adicionar efeito de brilho luminoso (shimmer + halo) ao selecionar os 4 mini-pets e corrigir corrida assíncrona que exigia 2 cliques para trocar entre as 4 IAs (`v0.13.1`)
 - [x] Clarear a superfície cinza dos cartões internos sobre o fundo preto puro (`#212129`), ajustar proporção das pílulas dos 4 mini-pets (mais baixas e mais largas), remover o fundo cinza e aproximar a pilha vertical expandida dos mini-pets e adotar ícones sólidos preenchidos (`v0.13.2` → `v0.13.5`)
 
-## Etapa 13 — Integração com WhatsApp na Ilha e no Hub (`v0.14.0` → `v0.14.4`)
+## Etapa 13 — Integração com WhatsApp na Ilha e no Hub (`v0.14.0` → `v0.14.7`)
 - [x] Adicionar botão dedicado do **WhatsApp** na barra superior da Ilha Dinâmica e nova aba `WhatsApp` na sidebar do Hub em Tela Cheia (+ atalho na System Tray e migração SQLite v5)
 - [x] Implementar camada de integração com WhatsApp (`whatsappDb`, `whatsappService`, `whatsappStore`) com envio rápido via WhatsApp Desktop (`whatsapp://`), WhatsApp Web (`wa.me`) ou Evolution API Bridge opcional, contatos favoritos, templates rápidos e histórico local
 - [x] Integrar consultas e ações rápidas do WhatsApp à Inteligência Híbrida (Modo Sem IA + tool `send_whatsapp_message` protegida por `Deny`/`Allow`/`Always`) + testes automatizados (`pnpm verify`)
-- [x] Implementar gateway **GOWA** (`gowaClient.ts`), os 3 toggles dedicados no Hub (`Mostrar minhas mensagens do WhatsApp`, `Marcar como lida ao abrir uma conversa`, `Iniciar GOWA automaticamente`), instalação automática em 1 clique (`install_gowa_gateway`) + início silencioso com espera ativa na porta (`start_gowa_gateway`) + QR Code com auto-criação de dispositivo GOWA v10, layout da Ilha com Sexta-Feira à esquerda, lista rolável de contatos com mensagens não lidas (>3 itens com scroll) e pesquisa de qualquer contato para enviar mensagem mesmo sem não lidas (`v0.14.1` → `v0.14.4`)
+- [x] Implementar gateway **GOWA** (`gowaClient.ts`), os 3 toggles dedicados no Hub (`Mostrar minhas mensagens do WhatsApp`, `Marcar como lida ao abrir uma conversa`, `Iniciar GOWA automaticamente`), instalação automática em 1 clique (`install_gowa_gateway`), startup seguro em loopback (`APP_HOST=127.0.0.1` + CORS/trusted-origins), pareamento QR Code multi-dispositivo (`/devices/{id}/login` + validação real `is_logged_in`), hidratação de prévias e contagem real de mensagens não lidas na Ilha (>3 itens com scroll) e pesquisa de qualquer contato para enviar mensagem mesmo sem não lidas (`v0.14.1` → `v0.14.7`)
 
 ## Etapa 14 — Estética Liquid Glass (`bilalgursen/liquid-glass`) (`v0.15.0`)
-- [ ] Criar primitivas **Liquid Glass** em React 19 + Tailwind CSS v4 inspiradas em `github.com/bilalgursen/liquid-glass` (refração WebGL2 / lente especular + física spring com fallback leve em CSS e suspensão em idle para preservar baixo consumo 24/7)
-- [ ] Aplicar a estética Liquid Glass seletivamente nos botões e controles visualmente estratégicos da Ilha e do Hub (botões de ação da barra superior, pílulas, controles de mídia e botões `Allow`/`Deny`/`Always`) preservando contraste e acessibilidade
+- [x] Criar primitivas **Liquid Glass** em React 19 + Tailwind CSS v4 inspiradas em `github.com/bilalgursen/liquid-glass` (refração WebGL2 / lente especular + física spring com fallback leve em CSS e suspensão em idle para preservar baixo consumo 24/7)
+- [x] Aplicar a estética Liquid Glass seletivamente nos botões e controles visualmente estratégicos da Ilha e do Hub (botão `Hub` da barra superior, `Letra` e `Chat` no Spotify, controles `Deny`/`Allow`/`Always` e Expandir `↗` na Central de IA, pílulas do seletor de IA no Chat, ações WhatsApp na Ilha e no Hub, e CTA principal do Início) preservando contraste e acessibilidade
 
 ## Etapa 15 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações e shaders quando inativo
 - [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, gerenciamento de permissões `Always`, backup/restauração do SQLite, chaves de API seguras)
+- [ ] Embutir o binário `gowa.exe` como sidecar do Tauri (`externalBin`) no instalador Windows para pareamento imediato do WhatsApp via QR Code sem downloads extras
 - [ ] Gerar instalador otimizado para Windows (`.exe` / `.msi`) e lançar release `v1.0.0`

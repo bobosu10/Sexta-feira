@@ -8,6 +8,20 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.15.0] - 2026-12-12
+
+### Adicionado — Etapa 14: Estética Liquid Glass (`bilalgursen/liquid-glass`)
+- **Primitivas ópticas Liquid Glass** (`src/components/ui/LiquidGlassButton.tsx`, `src/components/ui/liquidGlassShader.ts`, `src/index.css`):
+  - Criado componente `LiquidGlassButton` inspirado em `github.com/bilalgursen/liquid-glass` com menisco especular superior, realce Fresnel sem borda rígida, dispersão cromática sutil nas laterais, cáustica especular rastreada pelo ponteiro (`--lg-x`/`--lg-y`) e física spring (`swell` no hover + compressão de gel no clique).
+  - Shader WebGL2 leve (`liquidGlassShader.ts`) montado **apenas sob demanda durante hover/press** e desmontado automaticamente ~320ms após saída do ponteiro (consumo zero de GPU/CPU em repouso 24/7), com fallback automático em CSS puro quando WebGL2 ou `prefers-reduced-motion` estiverem ativos.
+  - Suporte a 6 variantes (`clear`, `accent` com `accentRgb` dinâmico, `bright`, `emerald`, `amber`, `danger`) + cobertura de testes em `LiquidGlassButton.test.tsx`.
+- **Aplicação seletiva nos botões visualmente estratégicos da Ilha e do Hub**:
+  - **Ilha:** botão `Hub` (tingido pela luz ambiente atual), botão `Chat` no modo Música, botão `Letra` monocromático no Spotify, botões `Deny` / `Allow` / `Always` e Expandir (`↗`/`↙`) na Central de IA, pílulas do seletor de IA no Chat (`Sem IA`/`IA Nuvem`, provedor/modelo, pensamento) e botões `Enviar` / `Hub ↗` no WhatsApp da Ilha.
+  - **Hub:** botões `Conectar GOWA` / `Sincronizar agora`, `QR Code` e `App Desktop` na aba WhatsApp, além do CTA `Ajustar sistema` e banner soft sem bordas no Início.
+- **Planejamento da Etapa 15 atualizado (`ETAPAS.md`):** incluído item para embutir `gowa.exe` como sidecar do Tauri (`externalBin`) no instalador `.exe`/`.msi` da release `v1.0.0`.
+
+---
+
 ## [0.14.7] - 2026-12-12
 
 ### Adicionado e Corrigido
