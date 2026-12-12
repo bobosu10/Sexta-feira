@@ -8,6 +8,14 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.13.4] - 2026-12-12
+
+### Ajustado
+- **Coluna vertical dos 4 mini-pets sem fundo cinza no modo expandido** (`src/components/island/IslandAiHomeView.tsx`):
+  - Removida a cápsula cinza (`bg-[#212129]`) atrás da pilha vertical dos 4 mini-pets quando a Casinha está expandida, fazendo-os flutuar diretamente sobre o fundo preto puro do notch.
+
+---
+
 ## [0.13.3] - 2026-12-12
 
 ### Ajustado

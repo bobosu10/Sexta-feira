@@ -494,7 +494,7 @@ export function IslandAiHomeView({
           layout
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
           data-testid="island-home-power-stack"
-          className="flex w-[42px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl bg-[#212129] py-2"
+          className="flex w-[38px] shrink-0 flex-col items-center justify-center gap-2 py-1"
         >
           {AI_POWER_SOURCES.map((source) => {
             const isSelected = isCloud && aiConfig.provider === source.provider;
