@@ -54,7 +54,7 @@ export function HubSidebar({
       {/* Cabeçalho da marca */}
       <div className="flex h-[74px] items-center justify-between border-b border-white/[0.06] px-4">
         <div className="flex min-w-0 items-center gap-3">
-          <MascotRenderer state="idle" size={34} />
+          <MascotRenderer state="idle" size={34} interactive trackPointer />
           {!collapsed && (
             <div className="min-w-0">
               <p className="truncate text-[15px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">

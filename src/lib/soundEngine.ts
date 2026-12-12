@@ -1,4 +1,4 @@
-type SoundCue = "open" | "close" | "tick" | "send" | "success" | "alert";
+type SoundCue = "open" | "close" | "tick" | "send" | "success" | "alert" | "pet";
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -72,6 +72,11 @@ class SoundEngine {
       case "alert":
         this.playTone(659.25, 659.25, 0.09, 0.035, "sine", 0);
         this.playTone(783.99, 783.99, 0.12, 0.038, "sine", 0.11);
+        break;
+      case "pet":
+        this.playTone(523.25, 659.25, 0.09, 0.03, "sine", 0);
+        this.playTone(659.25, 880, 0.12, 0.028, "triangle", 0.065);
+        this.playTone(987.77, 1046.5, 0.11, 0.02, "sine", 0.13);
         break;
     }
   }

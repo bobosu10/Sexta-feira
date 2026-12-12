@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.9.7`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.7.0`; `v0.8.0`–`v0.9.7` prontos localmente)
-- **Última entrega concluída:** **Motor Contínuo de Intro em Canvas 2D HiDPI + GSAP (`v0.9.7`)** — `introCanvasRenderer.ts` + `IslandIntroStage.tsx` rodando em timeline GSAP unificada a 60–120 fps (76 estrelas 3D orbitais, morph contínuo de olhos, aceno elástico, caminhada parabólica dos 4 mini-pets coloridos e contração contínua `420×120 → 264×48` com handoff pixel-exato sem cortes) + remoção de `<feDropShadow>` pesado do SVG; validado via `pnpm verify` (34 testes Vitest + build + 6 testes Rust).
+- **Versão:** `0.9.8`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.9.7`; `v0.9.8` pronta localmente)
+- **Última entrega concluída:** **Interação de Carinho & Olhar Dinâmico do Mascote (`v0.9.8`)** — clique no pet (Ilha expandida + Hub) dispara reação feliz de carinho com squish, olhos arqueados `^ ^`, bochechas rosadas, estrelinhas cintilantes subindo e som suave `"pet"`; rastreamento expressivo do mouse via `useMotionValue`/`useSpring` (amplitude `±8.2 / ±5.8` + micro-parallax de reflexo/bochechas/cabeça sem re-renders React); validado via `pnpm verify` (35 testes Vitest + build + 6 testes Rust).
 - **Próximo passo exato:** **Etapa 9 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)** (auditoria de consumo RAM/CPU em idle + suspensão inteligente de animações quando inativo, Configurações completas com cores de luz + backup/restauração do SQLite + atalhos, e geração do instalador Windows `.exe`/`.msi` para release `v1.0.0`).
-- **Pendências:** Push das tags `v0.8.0`–`v0.9.7` aguardando autorização explícita do usuário.
+- **Pendências:** Push da tag `v0.9.8` aguardando autorização explícita do usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

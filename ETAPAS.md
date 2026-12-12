@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.9.7`  
+> **Versão atual:** `0.9.8`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -57,7 +57,7 @@
 - [x] Implementar carteira de investimentos (Renda Fixa, Ações, FIIs, ETFs, Cripto, preço médio e metas)
 - [x] Criar gráficos interativos de distribuição da carteira e evolução patrimonial
 
-## Etapa 8 — Inteligência do Sexta-Feira: Modo Sem IA + IA na Nuvem (`v0.8.0` → `v0.9.7`)
+## Etapa 8 — Inteligência do Sexta-Feira: Modo Sem IA + IA na Nuvem (`v0.8.0` → `v0.9.8`)
 - [x] Criar motor local **Sem IA (estilo Alexa)** para utilitários gratuitos e instantâneos: clima atual/previsão (Open-Meteo), hora/data, timers, cálculos, buscas rápidas e comandos locais nos módulos do app
 - [x] Criar motor de **IA na Nuvem** inspirado no Antigravity: seleção de provedor, modelo, nível de pensamento (*thinking/reasoning*) e alternância fácil entre Modo Com IA e Modo Sem IA
 - [x] Conectar *tool calling* da IA aos módulos locais (criar treino, agendar evento, registrar gasto/aporte, consultar resumo do dia)
@@ -72,6 +72,7 @@
 - [x] Otimizar `[profile.dev]` no `Cargo.toml` (`debug = 0` nas dependências) reduzindo drasticamente o consumo de disco de `src-tauri/target` (`v0.9.5`)
 - [x] Aprimorar intro da Ilha Dinâmica: palco limpo maior com pet principal solo centralizado, glow envolvente + partículas estelares, sequência de sorriso/aceno/bolinha expressiva e entrada final dos 4 mini-pets coloridos caminhando até o lado direito em 2×2 (`v0.9.6`)
 - [x] Reescrever motor da intro em Canvas 2D HiDPI + GSAP Master Timeline (60–120 fps contínuos, galáxia 3D de 76 estrelas, morph real dos olhos, física parabólica de caminhada dos 4 mini-pets e contração contínua da pílula sem cortes até o modo compacto) e remover `<feDropShadow>` pesado do SVG (`v0.9.7`)
+- [x] Adicionar animação interativa de carinho ao clicar no pet (squish, olhos felizes `^ ^`, bochechas rosadas, estrelinhas subindo e som suave) + rastreamento expressivo do mouse pelos olhos e micro-inclinação com `useSpring` sem re-renders na Ilha e no Hub (`v0.9.8`)
 
 ## Etapa 9 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações quando inativo

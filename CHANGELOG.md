@@ -8,6 +8,19 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.9.8] - 2026-12-11
+
+### Adicionado e Aprimorado
+- **Animação interativa de carinho ao clicar no pet da Sexta-Feira** (`MinimalistPoroMascot.tsx`, `MascotRenderer.tsx`, `soundEngine.ts`, `DynamicIsland.tsx`, `HubSidebar.tsx`, `HubViews.tsx`):
+  - Clicar no pet (na Ilha expandida, na barra lateral do Hub ou no banner de Início do Hub) dispara uma reação acolhedora: **squish tátil de cafuné + balanço carinhoso**, **olhos arqueados sorrindo (`^ ^`)**, **bochechas rosadas**, **glow quente** e **5 estrelinhas brancas pontiagudas subindo acima da cabecinha**, acompanhado de um micro-efeito sonoro suave (`"pet"`, respeitando o modo mudo).
+  - Cliques repetidos relançam o burst de estrelinhas de forma contínua e fluida.
+- **Rastreamento expressivo do mouse pelos olhos (zero re-renders React):**
+  - Substituído o `setLook` em estado React por `useMotionValue` + `useSpring` + `useTransform` calculados em relação ao centro real do próprio mascote (`Math.tanh` com alcance ampliado de `±8.2` horizontal e `±5.8` vertical).
+  - Inclui micro-parallax nos reflexos dos olhos, bochechas e leve inclinação da cabecinha acompanhando o cursor por toda a interface da Sexta-Feira (Ilha compacta no hover, Ilha expandida e Hub em Tela Cheia).
+- **Cobertura de testes ampliada:** 35 testes automatizados Vitest + build limpo + 6 testes unitários Rust.
+
+---
+
 ## [0.9.7] - 2026-12-11
 
 ### Aprimorado

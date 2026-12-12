@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import gsap from "gsap";
 import { DynamicIsland } from "./DynamicIsland";
+import { soundEngine } from "@/lib/soundEngine";
 import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
 import { useAssistantStore } from "@/stores/assistantStore";
 import { INITIAL_WORKOUT_TIMER, useWorkoutTimerStore } from "@/stores/workoutTimerStore";
@@ -437,5 +438,48 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     act(() => summonCallback?.(true));
     expect(screen.getByPlaceholderText(/Pergunte as horas/i)).toBeInTheDocument();
     expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, true);
+  });
+
+  it("reage com carinho feliz (estrelinhas e som suave) ao clicar no pet e rastreia o mouse pelos olhos", async () => {
+    vi.useFakeTimers();
+    try {
+      useAssistantStore.setState({ mascotState: "idle", isExpanded: true });
+      render(<DynamicIsland />);
+
+      const pet = screen.getByTestId("mascot-pet-trigger");
+      expect(pet).toHaveAttribute("data-petted", "false");
+      expect(screen.queryByTestId("mascot-pet-sparkles")).not.toBeInTheDocument();
+
+      // Simula caixa do mascote na tela e move o mouse para a direita/cima
+      vi.spyOn(pet, "getBoundingClientRect").mockReturnValue({
+        left: 100,
+        top: 100,
+        width: 60,
+        height: 60,
+        right: 160,
+        bottom: 160,
+        x: 100,
+        y: 100,
+        toJSON: () => ({}),
+      });
+
+      fireEvent.mouseMove(window, { clientX: 360, clientY: 40 });
+      expect(screen.getByTestId("mascot-eyes")).toBeInTheDocument();
+
+      // Clicar no pet dispara animação de carinho + estrelinhas + efeito sonoro "pet"
+      fireEvent.click(pet);
+      expect(pet).toHaveAttribute("data-petted", "true");
+      expect(screen.getByTestId("mascot-pet-sparkles")).toBeInTheDocument();
+      expect(soundEngine.play).toHaveBeenCalledWith("pet", false);
+
+      // Após 1,8s volta suavemente ao estado normal
+      act(() => {
+        vi.advanceTimersByTime(1800);
+      });
+      expect(pet).toHaveAttribute("data-petted", "false");
+      expect(screen.queryByTestId("mascot-pet-sparkles")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -90,7 +90,7 @@ export function InicioView({
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
           <div className="flex items-center gap-5">
-            <MascotRenderer state="idle" size={68} />
+            <MascotRenderer state="idle" size={68} interactive trackPointer />
             <div>
               <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-violet-300/90">
                 Central Pessoal · Sexta-Feira

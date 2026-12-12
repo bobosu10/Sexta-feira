@@ -109,7 +109,6 @@ export function DynamicIsland() {
   const [isHovered, setIsHovered] = useState(false);
   const [shortcutLabel, setShortcutLabel] = useState("Ctrl+Shift+Espaço");
   const [commandText, setCommandText] = useState("");
-  const [look, setLook] = useState({ x: 0, y: 0 });
   const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
   const [queryBusy, setQueryBusy] = useState(false);
   const [lastReply, setLastReply] = useState<{
@@ -292,7 +291,6 @@ export function DynamicIsland() {
 
   const handleClose = useCallback(() => {
     setExpanded(false);
-    setLook({ x: 0, y: 0 });
     setIsHovered(false);
     clearTransientAlert();
     soundEngine.play("close", useAssistantStore.getState().muted);
@@ -607,14 +605,6 @@ export function DynamicIsland() {
     });
   };
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isExpanded || !containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const normX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const normY = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-    setLook({ x: normX, y: normY });
-  };
-
   const showSurfaceHighlight =
     isExpanded ||
     isIntroPlaying ||
@@ -637,10 +627,8 @@ export function DynamicIsland() {
         layout={!isIntroPlaying}
         transition={ISLAND_SPRING}
         onMouseEnter={() => setIsHovered(true)}
-        onMouseMove={handleMouseMove}
         onMouseLeave={() => {
           setIsHovered(false);
-          setLook({ x: 0, y: 0 });
         }}
         onClick={!isExpanded ? handleOpen : undefined}
         role={!isExpanded ? "button" : "region"}
@@ -750,7 +738,7 @@ export function DynamicIsland() {
             >
               <div className="flex items-center gap-2.5">
                 <div className="relative">
-                  <MascotRenderer state={mascotState} size={32} />
+                  <MascotRenderer state={mascotState} size={32} trackPointer={isHovered} />
                 </div>
 
                 <div className="flex flex-col justify-center leading-tight">
@@ -1068,8 +1056,8 @@ export function DynamicIsland() {
                 <MascotRenderer
                   state={mascotState}
                   size={60}
-                  lookX={look.x}
-                  lookY={look.y}
+                  interactive
+                  trackPointer
                 />
 
                 <div className="flex min-w-0 flex-1 flex-col gap-2">

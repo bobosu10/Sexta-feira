@@ -28,6 +28,9 @@ export function MascotRenderer({
   wavingHandStyle,
   badgeBubble,
   glowIntensity,
+  interactive,
+  trackPointer,
+  onPet,
 }: MascotRendererProps) {
   const presentationProps = {
     expressionOverride,
@@ -35,6 +38,9 @@ export function MascotRenderer({
     wavingHandStyle,
     badgeBubble,
     glowIntensity,
+    interactive,
+    trackPointer,
+    onPet,
   };
 
   if (engine === "svg") {

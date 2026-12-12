@@ -1,6 +1,32 @@
-import { useEffect, useId, useState } from "react";
-import { motion } from "motion/react";
-import { MASCOT_STATE_META, type MascotState } from "@/stores/assistantStore";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
+import { soundEngine } from "@/lib/soundEngine";
+import { MASCOT_STATE_META, type MascotState, useAssistantStore } from "@/stores/assistantStore";
+
+// Estrela pontiaguda minimalista inspirada na referência de carinho
+const PET_STAR_PATH =
+  "M 0 -7.2 L 1.45 -1.8 L 6.8 -2.1 L 2.25 0.85 L 4.25 6.4 L 0 2.55 L -4.25 6.4 L -2.25 0.85 L -6.8 -2.1 L -1.45 -1.8 Z";
+
+const PET_SPARKLES: ReadonlyArray<{
+  x: number;
+  yStart: number;
+  yEnd: number;
+  dx: number;
+  scale: number;
+  peakOpacity: number;
+  rotateStart: number;
+  rotateEnd: number;
+  delay: number;
+  fill: string;
+}> = [
+  { x: 64, yStart: 12, yEnd: -20, dx: 2, scale: 1.08, peakOpacity: 0.96, rotateStart: -8, rotateEnd: 14, delay: 0, fill: "#FFFFFF" },
+  { x: 44, yStart: 6, yEnd: -26, dx: -5, scale: 0.78, peakOpacity: 0.86, rotateStart: 10, rotateEnd: -12, delay: 0.08, fill: "#FFFFFF" },
+  { x: 75, yStart: 16, yEnd: -14, dx: 6, scale: 0.86, peakOpacity: 0.62, rotateStart: -14, rotateEnd: 12, delay: 0.14, fill: "#EDE9FE" },
+  { x: 58, yStart: 18, yEnd: -12, dx: -2, scale: 0.72, peakOpacity: 0.56, rotateStart: 6, rotateEnd: 24, delay: 0.2, fill: "#FFFFFF" },
+  { x: 83, yStart: 8, yEnd: -22, dx: 8, scale: 0.64, peakOpacity: 0.74, rotateStart: 16, rotateEnd: -8, delay: 0.26, fill: "#F5F3FF" },
+];
+
+const GAZE_SPRING = { stiffness: 280, damping: 22, mass: 0.45 };
 
 export interface MascotPresentationProps {
   expressionOverride?: "happy" | "open" | "closed";
@@ -8,6 +34,11 @@ export interface MascotPresentationProps {
   wavingHandStyle?: "circle" | "pill";
   badgeBubble?: boolean;
   glowIntensity?: "normal" | "intense";
+  /** Permite clicar no pet para fazer carinho (reação feliz com estrelas) */
+  interactive?: boolean;
+  /** Faz olhos e leve inclinação acompanharem o mouse na interface sem re-renders */
+  trackPointer?: boolean;
+  onPet?: () => void;
 }
 
 interface MinimalistPoroMascotProps extends MascotPresentationProps {
@@ -27,14 +58,58 @@ export function MinimalistPoroMascot({
   wavingHandStyle = "circle",
   badgeBubble = false,
   glowIntensity = "normal",
+  interactive = false,
+  trackPointer = false,
+  onPet,
 }: MinimalistPoroMascotProps) {
   const uid = useId().replace(/:/g, "");
   const meta = MASCOT_STATE_META[state];
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const petTimerRef = useRef<number | null>(null);
   const [isBlinking, setIsBlinking] = useState(false);
+  const [isPetted, setIsPetted] = useState(false);
+  const [petBurstId, setPetBurstId] = useState(0);
+
+  // MotionValues para rastreamento expressivo do cursor (60-120fps sem re-render React)
+  const rawEyeX = useMotionValue(0);
+  const rawEyeY = useMotionValue(0);
+  const springEyeX = useSpring(rawEyeX, GAZE_SPRING);
+  const springEyeY = useSpring(rawEyeY, GAZE_SPRING);
+
+  // Micro-parallax suave nos reflexos dos olhos, bochechas e inclinação da cabecinha
+  const highlightX = useTransform(springEyeX, (v) => v * 0.16);
+  const highlightY = useTransform(springEyeY, (v) => v * 0.16);
+  const cheekX = useTransform(springEyeX, (v) => v * 0.42);
+  const cheekY = useTransform(springEyeY, (v) => v * 0.34);
+  const headTrackX = useTransform(springEyeX, (v) => v * 0.26);
+  const headTrackY = useTransform(springEyeY, (v) => v * 0.2);
+  const headTrackRotate = useTransform(springEyeX, (v) => v * 0.38);
+
+  // Limpa timer de carinho ao desmontar
+  useEffect(() => {
+    return () => {
+      if (petTimerRef.current) window.clearTimeout(petTimerRef.current);
+    };
+  }, []);
+
+  // Dispara reação feliz de carinho (olhos arqueados + bochechas rosadas + squish + estrelas)
+  const triggerPetting = useCallback(() => {
+    setIsPetted(true);
+    setPetBurstId((n) => n + 1);
+    rawEyeX.set(0);
+    rawEyeY.set(0);
+    soundEngine.play("pet", useAssistantStore.getState().muted);
+    onPet?.();
+
+    if (petTimerRef.current) window.clearTimeout(petTimerRef.current);
+    petTimerRef.current = window.setTimeout(() => {
+      setIsPetted(false);
+    }, 1750);
+  }, [onPet, rawEyeX, rawEyeY]);
 
   // Piscar orgânico em intervalos variados
   useEffect(() => {
-    if (state === "focus" || state === "waving" || state === "celebrating") {
+    if (state === "focus" || state === "waving" || state === "celebrating" || isPetted) {
       setIsBlinking(false);
       return;
     }
@@ -58,23 +133,91 @@ export function MinimalistPoroMascot({
       window.clearTimeout(timeoutId);
       window.clearTimeout(blinkEndId);
     };
-  }, [state]);
+  }, [state, isPetted]);
 
-  // Offset de olhar combinado com o estado
-  const gazeX =
+  // Offset base de olhar vindo do estado ou props explícitas lookX/lookY
+  const baseGazeX =
     state === "thinking"
-      ? 3.2
+      ? 3.8
       : state === "alert"
-        ? -1.5
-        : Math.max(-2.6, Math.min(2.6, lookX * 2.6));
-  const gazeY =
+        ? -2.0
+        : Math.max(-7.5, Math.min(7.5, lookX * 7.5));
+  const baseGazeY =
     state === "thinking"
-      ? -2.8
+      ? -3.2
       : state === "typing"
-        ? 2.2
-        : Math.max(-1.8, Math.min(1.8, lookY * 1.8));
+        ? 2.8
+        : Math.max(-5.2, Math.min(5.2, lookY * 5.2));
+
+  // Sincroniza lookX/lookY quando não está rastreando o cursor globalmente
+  useEffect(() => {
+    if (isPetted) {
+      rawEyeX.set(0);
+      rawEyeY.set(0);
+      return;
+    }
+    if (!trackPointer || state === "thinking" || state === "typing") {
+      rawEyeX.set(baseGazeX);
+      rawEyeY.set(baseGazeY);
+    }
+  }, [trackPointer, state, baseGazeX, baseGazeY, isPetted, rawEyeX, rawEyeY]);
+
+  // Rastreamento expressivo do cursor relativo ao centro do próprio mascote
+  useEffect(() => {
+    if (!trackPointer || isPetted) return;
+
+    const handleMove = (e: MouseEvent) => {
+      const el = wrapperRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < 1) {
+        rawEyeX.set(0);
+        rawEyeY.set(0);
+        return;
+      }
+
+      // Curva tanh suave: responde com vida já perto do pet e alcança amplitude total sem travar
+      const mag = Math.tanh(dist / 130);
+      const ux = dx / dist;
+      const uy = dy / dist;
+
+      rawEyeX.set(ux * mag * 8.2);
+      rawEyeY.set(uy * mag * 5.8);
+    };
+
+    const handleReset = () => {
+      rawEyeX.set(baseGazeX);
+      rawEyeY.set(baseGazeY);
+    };
+
+    window.addEventListener("mousemove", handleMove, { passive: true });
+    document.addEventListener("mouseleave", handleReset);
+    window.addEventListener("blur", handleReset);
+
+    return () => {
+      window.removeEventListener("mousemove", handleMove);
+      document.removeEventListener("mouseleave", handleReset);
+      window.removeEventListener("blur", handleReset);
+    };
+  }, [trackPointer, isPetted, baseGazeX, baseGazeY, rawEyeX, rawEyeY]);
 
   const bodyAnimate = (() => {
+    if (isPetted) {
+      return {
+        y: [0, 5.2, -3.5, 0.8, -1.6, 0],
+        rotate: [0, -2.5, 4.8, -4.2, 2.4, 0],
+        scaleX: [1, 1.15, 0.94, 1.04, 0.98, 1],
+        scaleY: [1, 0.83, 1.07, 0.96, 1.02, 1],
+      };
+    }
     switch (state) {
       case "waving":
         return { y: [0, -2.5, 0], rotate: [0, -3, 2, 0], scaleX: 1, scaleY: 1 };
@@ -101,6 +244,9 @@ export function MinimalistPoroMascot({
   })();
 
   const bodyTransition = (() => {
+    if (isPetted) {
+      return { duration: 0.95, ease: "easeInOut" as const };
+    }
     switch (state) {
       case "celebrating":
         return { duration: 1.05, repeat: Infinity, ease: "easeInOut" as const };
@@ -115,47 +261,90 @@ export function MinimalistPoroMascot({
     }
   })();
 
-  const showHappyEyes = expressionOverride
-    ? expressionOverride === "happy"
-    : state === "waving" || state === "celebrating";
-  const showClosedEyes = expressionOverride
-    ? expressionOverride === "closed"
-    : state === "focus" || isBlinking;
+  const showHappyEyes = isPetted
+    ? true
+    : expressionOverride
+      ? expressionOverride === "happy"
+      : state === "waving" || state === "celebrating";
+  const showClosedEyes = isPetted
+    ? false
+    : expressionOverride
+      ? expressionOverride === "closed"
+      : state === "focus" || isBlinking;
   const showHands = handsOverride !== undefined ? handsOverride : state !== "idle" && state !== "focus";
   const isIntenseGlow = glowIntensity === "intense";
 
   return (
     <div
-      className="relative flex shrink-0 items-center justify-center select-none"
+      ref={wrapperRef}
+      data-testid={interactive ? "mascot-pet-trigger" : undefined}
+      data-petted={isPetted ? "true" : "false"}
+      role={interactive ? "button" : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      title={interactive ? "Clique para fazer carinho na Sexta-Feira" : undefined}
+      aria-label={
+        interactive
+          ? `Fazer carinho na Sexta-Feira (estado ${meta.label})`
+          : `Mascote Sexta-Feira no estado ${meta.label}`
+      }
+      onClick={
+        interactive
+          ? (e) => {
+              e.stopPropagation();
+              triggerPetting();
+            }
+          : undefined
+      }
+      onKeyDown={
+        interactive
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.stopPropagation();
+                triggerPetting();
+              }
+            }
+          : undefined
+      }
+      className={`relative flex shrink-0 items-center justify-center select-none ${
+        interactive
+          ? "cursor-pointer rounded-full outline-none transition-transform duration-150 hover:scale-[1.04] active:scale-[0.94] focus-visible:ring-2 focus-visible:ring-violet-400/70"
+          : ""
+      }`}
       style={{ width: size, height: size }}
-      aria-label={`Mascote Sexta-Feira no estado ${meta.label}`}
     >
       {/* Luz ambiente suave que reluz sobre e ao redor do mascote */}
       <motion.div
         className={`pointer-events-none absolute rounded-full ${
-          isIntenseGlow ? "-inset-4 blur-xl" : "inset-0 blur-md"
+          isIntenseGlow || isPetted ? "-inset-4 blur-xl" : "inset-0 blur-md"
         }`}
         animate={{
-          opacity: isIntenseGlow
-            ? [0.62, 0.92, 0.62]
-            : state === "focus"
-              ? [0.22, 0.34, 0.22]
-              : [0.42, 0.68, 0.42],
-          scale: isIntenseGlow
-            ? [0.96, 1.12, 0.96]
-            : state === "listening"
-              ? [0.92, 1.18, 0.92]
-              : [0.94, 1.06, 0.94],
+          opacity: isPetted
+            ? [0.68, 0.94, 0.68]
+            : isIntenseGlow
+              ? [0.62, 0.92, 0.62]
+              : state === "focus"
+                ? [0.22, 0.34, 0.22]
+                : [0.42, 0.68, 0.42],
+          scale: isPetted
+            ? [0.98, 1.16, 1.02]
+            : isIntenseGlow
+              ? [0.96, 1.12, 0.96]
+              : state === "listening"
+                ? [0.92, 1.18, 0.92]
+                : [0.94, 1.06, 0.94],
         }}
         transition={{
-          duration: state === "listening" ? 1.2 : 2.6,
+          duration: isPetted ? 0.9 : state === "listening" ? 1.2 : 2.6,
           repeat: Infinity,
           ease: "easeInOut",
         }}
         style={{
-          background: isIntenseGlow
-            ? `radial-gradient(circle, rgba(255, 255, 255, 0.36) 0%, rgba(${meta.rgb}, 0.68) 38%, rgba(${meta.rgb}, 0.16) 68%, transparent 84%)`
-            : `radial-gradient(circle, rgba(${meta.rgb}, 0.62) 0%, rgba(${meta.rgb}, 0.14) 58%, transparent 78%)`,
+          background: isPetted
+            ? "radial-gradient(circle, rgba(255, 255, 255, 0.32) 0%, rgba(244, 114, 182, 0.42) 34%, rgba(139, 92, 246, 0.45) 62%, transparent 84%)"
+            : isIntenseGlow
+              ? `radial-gradient(circle, rgba(255, 255, 255, 0.36) 0%, rgba(${meta.rgb}, 0.68) 38%, rgba(${meta.rgb}, 0.16) 68%, transparent 84%)`
+              : `radial-gradient(circle, rgba(${meta.rgb}, 0.62) 0%, rgba(${meta.rgb}, 0.14) 58%, transparent 78%)`,
         }}
       />
 
@@ -285,11 +474,53 @@ export function MinimalistPoroMascot({
           style={{ transformOrigin: "60px 89px" }}
         />
 
+        {/* Estrelinhas cintilantes subindo acima da cabecinha durante o carinho (referência visual) */}
+        {isPetted && (
+          <g key={`pet-burst-${petBurstId}`} data-testid="mascot-pet-sparkles" className="pointer-events-none">
+            {PET_SPARKLES.map((star, idx) => (
+              <motion.g
+                key={idx}
+                initial={{
+                  opacity: 0,
+                  x: star.x,
+                  y: star.yStart,
+                  scale: 0.32,
+                  rotate: star.rotateStart,
+                }}
+                animate={{
+                  opacity: [0, star.peakOpacity, star.peakOpacity * 0.8, 0],
+                  x: [star.x, star.x + star.dx * 0.6, star.x + star.dx],
+                  y: [star.yStart, (star.yStart + star.yEnd) * 0.55, star.yEnd],
+                  scale: [0.32, star.scale * 1.12, star.scale, star.scale * 0.55],
+                  rotate: [star.rotateStart, (star.rotateStart + star.rotateEnd) * 0.5, star.rotateEnd],
+                }}
+                transition={{
+                  duration: 1.48,
+                  delay: star.delay,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+              >
+                <path d={PET_STAR_PATH} fill={star.fill} />
+              </motion.g>
+            ))}
+          </g>
+        )}
+
+        {/* Grupo de micro-inclinação seguindo o cursor */}
+        <motion.g
+          style={{
+            x: headTrackX,
+            y: headTrackY,
+            rotate: headTrackRotate,
+            transformOrigin: "60px 55px",
+          }}
+        >
         {/* Grupo principal animado (corpo + rosto + maozinhas) */}
         <motion.g
+          key={isPetted ? `pet-body-${petBurstId}` : "idle-body"}
           animate={bodyAnimate}
           transition={bodyTransition}
-          style={{ transformOrigin: "60px 55px" }}
+          style={{ transformOrigin: "60px 62px" }}
         >
           {/* Maozinhas flutuantes: ocultas no modo repouso (idle/focus) e visiveis apenas em acoes ativas */}
           {showHands && (
@@ -443,19 +674,52 @@ export function MinimalistPoroMascot({
             />
           </g>
 
-          {/* Bochechas sutis */}
-          <ellipse cx="40" cy="57" rx="5" ry="2.6" fill={meta.hex} opacity="0.16" />
-          <ellipse cx="80" cy="57" rx="5" ry="2.6" fill={meta.hex} opacity="0.16" />
+          {/* Bochechas sutis (coram suavemente no carinho e acompanham leve parallax do olhar) */}
+          <motion.g style={{ x: cheekX, y: cheekY }}>
+            <motion.ellipse
+              cx="40"
+              cy="57"
+              rx="5"
+              ry="2.6"
+              initial={false}
+              animate={{
+                scale: isPetted ? 1.28 : 1,
+                opacity: isPetted ? 0.48 : 0.16,
+              }}
+              transition={{ duration: 0.22 }}
+              style={{ transformOrigin: "40px 57px" }}
+              fill={isPetted ? "#F472B6" : meta.hex}
+            />
+            <motion.ellipse
+              cx="80"
+              cy="57"
+              rx="5"
+              ry="2.6"
+              initial={false}
+              animate={{
+                scale: isPetted ? 1.28 : 1,
+                opacity: isPetted ? 0.48 : 0.16,
+              }}
+              transition={{ duration: 0.22 }}
+              style={{ transformOrigin: "80px 57px" }}
+              fill={isPetted ? "#F472B6" : meta.hex}
+            />
+          </motion.g>
 
-          {/* Olhos expressivos minimalistas */}
+          {/* Olhos expressivos minimalistas seguindo o mouse com mola contínua */}
           <motion.g
-            animate={{ x: gazeX, y: gazeY }}
-            transition={{ type: "spring", stiffness: 320, damping: 24 }}
+            data-testid="mascot-eyes"
+            style={{ x: springEyeX, y: springEyeY }}
           >
             {showHappyEyes ? (
-              <g stroke="#181524" strokeWidth="4.2" strokeLinecap="round" fill="none">
-                <path d="M 41 53 Q 47 44 53 53" />
-                <path d="M 67 53 Q 73 44 79 53" />
+              <g
+                stroke="#181524"
+                strokeWidth={isPetted ? "4.7" : "4.2"}
+                strokeLinecap="round"
+                fill="none"
+              >
+                <path d={isPetted ? "M 40 53.5 Q 47 43 54 53.5" : "M 41 53 Q 47 44 53 53"} />
+                <path d={isPetted ? "M 66 53.5 Q 73 43 80 53.5" : "M 67 53 Q 73 44 79 53"} />
               </g>
             ) : showClosedEyes ? (
               <g stroke="#181524" strokeWidth="3.4" strokeLinecap="round" fill="none">
@@ -466,10 +730,24 @@ export function MinimalistPoroMascot({
               <g>
                 {/* Olho esquerdo */}
                 <ellipse cx="47" cy="50" rx="4.4" ry="5.5" fill="#161321" />
-                <circle cx="45.6" cy="48.1" r="1.45" fill="#FFFFFF" opacity="0.9" />
+                <motion.circle
+                  cx="45.6"
+                  cy="48.1"
+                  r="1.45"
+                  fill="#FFFFFF"
+                  opacity="0.9"
+                  style={{ x: highlightX, y: highlightY }}
+                />
                 {/* Olho direito */}
                 <ellipse cx="73" cy="50" rx="4.4" ry="5.5" fill="#161321" />
-                <circle cx="71.6" cy="48.1" r="1.45" fill="#FFFFFF" opacity="0.9" />
+                <motion.circle
+                  cx="71.6"
+                  cy="48.1"
+                  r="1.45"
+                  fill="#FFFFFF"
+                  opacity="0.9"
+                  style={{ x: highlightX, y: highlightY }}
+                />
               </g>
             )}
           </motion.g>
@@ -496,6 +774,7 @@ export function MinimalistPoroMascot({
               <circle cx="38.4" cy="27" r="1.45" fill="#0B1220" />
             </motion.g>
           )}
+        </motion.g>
         </motion.g>
       </svg>
     </div>
