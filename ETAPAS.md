@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.15.4`  
+> **Versão atual:** `0.15.5`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -136,7 +136,13 @@
   - Importação local rápida de extratos bancários (**OFX / CSV** — Nubank, Inter, Itaú, Bradesco, BB, etc.) com deduplicação inteligente e categorização automática, funcionando 100% offline-first mesmo sem API externa
 - [ ] Integrar consultas de metas e saldos sincronizados à Inteligência Híbrida (Modo Sem IA + IA na Nuvem) + testes automatizados (`pnpm verify`)
 
-## Etapa 18 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)
+## Etapa 18 — Auditoria e Blindagem de Segurança do Código e Dados (`v0.19.0`)
+- [ ] **Cofre seguro de segredos no Windows (DPAPI / Credential Manager):** proteger chaves de API de IA, tokens OAuth do Spotify, credenciais Open Finance/bancárias e tokens do GOWA via criptografia nativa do Windows no backend Rust, removendo armazenamento em texto simples e sanitizando segredos em logs/erros
+- [ ] **Hardening Tauri v2, CSP e comandos Rust (IPC):** auditar `src-tauri/capabilities/default.json` pelo princípio do menor privilégio, aplicar Content Security Policy (`csp`) restritiva em `tauri.conf.json`, reforçar validação de protocolos/origens (`https://`, `whatsapp://`, loopback `127.0.0.1`) e blindar comandos contra *command injection* e *path traversal*
+- [ ] **Segurança de SQLite, parsers e entradas externas:** revisar todas as queries SQL (100% parametrizadas), endurecer validação de imports bancários (OFX/CSV), backups e payloads de APIs externas (prevenção de XSS, SSRF e injection) e reforçar travas de permissão (`Deny`/`Allow`/`Always`) em ações sensíveis da IA
+- [ ] **Auditoria de dependências e testes de segurança:** rodar auditoria no frontend (`pnpm audit`) e backend Rust (`cargo audit`), verificar que nenhum segredo/dado pessoal vaza no build ou repositório e adicionar testes automatizados de regressão de segurança (`pnpm verify`)
+
+## Etapa 19 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações e shaders quando inativo
 - [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, gerenciamento de permissões `Always`, backup/restauração do SQLite, chaves de API seguras)
 - [ ] Embutir o binário `gowa.exe` como sidecar do Tauri (`externalBin`) no instalador Windows para pareamento imediato do WhatsApp via QR Code sem downloads extras

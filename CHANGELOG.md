@@ -8,6 +8,15 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.15.5] - 2026-12-12
+
+### Planejamento
+- **Adicionada Etapa 18 — Auditoria e Blindagem de Segurança do Código e Dados (`ETAPAS.md`, `CONTEXTO.md`):**
+  - Definida etapa dedicada antes da `v1.0.0` cobrindo cofre criptográfico nativo do Windows (DPAPI) para chaves de API, tokens OAuth/GOWA e credenciais bancárias, hardening Tauri v2 (`capabilities`, CSP restritiva, validação IPC/protocolos), revisão de queries SQL e parsers OFX/CSV, e auditoria de dependências (`pnpm audit` / `cargo audit`) com testes automatizados de regressão de segurança.
+  - Reorganizada a etapa de Otimização 24/7, Configurações Completas, Sidecar `gowa.exe` e Instalador Windows (`v1.0.0`) para **Etapa 19**.
+
+---
+
 ## [0.15.4] - 2026-12-12
 
 ### Planejamento
