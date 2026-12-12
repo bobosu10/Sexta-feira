@@ -63,25 +63,27 @@ export function IslandIntroStage({ pillRef, onComplete }: IslandIntroStageProps)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    // Aplica dimensões e superfície iniciais diretamente no container da pílula
+    // Aplica dimensões e superfície iniciais diretamente no container do notch integrado ao topo
     const applyPillGeometry = () => {
       if (!pill) return;
       const d = scene.dockProgress;
-      const radius = 30 - d * 6; // 30px → 24px
+      const bottomRadius = 28 - d * 6; // 28px → 22px (cantos superiores sempre 0px rente à borda da tela)
       const borderAlpha = 0.24 - d * 0.16; // 0.24 → 0.08
       const violetMix = 1 - d;
-
-      pill.style.width = `${scene.pillWidth}px`;
-      pill.style.height = `${scene.pillHeight}px`;
-      pill.style.borderRadius = `${radius}px`;
-      pill.style.borderColor =
+      const borderColor =
         violetMix > 0.04
           ? `rgba(${Math.round(139 + 116 * d)}, ${Math.round(92 + 163 * d)}, ${Math.round(246 + 9 * d)}, ${borderAlpha.toFixed(3)})`
           : "rgba(255, 255, 255, 0.08)";
+
+      pill.style.width = `${scene.pillWidth}px`;
+      pill.style.height = `${scene.pillHeight}px`;
+      pill.style.borderRadius = `0px 0px ${bottomRadius}px ${bottomRadius}px`;
+      pill.style.borderColor = borderColor;
+      pill.parentElement?.style.setProperty("--notch-border", borderColor);
       pill.style.boxShadow =
         violetMix > 0.04
-          ? `0 8px 24px -8px rgba(0, 0, 0, ${(0.65 - 0.1 * d).toFixed(2)}), 0 2px 16px -6px rgba(139, 92, 246, ${(0.22 * violetMix).toFixed(3)}), inset 0 1px 0 rgba(255, 255, 255, ${(0.07 - 0.02 * d).toFixed(3)})`
-          : "0 6px 18px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05)";
+          ? `0 10px 26px -8px rgba(0, 0, 0, ${(0.65 - 0.1 * d).toFixed(2)}), 0 4px 16px -6px rgba(139, 92, 246, ${(0.22 * violetMix).toFixed(3)})`
+          : "0 8px 20px -6px rgba(0, 0, 0, 0.55)";
     };
 
     applyPillGeometry();
@@ -114,6 +116,7 @@ export function IslandIntroStage({ pillRef, onComplete }: IslandIntroStageProps)
       return () => {
         window.clearTimeout(fastTimer);
         if (pill) {
+          pill.parentElement?.style.removeProperty("--notch-border");
           gsap.set(pill, {
             clearProps: "width,height,borderRadius,borderColor,boxShadow",
           });
@@ -525,6 +528,7 @@ export function IslandIntroStage({ pillRef, onComplete }: IslandIntroStageProps)
       gsap.ticker.remove(renderFrame);
       tl.kill();
       if (pill) {
+        pill.parentElement?.style.removeProperty("--notch-border");
         gsap.set(pill, {
           clearProps: "width,height,borderRadius,borderColor,boxShadow",
         });

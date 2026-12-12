@@ -676,76 +676,123 @@ export function DynamicIsland() {
   const expandedStatusLabel =
     mascotState === "alert" && !hasActiveAlert ? "Aviso" : meta.label;
 
+  const notchBgHex = isIntroPlaying
+    ? "#040406"
+    : showSurfaceHighlight
+      ? "#0A0A0F"
+      : "#040406";
+  const notchBorderColor = isIntroPlaying
+    ? "rgba(139, 92, 246, 0.24)"
+    : showSurfaceHighlight
+      ? `rgba(${meta.rgb}, ${isExpanded ? 0.34 : 0.30})`
+      : "rgba(255, 255, 255, 0.08)";
+
   return (
-    <div className="flex w-full justify-center px-12 pt-4 pb-12">
-      <motion.div
-        ref={containerRef}
-        layout={!isIntroPlaying}
-        transition={ISLAND_SPRING}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => {
-          setIsHovered(false);
-        }}
-        onClick={!isExpanded ? handleOpen : undefined}
-        role={!isExpanded ? "button" : "region"}
-        tabIndex={!isExpanded ? 0 : undefined}
-        aria-label={isExpanded ? "Ilha Dinâmica Sexta-Feira" : "Expandir Ilha Dinâmica Sexta-Feira"}
-        data-surface={showSurfaceHighlight ? "highlighted" : "resting"}
-        onKeyDown={
-          !isExpanded
-            ? (e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  handleOpen();
-                }
-              }
-            : undefined
+    <div
+      data-testid="island-top-dock"
+      className="flex w-full justify-center px-12 pt-0 pb-12"
+    >
+      <div
+        className="relative flex items-start"
+        style={
+          {
+            "--notch-bg": notchBgHex,
+            "--notch-border": notchBorderColor,
+          } as React.CSSProperties
         }
-        className={`relative overflow-hidden border text-[#F4F4F8] backdrop-blur-xl transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
-          isIntroPlaying
-            ? "bg-[#040406]"
-            : showSurfaceHighlight
-              ? "bg-[#0A0A0F]/95"
-              : "bg-[#040406]"
-        } ${
-          isExpanded
-            ? "flex max-h-[556px] w-[544px] flex-col rounded-[26px] px-4 pt-3 pb-3.5"
-            : isIntroPlaying
-              ? "h-[120px] w-[420px] cursor-pointer rounded-[30px] p-0"
-              : isHubReturning
-                ? "h-[82px] w-[388px] cursor-pointer rounded-[28px] px-5 py-3"
-                : hasActiveAlert
-                  ? "h-[48px] w-[332px] cursor-pointer rounded-[24px] px-3"
-                  : hasActiveTimer
-                    ? "h-[48px] w-[310px] cursor-pointer rounded-[24px] px-3"
-                    : isSpotifyPlayingCompact
-                      ? "h-[48px] w-[326px] cursor-pointer rounded-[24px] px-3"
-                      : "h-[48px] w-[264px] cursor-pointer rounded-[24px] px-3"
-        }`}
-        style={{
-          borderColor: isIntroPlaying
-            ? "rgba(139, 92, 246, 0.24)"
-            : showSurfaceHighlight
-              ? `rgba(${meta.rgb}, ${isExpanded ? 0.34 : 0.30})`
-              : "rgba(255, 255, 255, 0.08)",
-          boxShadow: isIntroPlaying
-            ? "0 8px 24px -8px rgba(0, 0, 0, 0.65), 0 2px 16px -6px rgba(139, 92, 246, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.07)"
-            : showSurfaceHighlight
-              ? `0 6px 18px -6px rgba(0, 0, 0, 0.45), 0 2px 12px -4px rgba(${meta.rgb}, ${
-                  mascotState === "focus" ? 0.12 : 0.24
-                }), inset 0 1px 0 rgba(255, 255, 255, 0.08)`
-              : "0 6px 18px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05)",
-        }}
       >
-        {/* Luz superior sutil — oculta no repouso preto puro e na intro cinematográfica */}
-        <div
-          className="pointer-events-none absolute inset-x-10 top-0 h-[1.5px]"
-          style={{
-            opacity: showSurfaceHighlight && !isIntroPlaying ? 0.85 : 0,
-            background: `linear-gradient(90deg, transparent, ${meta.hex}, transparent)`,
-            transition: "opacity 200ms var(--ease-out), background 220ms var(--ease-out)",
+        {/* Curva côncava esquerda integrando o notch à borda superior da tela */}
+        <motion.svg
+          layout={!isIntroPlaying ? "position" : false}
+          transition={ISLAND_SPRING}
+          data-testid="island-notch-ear-left"
+          aria-hidden="true"
+          viewBox="0 0 15 15"
+          className="pointer-events-none relative z-20 -mr-[1px] h-[15px] w-[15px] shrink-0"
+        >
+          <path
+            d="M 0 0 L 15 0 L 15 15 L 14.5 15 A 14.5 14.5 0 0 0 0 0.5 Z"
+            style={{
+              fill: "var(--notch-bg)",
+              transition: "fill 200ms var(--ease-out)",
+            }}
+          />
+          <path
+            d="M 14.5 15 A 14.5 14.5 0 0 0 0 0.5"
+            fill="none"
+            strokeWidth={1}
+            style={{
+              stroke: "var(--notch-border)",
+              transition: "stroke 200ms var(--ease-out)",
+            }}
+          />
+        </motion.svg>
+
+        <motion.div
+          ref={containerRef}
+          layout={!isIntroPlaying}
+          transition={ISLAND_SPRING}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => {
+            setIsHovered(false);
           }}
-        />
+          onClick={!isExpanded ? handleOpen : undefined}
+          role={!isExpanded ? "button" : "region"}
+          tabIndex={!isExpanded ? 0 : undefined}
+          aria-label={isExpanded ? "Ilha Dinâmica Sexta-Feira" : "Expandir Ilha Dinâmica Sexta-Feira"}
+          data-surface={showSurfaceHighlight ? "highlighted" : "resting"}
+          data-docked="top-notch"
+          onKeyDown={
+            !isExpanded
+              ? (e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleOpen();
+                  }
+                }
+              : undefined
+          }
+          className={`relative overflow-hidden border border-t-0 text-[#F4F4F8] transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
+            isIntroPlaying
+              ? "bg-[#040406]"
+              : showSurfaceHighlight
+                ? "bg-[#0A0A0F]"
+                : "bg-[#040406]"
+          } ${
+            isExpanded
+              ? "flex max-h-[556px] w-[544px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-3.5"
+              : isIntroPlaying
+                ? "h-[120px] w-[420px] cursor-pointer rounded-t-none rounded-b-[28px] p-0"
+                : isHubReturning
+                  ? "h-[82px] w-[388px] cursor-pointer rounded-t-none rounded-b-[26px] px-5 py-3"
+                  : hasActiveAlert
+                    ? "h-[48px] w-[332px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
+                    : hasActiveTimer
+                      ? "h-[48px] w-[310px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
+                      : isSpotifyPlayingCompact
+                        ? "h-[48px] w-[326px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
+                        : "h-[48px] w-[264px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
+          }`}
+          style={{
+            borderColor: notchBorderColor,
+            boxShadow: isIntroPlaying
+              ? "0 10px 26px -8px rgba(0, 0, 0, 0.65), 0 4px 16px -6px rgba(139, 92, 246, 0.22)"
+              : showSurfaceHighlight
+                ? `0 8px 22px -6px rgba(0, 0, 0, 0.5), 0 4px 14px -4px rgba(${meta.rgb}, ${
+                    mascotState === "focus" ? 0.12 : 0.24
+                  }), inset 0 -1px 0 rgba(255, 255, 255, 0.06)`
+                : "0 8px 20px -6px rgba(0, 0, 0, 0.55)",
+          }}
+        >
+          {/* Luz inferior sutil acompanhando a borda do notch — oculta no repouso preto puro e na intro */}
+          <div
+            className="pointer-events-none absolute inset-x-10 bottom-0 h-[1.5px]"
+            style={{
+              opacity: showSurfaceHighlight && !isIntroPlaying ? 0.85 : 0,
+              background: `linear-gradient(90deg, transparent, ${meta.hex}, transparent)`,
+              transition: "opacity 200ms var(--ease-out), background 220ms var(--ease-out)",
+            }}
+          />
 
         {/* Halo interno difuso sobre o fundo — oculto na intro (onde o glow acompanha o pet) */}
         <div
@@ -1286,7 +1333,35 @@ export function DynamicIsland() {
           )}
         </AnimatePresence>
         )}
-      </motion.div>
+        </motion.div>
+
+        {/* Curva côncava direita integrando o notch à borda superior da tela */}
+        <motion.svg
+          layout={!isIntroPlaying ? "position" : false}
+          transition={ISLAND_SPRING}
+          data-testid="island-notch-ear-right"
+          aria-hidden="true"
+          viewBox="0 0 15 15"
+          className="pointer-events-none relative z-20 -ml-[1px] h-[15px] w-[15px] shrink-0"
+        >
+          <path
+            d="M 0 0 L 15 0 L 15 0.5 A 14.5 14.5 0 0 0 0.5 15 L 0 15 Z"
+            style={{
+              fill: "var(--notch-bg)",
+              transition: "fill 200ms var(--ease-out)",
+            }}
+          />
+          <path
+            d="M 0.5 15 A 14.5 14.5 0 0 1 15 0.5"
+            fill="none"
+            strokeWidth={1}
+            style={{
+              stroke: "var(--notch-border)",
+              transition: "stroke 200ms var(--ease-out)",
+            }}
+          />
+        </motion.svg>
+      </div>
     </div>
   );
 }

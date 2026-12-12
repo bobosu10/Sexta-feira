@@ -210,7 +210,9 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     expect(scrollArea.className).toContain("overflow-y-auto");
     expect(scrollArea.className).toContain("max-h-[168px]");
     const region = screen.getByRole("region", { name: /Ilha Dinâmica Sexta-Feira/i });
-    expect(region.className).toContain("rounded-[26px]");
+    expect(region.className).toContain("rounded-t-none");
+    expect(region.className).toContain("rounded-b-[26px]");
+    expect(region.className).toContain("border-t-0");
     expect(region.className).toContain("max-h-[556px]");
     expect(screen.getAllByText(/Resultado: 30\./)).toHaveLength(1);
 
@@ -283,10 +285,19 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     // Sempre atrás das janelas no repouso
     expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
 
-    // Fundo preto puro no repouso (sem realce roxo), muda para highlighted apenas no hover
+    // Fundo preto puro no repouso (sem realce roxo), integrado ao topo da tela estilo notch
+    const dock = screen.getByTestId("island-top-dock");
+    expect(dock.className).toContain("pt-0");
+    expect(screen.getByTestId("island-notch-ear-left")).toBeInTheDocument();
+    expect(screen.getByTestId("island-notch-ear-right")).toBeInTheDocument();
+
     const pill = screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i });
     expect(pill).toHaveAttribute("data-surface", "resting");
+    expect(pill).toHaveAttribute("data-docked", "top-notch");
     expect(pill.className).toContain("bg-[#040406]");
+    expect(pill.className).toContain("border-t-0");
+    expect(pill.className).toContain("rounded-t-none");
+    expect(pill.className).toContain("rounded-b-[22px]");
 
     fireEvent.mouseEnter(pill);
     expect(pill).toHaveAttribute("data-surface", "highlighted");
@@ -314,10 +325,11 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       render(<DynamicIsland />);
       const baseTime = gsap.globalTimeline.time();
 
-      // Fase 1 ("smile"): palco Canvas 2D limpo com apenas o pet sorrindo, sem texto nem mini-pets DOM
+      // Fase 1 ("smile"): palco Canvas 2D limpo com apenas o pet sorrindo, integrado ao topo da tela
       const pill = screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i });
       expect(pill.style.width).toBe("420px");
       expect(pill.style.height).toBe("120px");
+      expect(pill.style.borderRadius).toBe("0px 0px 28px 28px");
 
       const stage = screen.getByTestId("island-intro-stage");
       expect(stage).toHaveAttribute("data-intro-phase", "smile");

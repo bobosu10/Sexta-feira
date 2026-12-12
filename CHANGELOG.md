@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.10.1] - 2026-12-11
+
+### Alterado
+- **Ilha Dinâmica integrada ao topo da tela em formato Notch** (`src/components/island/DynamicIsland.tsx`, `IslandIntroStage.tsx`, `src-tauri/src/lib.rs`, `DynamicIsland.test.tsx`):
+  - Removido o espaçamento superior flutuante (`pt-4` → `pt-0`, `ISLAND_DEFAULT_TOP = 0.0`) e a borda superior (`border-t-0`, `rounded-t-none`), encaixando a Sexta-Feira rente à borda superior do monitor.
+  - Adicionadas duas curvas côncavas laterais em SVG (`15×15 px`) sincronizadas via variáveis CSS (`--notch-bg` e `--notch-border`) e `layout="position"`, fundindo o notch perfeitamente à borda da tela em todos os estados (repouso compacto, hover, intro Canvas 2D + GSAP, retorno do Hub e modo expandido).
+  - Linha de realce de cor realocada para a borda inferior do notch (`bottom-0`) para acabamento natural sem recorte artificial no topo.
+
+---
+
 ## [0.10.0] - 2026-12-11
 
 ### Adicionado — Etapa 9: Integração Completa com o Spotify

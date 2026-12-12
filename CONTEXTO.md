@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.10.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.9.9`; commit local + tag `v0.10.0` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Etapa 9 — Integração Completa com o Spotify (`v0.10.0`)** — camada nativa Windows SMTC em Rust/WinRT (detecção de faixa/capa + Play/Pause/Próxima/Anterior sem login), OAuth 2.0 PKCE com callback local efêmero (`127.0.0.1:43821`) e refresh automático no SQLite, ícone Spotify + mini-player na Ilha Dinâmica, aba dedicada `Spotify` no Hub (Hero Player, Playlists, Busca, Curtir, Volume e Dispositivos) e comandos de voz/IA (`control_spotify`); validado via `pnpm verify` (45 testes Vitest + build + 10 testes Rust).
+- **Versão:** `0.10.1`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.9.9`; commits locais `v0.10.0` e `v0.10.1` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Notch Integrado ao Topo da Tela (`v0.10.1`)** — Ilha Dinâmica acoplada rente à borda superior do monitor (`pt-0`, `ISLAND_DEFAULT_TOP = 0.0`, `border-t-0`, `rounded-t-none`) com curvas côncavas laterais em SVG acompanhando todos os estados (compacto, hover, intro Canvas+GSAP, retorno do Hub e expandido), somado à integração completa com o Spotify (`v0.10.0`); validado via `pnpm verify` (45 testes Vitest + build + 10 testes Rust).
 - **Próximo passo exato:** **Etapa 10 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)** — auditoria de consumo RAM/CPU em idle com suspensão inteligente de animações, tela completa de Configurações (cores, sons, atalhos, backup/restauração do SQLite, chaves seguras) e geração do instalador Windows (`.exe`/`.msi`).
-- **Pendências:** Push manual para `origin` (`v0.10.0`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.10.0` e `v0.10.1`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

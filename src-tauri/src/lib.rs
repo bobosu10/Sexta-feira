@@ -42,7 +42,7 @@ struct IslandHitbox {
 
 const ISLAND_WINDOW_WIDTH: f64 = 640.0;
 const ISLAND_DEFAULT_WIDTH: f64 = 264.0;
-const ISLAND_DEFAULT_TOP: f64 = 16.0;
+const ISLAND_DEFAULT_TOP: f64 = 0.0;
 
 fn resolve_island_layer_flags(on_top: bool) -> (bool, bool) {
     // Retorna (always_on_top, always_on_bottom) garantindo exclusao mutua
@@ -870,7 +870,7 @@ mod tests {
     fn default_hitbox_is_centered_within_island_window() {
         let rect = IslandHitbox::default();
         assert_eq!(rect.x, 188.0);
-        assert_eq!(rect.y, 16.0);
+        assert_eq!(rect.y, 0.0);
         assert_eq!(rect.width, 264.0);
         assert_eq!(rect.height, 48.0);
         assert_eq!(rect.x * 2.0 + rect.width, ISLAND_WINDOW_WIDTH);
