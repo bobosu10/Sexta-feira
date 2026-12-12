@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.10.5`  
+> **Versão atual:** `0.10.6`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -85,7 +85,32 @@
 - [x] Adicionar headset musical no pet no modo expandido, restaurar repouso limpo estilo Apple (capa + ondas) e corrigir pulo visual / sincronização pós-seek na barra de progresso (`v0.10.3` → `v0.10.4`)
 - [x] Remover botão redundante `Hub` da barra superior da Ilha expandida, mantendo apenas o ícone da casinha (`Início`) para abrir o Hub (`v0.10.5`)
 
-## Etapa 10 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)
-- [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações quando inativo
-- [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, backup/restauração do SQLite, chaves de API seguras)
+## Etapa 10 — Modo Música Imersivo (Fundo Preto & Branco) e Letras na Ilha (`v0.11.0`)
+- [ ] Ao expandir a Ilha com música tocando no Spotify, abrir diretamente a visão dedicada de música mantendo o fundo preto puro do notch e todos os controles, barras e textos em branco de alto contraste, com destaque para a capa do álbum
+- [ ] Adicionar botão de **Letra** no player da Ilha: ao ativar, reposicionar a capa e controles essenciais à esquerda e exibir a letra da música ao lado direito com rolagem fluida/sincronizada (busca automática via LRCLIB + fallback amigável quando indisponível)
+- [ ] Permitir alternar instantaneamente pela barra superior entre o modo Música e as demais visões da Ilha sem interromper a reprodução
+
+## Etapa 11 — Nova Barra Superior da Ilha, Visão Chat com Seletor Inferior & Retorno do Botão Hub (`v0.12.0`)
+- [ ] Reestruturar a barra superior da Ilha expandida com navegação interna por visões: **Casinha (Central de IA)**, **Chat**, **Música (Spotify)**, atalhos rápidos dos módulos e retorno do botão dedicado **Hub** (página inicial em Tela Cheia)
+- [ ] Criar a visão dedicada de **Chat** (padrão atual de conversa com/sem IA) movendo o seletor de modo e IA (`Sem IA` / provedor/modelo / nível de pensamento) para um **seletor compacto abaixo da caixa de entrada do chat**
+- [ ] Garantir transições suaves com Motion entre visões da Ilha mantendo hitbox (`click-through`) sincronizado no Windows
+
+## Etapa 12 — Central de IA (Casinha), 4 Mini-Mascotes "Fontes de Poder" & Permissões Allow / Deny / Always (`v0.13.0`)
+- [ ] Construir a visão da **Casinha** em dois painéis: à esquerda, a Sexta-Feira com a IA/fonte de poder ativa e o progresso em tempo real do que está executando; à direita, grade 2×2 com os **4 mini-mascotes da Sexta-Feira** como até 4 fontes de poder selecionáveis
+- [ ] Implementar a troca de **fonte de poder** (os mini-mascotes não trocam de lugar com a Sexta-Feira — apenas energizam a aura/motor ativo dela) com **mini-animação premium de seleção** (olhos felizes `^ ^`, bounce elástico, badge de confirmação e brilho colorido)
+- [ ] Adicionar botão **Expandir (`↗`)** no cartão da IA atual para ampliar os detalhes da tarefa em andamento enquanto os outros 4 mini-mascotes se organizam **empilhados verticalmente à direita** com animação fluida de layout
+- [ ] Implementar o fluxo interativo de permissões **`Deny` / `Allow` / `Always`** para ações/ferramentas da IA diretamente na visão expandida da Casinha (glow âmbar + badge `!`), persistindo permissões `Always` no SQLite local
+
+## Etapa 13 — Integração com WhatsApp na Ilha e no Hub (`v0.14.0`)
+- [ ] Adicionar botão dedicado do **WhatsApp** na barra superior da Ilha Dinâmica e nova aba `WhatsApp` na sidebar do Hub em Tela Cheia
+- [ ] Implementar camada de integração com WhatsApp (detecção de mensagens/notificações, visualização rápida na Ilha, abertura/resposta rápida e painel dedicado no Hub)
+- [ ] Integrar consultas e ações rápidas do WhatsApp à Inteligência Híbrida + testes automatizados
+
+## Etapa 14 — Estética Liquid Glass (`bilalgursen/liquid-glass`) (`v0.15.0`)
+- [ ] Criar primitivas **Liquid Glass** em React 19 + Tailwind CSS v4 inspiradas em `github.com/bilalgursen/liquid-glass` (refração WebGL2 / lente especular + física spring com fallback leve em CSS e suspensão em idle para preservar baixo consumo 24/7)
+- [ ] Aplicar a estética Liquid Glass seletivamente nos botões e controles visualmente estratégicos da Ilha e do Hub (botões de ação da barra superior, pílulas, controles de mídia e botões `Allow`/`Deny`/`Always`) preservando contraste e acessibilidade
+
+## Etapa 15 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)
+- [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações e shaders quando inativo
+- [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, gerenciamento de permissões `Always`, backup/restauração do SQLite, chaves de API seguras)
 - [ ] Gerar instalador otimizado para Windows (`.exe` / `.msi`) e lançar release `v1.0.0`

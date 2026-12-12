@@ -8,6 +8,19 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.10.6] - 2026-12-12
+
+### Documentação e Planejamento
+- **Novo roadmap estruturado em `ETAPAS.md` (Etapas 10 a 15)**:
+  - **Etapa 10 (`v0.11.0`)**: Modo Música Imersivo (fundo preto + controles brancos) e visão de Letras (capa à esquerda, letra à direita).
+  - **Etapa 11 (`v0.12.0`)**: Nova barra superior da Ilha (Casinha, Chat com seletor de IA abaixo da entrada, Música, atalhos e retorno do botão Hub).
+  - **Etapa 12 (`v0.13.0`)**: Central de IA na Casinha, 4 mini-mascotes como "Fontes de Poder" com mini-animação premium, expansão com mini-mascotes empilhados à direita e fluxo `Deny` / `Allow` / `Always`.
+  - **Etapa 13 (`v0.14.0`)**: Integração com WhatsApp na Ilha e no Hub.
+  - **Etapa 14 (`v0.15.0`)**: Estética Liquid Glass inspirada em `bilalgursen/liquid-glass`.
+  - **Etapa 15 (`v1.0.0`)**: Otimização 24/7, Configurações completas e Instalador Windows.
+
+---
+
 ## [0.10.5] - 2026-12-12
 
 ### Ajustado

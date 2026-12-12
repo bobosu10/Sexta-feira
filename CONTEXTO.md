@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.10.5`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.10.4`; commit local `v0.10.5` pendente de push quando solicitado)
-- **Última entrega concluída:** **Limpeza da Barra Superior da Ilha (`v0.10.5`)** — removido o botão redundante `Hub` no modo expandido da Ilha Dinâmica (`DynamicIsland.tsx`), mantendo apenas o ícone da casinha (`Início`) para abrir o Hub em Tela Cheia; validado via `pnpm verify` (Vitest + build + testes Rust).
-- **Próximo passo exato:** **Etapa 10 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)** — auditoria de consumo RAM/CPU em idle com suspensão inteligente de animações, tela completa de Configurações (cores, sons, atalhos, backup/restauração do SQLite, chaves seguras) e geração do instalador Windows (`.exe`/`.msi`).
-- **Pendências:** Push manual para `origin` (`v0.10.5`) quando autorizado pelo usuário.
+- **Versão:** `0.10.6`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.10.4`; commits locais `v0.10.5`–`v0.10.6` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Expansão do Roadmap — Etapas 10 a 15 (`v0.10.6`)** — adicionadas ao `ETAPAS.md` as novas etapas planejadas passo a passo: Modo Música Imersivo P&B + Letras (Etapa 10), Nova Barra Superior + Chat com seletor inferior + retorno do Hub (Etapa 11), Central de IA na Casinha + 4 Mini-Mascotes Fontes de Poder + Expandir + `Allow`/`Deny`/`Always` (Etapa 12), WhatsApp (Etapa 13), Liquid Glass inspirado em `bilalgursen/liquid-glass` (Etapa 14) e Otimização 24/7 + Release `v1.0.0` (Etapa 15).
+- **Próximo passo exato:** **Etapa 10 — Modo Música Imersivo (Fundo Preto & Branco) e Letras na Ilha (`v0.11.0`)** — abrir a Ilha em modo música dedicado preto-e-branco quando estiver tocando Spotify + botão de Letra (capa à esquerda, letra à direita).
+- **Pendências:** Push manual para `origin` (`v0.10.5`–`v0.10.6`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
