@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { WhatsAppView } from "./WhatsAppView";
-import { useWhatsAppStore } from "@/stores/whatsappStore";
+import { EMPTY_GOWA_STATUS, useWhatsAppStore } from "@/stores/whatsappStore";
 import { DEFAULT_WHATSAPP_CONFIG } from "@/lib/whatsapp/whatsappDb";
 
 const mockOpenExternalUrl = vi.fn().mockResolvedValue(undefined);
 const mockBroadcastWhatsAppChanged = vi.fn().mockResolvedValue(undefined);
+const mockSetSetting = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("@/lib/tauriBridge", () => ({
   isTauriRuntime: () => false,
@@ -18,27 +19,49 @@ vi.mock("@/lib/tauriBridge", () => ({
 vi.mock("@/lib/database", () => ({
   getDb: vi.fn().mockResolvedValue(null),
   getSetting: vi.fn().mockImplementation((_k: string, fb: string) => Promise.resolve(fb)),
-  setSetting: vi.fn().mockResolvedValue(undefined),
+  setSetting: (...args: unknown[]) => mockSetSetting(...args),
 }));
 
-describe("WhatsAppView — contatos rápidos, envio Desktop/Web/Bridge e histórico", () => {
+describe("WhatsAppView — configurações GOWA, contatos rápidos, envio e histórico", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
     useWhatsAppStore.setState({
       contacts: [],
+      remoteContacts: [],
+      chats: [],
       messages: [],
-      config: { ...DEFAULT_WHATSAPP_CONFIG },
+      activeThreadMessages: [],
+      loadingThread: false,
+      config: { ...DEFAULT_WHATSAPP_CONFIG, mode: "desktop" },
+      gowaStatus: { ...EMPTY_GOWA_STATUS },
+      qrData: null,
       loading: false,
+      syncingGowa: false,
       sending: false,
       feedback: null,
       errorMessage: null,
     });
   });
 
-  it("salva contato rápido, envia mensagem no WhatsApp e exibe no histórico", async () => {
+  it("exibe os 3 toggles GOWA, persiste preferências, salva contato e envia mensagem", async () => {
     const user = userEvent.setup();
     render(<WhatsAppView />);
+
+    expect(screen.getByTestId("whatsapp-gowa-settings-card")).toBeInTheDocument();
+
+    const showToggle = screen.getByRole("switch", { name: /Mostrar minhas mensagens do WhatsApp/i });
+    const markReadToggle = screen.getByRole("switch", {
+      name: /Marcar como lida ao abrir uma conversa/i,
+    });
+    const autoStartToggle = screen.getByRole("switch", { name: /Iniciar GOWA automaticamente/i });
+
+    expect(showToggle).toHaveAttribute("aria-checked", "true");
+    expect(markReadToggle).toHaveAttribute("aria-checked", "false");
+    expect(autoStartToggle).toHaveAttribute("aria-checked", "true");
+
+    await user.click(markReadToggle);
+    expect(mockSetSetting).toHaveBeenCalledWith("whatsapp_mark_read_on_open", "true");
 
     await user.type(screen.getByLabelText(/Nome do contato WhatsApp/i), "Maria");
     await user.type(screen.getByLabelText(/Telefone do contato WhatsApp/i), "11988887777");

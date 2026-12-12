@@ -8,6 +8,8 @@ import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
 import { useAiActivityStore } from "@/stores/aiActivityStore";
 import { useAssistantStore } from "@/stores/assistantStore";
 import { useSpotifyStore } from "@/stores/spotifyStore";
+import { EMPTY_GOWA_STATUS, useWhatsAppStore } from "@/stores/whatsappStore";
+import { DEFAULT_WHATSAPP_CONFIG } from "@/lib/whatsapp/whatsappDb";
 import { EMPTY_SPOTIFY_AUTH } from "@/lib/spotify/spotifyAuth";
 import { clearLyricsCache } from "@/lib/spotify/lyricsService";
 import { EMPTY_SPOTIFY_PLAYBACK } from "@/lib/spotify/spotifyService";
@@ -117,6 +119,22 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       playback: { ...EMPTY_SPOTIFY_PLAYBACK },
       loading: false,
       actionBusy: false,
+      errorMessage: null,
+    });
+    useWhatsAppStore.setState({
+      contacts: [],
+      remoteContacts: [],
+      chats: [],
+      messages: [],
+      activeThreadMessages: [],
+      loadingThread: false,
+      config: { ...DEFAULT_WHATSAPP_CONFIG, mode: "desktop" },
+      gowaStatus: { ...EMPTY_GOWA_STATUS },
+      qrData: null,
+      loading: false,
+      syncingGowa: false,
+      sending: false,
+      feedback: null,
       errorMessage: null,
     });
     clearLyricsCache();
@@ -812,21 +830,100 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     expect(screen.queryByTestId("island-ai-permission-prompt")).not.toBeInTheDocument();
   });
 
-  it("abre visão rápida do WhatsApp na Ilha, envia mensagem rápida e abre painel completo no Hub", async () => {
+  it("abre visão WhatsApp na Ilha com pet à esquerda, lista rolável de >3 não lidas, pesquisa de contato sem não lidas e leitura automática", async () => {
     const user = userEvent.setup();
     useAssistantStore.setState({ isExpanded: true });
+    useWhatsAppStore.setState({
+      config: { ...DEFAULT_WHATSAPP_CONFIG, mode: "desktop", markReadOnOpen: true },
+      chats: [
+        {
+          jid: "5511999990001@s.whatsapp.net",
+          name: "Léa",
+          phone: "5511999990001",
+          lastMessage: "Jantar hoje?",
+          lastMessageAt: new Date().toISOString(),
+          unreadCount: 2,
+          isGroup: false,
+        },
+        {
+          jid: "120363001@g.us",
+          name: "Equipe",
+          phone: "120363001",
+          lastMessage: "Sam: build verde",
+          lastMessageAt: new Date().toISOString(),
+          unreadCount: 5,
+          isGroup: true,
+        },
+        {
+          jid: "5511999990003@s.whatsapp.net",
+          name: "Carlos",
+          phone: "5511999990003",
+          lastMessage: "Vamos treinar?",
+          lastMessageAt: new Date().toISOString(),
+          unreadCount: 1,
+          isGroup: false,
+        },
+        {
+          jid: "5511999990004@s.whatsapp.net",
+          name: "Ana",
+          phone: "5511999990004",
+          lastMessage: "Enviei o arquivo",
+          lastMessageAt: new Date().toISOString(),
+          unreadCount: 2,
+          isGroup: false,
+        },
+      ],
+      remoteContacts: [
+        {
+          jid: "5511988887777@s.whatsapp.net",
+          name: "Lucas",
+          phone: "5511988887777",
+        },
+      ],
+    });
+
     render(<DynamicIsland />);
 
     await user.click(screen.getByRole("button", { name: /WhatsApp na Ilha/i }));
     const waView = await screen.findByTestId("island-whatsapp-view");
 
-    await user.type(within(waView).getByLabelText(/Contato ou número do WhatsApp/i), "11988887777");
-    await user.type(within(waView).getByLabelText(/Mensagem rápida do WhatsApp/i), "Já chego!");
-    await user.click(within(waView).getByRole("button", { name: /Enviar mensagem no WhatsApp/i }));
+    // Pet da Sexta-Feira presente à esquerda + pílula de 10 não lidas + lista rolável (>3 contatos)
+    expect(within(waView).getByTestId("mascot-pet-trigger")).toBeInTheDocument();
+    expect(within(waView).getByTestId("island-whatsapp-unread-pill")).toHaveTextContent(
+      "10 não lidas"
+    );
+
+    const chatList = within(waView).getByTestId("island-whatsapp-chat-list");
+    expect(chatList.className).toContain("overflow-y-auto");
+    expect(chatList.className).toContain("max-h-[114px]");
+    expect(within(chatList).getByTestId("whatsapp-chat-row-Léa")).toBeInTheDocument();
+    expect(within(chatList).getByTestId("whatsapp-chat-row-Ana")).toBeInTheDocument();
+
+    // Pesquisar contato que NÃO tem mensagem não lida ("Lucas") e enviar mensagem
+    await user.click(within(waView).getByRole("button", { name: /Pesquisar contato no WhatsApp/i }));
+    const searchInput = within(waView).getByLabelText(/Pesquisar contato ou número do WhatsApp/i);
+    await user.type(searchInput, "Lucas");
+
+    const results = within(waView).getByTestId("island-whatsapp-search-results");
+    await user.click(within(results).getByRole("button", { name: /Lucas/i }));
+
+    const thread = await within(waView).findByTestId("island-whatsapp-thread");
+    await user.type(within(thread).getByLabelText(/Mensagem rápida do WhatsApp/i), "Oi Lucas!");
+    await user.click(within(thread).getByRole("button", { name: /Enviar mensagem no WhatsApp/i }));
 
     expect(await within(waView).findByTestId("island-whatsapp-feedback")).toHaveTextContent(
       /WhatsApp Desktop aberto/i
     );
+
+    // Volta à lista, garante markReadOnOpen=true e abre "Léa" -> zera não lidas de Léa
+    await user.click(within(waView).getByRole("button", { name: /Voltar para lista de conversas/i }));
+    act(() => {
+      useWhatsAppStore.setState((s) => ({
+        config: { ...s.config, markReadOnOpen: true },
+      }));
+    });
+    await user.click(within(waView).getByTestId("whatsapp-chat-row-Léa"));
+    expect(useWhatsAppStore.getState().chats.find((c) => c.name === "Léa")?.unreadCount).toBe(0);
 
     await user.click(
       within(waView).getByRole("button", { name: /Abrir painel completo do WhatsApp no Hub/i })

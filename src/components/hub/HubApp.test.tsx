@@ -107,7 +107,7 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
 
     await user.click(within(sidebarNav).getByRole("button", { name: /WhatsApp/i }));
     await waitFor(() => {
-      expect(screen.getByText(/Central do WhatsApp/i)).toBeInTheDocument();
+      expect(screen.getByTestId("whatsapp-gowa-settings-card")).toBeInTheDocument();
     });
 
     await user.click(within(sidebarNav).getByRole("button", { name: /Configurações/i }));

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { checkGowaStatus, fetchGowaChats, formatRelativeChatTime } from "./gowaClient";
 import {
   buildWhatsAppDesktopUrl,
   buildWhatsAppWebUrl,
@@ -7,7 +8,7 @@ import {
   normalizeWhatsAppPhone,
   sendWhatsAppMessage,
 } from "./whatsappService";
-import { listWhatsAppMessages, saveWhatsAppContact } from "./whatsappDb";
+import { DEFAULT_WHATSAPP_CONFIG, listWhatsAppMessages, saveWhatsAppContact } from "./whatsappDb";
 
 const mockOpenExternalUrl = vi.fn().mockResolvedValue(undefined);
 const mockBroadcastWhatsAppChanged = vi.fn().mockResolvedValue(undefined);
@@ -82,6 +83,7 @@ describe("whatsappService — telefones, links, contatos e envio híbrido", () =
         message: "Confirmado!",
         modeOverride: "bridge",
         configOverride: {
+          ...DEFAULT_WHATSAPP_CONFIG,
           mode: "bridge",
           bridgeUrl: "http://localhost:8080",
           bridgeInstance: "sexta-feira",
@@ -98,6 +100,61 @@ describe("whatsappService — telefones, links, contatos e envio híbrido", () =
           headers: expect.objectContaining({ apikey: "secret-key" }),
         })
       );
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("consulta status, lista conversas não lidas e envia mensagens via gateway GOWA", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ results: [{ name: "Lucas", device: "5511999998888@s.whatsapp.net" }] }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            results: {
+              data: [
+                {
+                  jid: "5511999990001@s.whatsapp.net",
+                  name: "Léa",
+                  last_message: "Jantar hoje?",
+                  last_message_time: new Date().toISOString(),
+                  unread_count: 2,
+                },
+              ],
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ code: "SUCCESS" }), { status: 200 }));
+
+    try {
+      const status = await checkGowaStatus(DEFAULT_WHATSAPP_CONFIG);
+      expect(status.connected).toBe(true);
+      expect(status.connectedAs).toBe("Lucas");
+
+      const chats = await fetchGowaChats(DEFAULT_WHATSAPP_CONFIG);
+      expect(chats).toHaveLength(1);
+      expect(chats[0].name).toBe("Léa");
+      expect(chats[0].unreadCount).toBe(2);
+      expect(formatRelativeChatTime(new Date().toISOString())).toBe("agora");
+
+      const sent = await sendWhatsAppMessage({
+        recipient: "5511999990001",
+        recipientJid: "5511999990001@s.whatsapp.net",
+        recipientName: "Léa",
+        message: "Bora sim!",
+        modeOverride: "gowa",
+        configOverride: DEFAULT_WHATSAPP_CONFIG,
+      });
+      expect(sent.ok).toBe(true);
+      expect(sent.modeUsed).toBe("gowa");
     } finally {
       fetchSpy.mockRestore();
     }

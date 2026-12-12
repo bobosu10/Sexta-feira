@@ -1,4 +1,5 @@
 import { broadcastWhatsAppChanged, openExternalUrl } from "@/lib/tauriBridge";
+import { sendGowaTextMessage } from "./gowaClient";
 import {
   listWhatsAppContacts,
   loadWhatsAppConfig,
@@ -105,6 +106,8 @@ export interface SendWhatsAppResult {
  */
 export async function sendWhatsAppMessage(params: {
   recipient: string;
+  recipientJid?: string;
+  recipientName?: string;
   message: string;
   modeOverride?: WhatsAppTransportMode;
   configOverride?: WhatsAppConfig;
@@ -121,16 +124,65 @@ export async function sendWhatsAppMessage(params: {
 
   const matched = findWhatsAppContact(contacts, params.recipient);
   const rawPhone = matched ? matched.phone : params.recipient;
-  const phone = normalizeWhatsAppPhone(rawPhone);
-  const contactName = matched ? matched.name : formatWhatsAppPhoneDisplay(phone || params.recipient);
+  const isGroupJid = Boolean(params.recipientJid?.endsWith("@g.us"));
+  const phone = isGroupJid ? params.recipientJid! : normalizeWhatsAppPhone(rawPhone);
+  const contactName =
+    params.recipientName?.trim() ||
+    (matched ? matched.name : formatWhatsAppPhoneDisplay(phone || params.recipient));
 
-  if (!phone || phone.length < 10) {
+  if (!isGroupJid && (!phone || phone.length < 10)) {
     throw new Error(
       `Contato ou número "${params.recipient}" inválido. Cadastre o contato ou informe DDD + número.`
     );
   }
 
   const mode = params.modeOverride ?? config.mode;
+
+  if (mode === "gowa") {
+    try {
+      await sendGowaTextMessage(
+        config,
+        params.recipientJid?.trim() || phone,
+        text
+      );
+      const recorded = await recordWhatsAppMessage({
+        contactId: matched?.id ?? null,
+        contactName,
+        phone,
+        body: text,
+        status: "sent",
+      });
+      await broadcastWhatsAppChanged();
+
+      return {
+        ok: true,
+        modeUsed: "gowa",
+        summary: `Enviado via GOWA para ${contactName}: "${text}".`,
+        message: recorded,
+      };
+    } catch (gowaErr) {
+      // Se o gateway GOWA não estiver rodando para contato individual, cai graciosamente no WhatsApp Desktop
+      if (!isGroupJid) {
+        const fallbackUrl = buildWhatsAppDesktopUrl(phone, text);
+        await openExternalUrl(fallbackUrl);
+        const recorded = await recordWhatsAppMessage({
+          contactId: matched?.id ?? null,
+          contactName,
+          phone,
+          body: text,
+          status: "opened",
+        });
+        await broadcastWhatsAppChanged();
+        return {
+          ok: true,
+          modeUsed: "desktop",
+          summary: `GOWA offline — WhatsApp Desktop aberto para ${contactName} com a mensagem pronta.`,
+          message: recorded,
+        };
+      }
+      throw gowaErr;
+    }
+  }
 
   if (mode === "bridge") {
     const baseUrl = config.bridgeUrl.replace(/\/+$/, "");

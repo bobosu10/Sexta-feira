@@ -1,6 +1,6 @@
 import { getDb, getSetting, setSetting } from "@/lib/database";
 
-export type WhatsAppTransportMode = "desktop" | "web" | "bridge";
+export type WhatsAppTransportMode = "gowa" | "desktop" | "web" | "bridge";
 
 export interface WhatsAppContact {
   id: string;
@@ -25,13 +25,29 @@ export interface WhatsAppMessage {
 
 export interface WhatsAppConfig {
   mode: WhatsAppTransportMode;
+  showMessagesInNotch: boolean;
+  markReadOnOpen: boolean;
+  autoStartGowa: boolean;
+  gowaUrl: string;
+  gowaUsername: string;
+  gowaPassword: string;
+  gowaDeviceId: string;
+  gowaBinaryPath: string;
   bridgeUrl: string;
   bridgeInstance: string;
   bridgeApiKey: string;
 }
 
 export const DEFAULT_WHATSAPP_CONFIG: WhatsAppConfig = {
-  mode: "desktop",
+  mode: "gowa",
+  showMessagesInNotch: true,
+  markReadOnOpen: false,
+  autoStartGowa: true,
+  gowaUrl: "http://localhost:3000",
+  gowaUsername: "",
+  gowaPassword: "",
+  gowaDeviceId: "",
+  gowaBinaryPath: "",
   bridgeUrl: "http://localhost:8080",
   bridgeInstance: "sexta-feira",
   bridgeApiKey: "",
@@ -64,18 +80,49 @@ function writeLocalArray<T>(key: string, items: T[]): void {
 }
 
 export async function loadWhatsAppConfig(): Promise<WhatsAppConfig> {
-  const [modeRaw, bridgeUrl, bridgeInstance, bridgeApiKey] = await Promise.all([
+  const [
+    modeRaw,
+    showInNotchRaw,
+    markReadRaw,
+    autoStartGowaRaw,
+    gowaUrl,
+    gowaUsername,
+    gowaPassword,
+    gowaDeviceId,
+    gowaBinaryPath,
+    bridgeUrl,
+    bridgeInstance,
+    bridgeApiKey,
+  ] = await Promise.all([
     getSetting("whatsapp_mode", DEFAULT_WHATSAPP_CONFIG.mode),
+    getSetting("whatsapp_show_in_notch", String(DEFAULT_WHATSAPP_CONFIG.showMessagesInNotch)),
+    getSetting("whatsapp_mark_read_on_open", String(DEFAULT_WHATSAPP_CONFIG.markReadOnOpen)),
+    getSetting("whatsapp_autostart_gowa", String(DEFAULT_WHATSAPP_CONFIG.autoStartGowa)),
+    getSetting("whatsapp_gowa_url", DEFAULT_WHATSAPP_CONFIG.gowaUrl),
+    getSetting("whatsapp_gowa_username", ""),
+    getSetting("whatsapp_gowa_password", ""),
+    getSetting("whatsapp_gowa_device_id", ""),
+    getSetting("whatsapp_gowa_binary_path", ""),
     getSetting("whatsapp_bridge_url", DEFAULT_WHATSAPP_CONFIG.bridgeUrl),
     getSetting("whatsapp_bridge_instance", DEFAULT_WHATSAPP_CONFIG.bridgeInstance),
     getSetting("whatsapp_bridge_api_key", ""),
   ]);
 
   const mode: WhatsAppTransportMode =
-    modeRaw === "web" || modeRaw === "bridge" ? modeRaw : "desktop";
+    modeRaw === "desktop" || modeRaw === "web" || modeRaw === "bridge" || modeRaw === "gowa"
+      ? modeRaw
+      : "gowa";
 
   return {
     mode,
+    showMessagesInNotch: showInNotchRaw !== "false",
+    markReadOnOpen: markReadRaw === "true",
+    autoStartGowa: autoStartGowaRaw !== "false",
+    gowaUrl: gowaUrl || DEFAULT_WHATSAPP_CONFIG.gowaUrl,
+    gowaUsername: gowaUsername || "",
+    gowaPassword: gowaPassword || "",
+    gowaDeviceId: gowaDeviceId || "",
+    gowaBinaryPath: gowaBinaryPath || "",
     bridgeUrl: bridgeUrl || DEFAULT_WHATSAPP_CONFIG.bridgeUrl,
     bridgeInstance: bridgeInstance || DEFAULT_WHATSAPP_CONFIG.bridgeInstance,
     bridgeApiKey: bridgeApiKey || "",
@@ -85,6 +132,28 @@ export async function loadWhatsAppConfig(): Promise<WhatsAppConfig> {
 export async function saveWhatsAppConfig(partial: Partial<WhatsAppConfig>): Promise<void> {
   const tasks: Array<Promise<void>> = [];
   if (partial.mode !== undefined) tasks.push(setSetting("whatsapp_mode", partial.mode));
+  if (partial.showMessagesInNotch !== undefined) {
+    tasks.push(setSetting("whatsapp_show_in_notch", String(partial.showMessagesInNotch)));
+  }
+  if (partial.markReadOnOpen !== undefined) {
+    tasks.push(setSetting("whatsapp_mark_read_on_open", String(partial.markReadOnOpen)));
+  }
+  if (partial.autoStartGowa !== undefined) {
+    tasks.push(setSetting("whatsapp_autostart_gowa", String(partial.autoStartGowa)));
+  }
+  if (partial.gowaUrl !== undefined) tasks.push(setSetting("whatsapp_gowa_url", partial.gowaUrl));
+  if (partial.gowaUsername !== undefined) {
+    tasks.push(setSetting("whatsapp_gowa_username", partial.gowaUsername));
+  }
+  if (partial.gowaPassword !== undefined) {
+    tasks.push(setSetting("whatsapp_gowa_password", partial.gowaPassword));
+  }
+  if (partial.gowaDeviceId !== undefined) {
+    tasks.push(setSetting("whatsapp_gowa_device_id", partial.gowaDeviceId));
+  }
+  if (partial.gowaBinaryPath !== undefined) {
+    tasks.push(setSetting("whatsapp_gowa_binary_path", partial.gowaBinaryPath));
+  }
   if (partial.bridgeUrl !== undefined) tasks.push(setSetting("whatsapp_bridge_url", partial.bridgeUrl));
   if (partial.bridgeInstance !== undefined) {
     tasks.push(setSetting("whatsapp_bridge_instance", partial.bridgeInstance));

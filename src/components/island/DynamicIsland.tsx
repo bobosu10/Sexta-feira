@@ -187,12 +187,23 @@ export function DynamicIsland() {
   const toggleSpotifyMute = useSpotifyStore((s) => s.toggleMute);
   const toggleSpotifyLike = useSpotifyStore((s) => s.toggleLikeCurrent);
   const whatsappContacts = useWhatsAppStore((s) => s.contacts);
+  const whatsappRemoteContacts = useWhatsAppStore((s) => s.remoteContacts);
+  const whatsappChats = useWhatsAppStore((s) => s.chats);
+  const whatsappActiveThreadMessages = useWhatsAppStore((s) => s.activeThreadMessages);
+  const whatsappLoadingThread = useWhatsAppStore((s) => s.loadingThread);
   const whatsappConfig = useWhatsAppStore((s) => s.config);
+  const whatsappGowaStatus = useWhatsAppStore((s) => s.gowaStatus);
+  const whatsappSyncingGowa = useWhatsAppStore((s) => s.syncingGowa);
   const whatsappSending = useWhatsAppStore((s) => s.sending);
   const whatsappFeedback = useWhatsAppStore((s) => s.feedback);
   const whatsappError = useWhatsAppStore((s) => s.errorMessage);
   const hydrateWhatsApp = useWhatsAppStore((s) => s.hydrate);
+  const syncWhatsAppGowa = useWhatsAppStore((s) => s.syncGowa);
+  const openWhatsAppThread = useWhatsAppStore((s) => s.openChatThread);
   const sendWhatsApp = useWhatsAppStore((s) => s.sendMessage);
+  const hasUnreadWhatsApp =
+    whatsappConfig.showMessagesInNotch &&
+    whatsappChats.some((c) => c.unreadCount > 0);
 
   const hasActiveTimer = workoutTimer.status !== "idle";
   const hasActiveAlert = activeAlert !== null;
@@ -599,7 +610,13 @@ export function DynamicIsland() {
       return;
     }
     setExpandedView(nextView);
-    if (nextView === "whatsapp") void hydrateWhatsApp();
+    if (nextView === "whatsapp") {
+      void hydrateWhatsApp().then(() => {
+        if (useWhatsAppStore.getState().config.mode === "gowa") {
+          void syncWhatsAppGowa(true);
+        }
+      });
+    }
     if (nextView !== "music") setShowLyrics(false);
     if (nextView !== "chat") setAiPickerOpen(false);
     if (nextView !== "home") setIsHomeExpanded(false);
@@ -1279,6 +1296,9 @@ export function DynamicIsland() {
                           {isSpotifyLive && (
                             <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-white" />
                           )}
+                          {isWhatsAppTab && hasUnreadWhatsApp && (
+                            <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#25D366]" />
+                          )}
                         </button>
                       );
                     })}
@@ -1515,13 +1535,29 @@ export function DynamicIsland() {
                   />
                 ) : expandedView === "whatsapp" ? (
                   <IslandWhatsAppView
+                    mascotState={mascotState}
+                    isSpotifyPlaying={isSpotifyPlayingCompact}
+                    config={whatsappConfig}
+                    gowaStatus={whatsappGowaStatus}
+                    chats={whatsappChats}
                     contacts={whatsappContacts}
-                    mode={whatsappConfig.mode}
+                    remoteContacts={whatsappRemoteContacts}
+                    activeThreadMessages={whatsappActiveThreadMessages}
+                    loadingThread={whatsappLoadingThread}
+                    syncingGowa={whatsappSyncingGowa}
                     sending={whatsappSending}
                     feedback={whatsappFeedback}
                     errorMessage={whatsappError}
-                    onSend={async (recipient, msg) => {
-                      await sendWhatsApp(recipient, msg);
+                    onSyncGowa={() => {
+                      soundEngine.play("tick", muted);
+                      void syncWhatsAppGowa(false);
+                    }}
+                    onOpenThread={(target) => {
+                      soundEngine.play("tick", muted);
+                      void openWhatsAppThread(target);
+                    }}
+                    onSend={async (recipient, msg, options) => {
+                      await sendWhatsApp(recipient, msg, options);
                       soundEngine.play("success", muted);
                     }}
                     onOpenApp={(target) => {

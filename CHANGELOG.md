@@ -8,6 +8,23 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.14.1] - 2026-12-12
+
+### Aprimorado — WhatsApp via GOWA, Sexta-Feira à Esquerda, Lista Rolável de Não Lidas & Pesquisa
+- **Gateway open-source GOWA (`go-whatsapp-web-multidevice`)** (`src/lib/whatsapp/gowaClient.ts`, `whatsappDb.ts`, `whatsappService.ts`, `whatsappStore.ts`):
+  - Integração com os endpoints REST do GOWA (`/app/devices`, `/app/login` QR Code, `/chats`, `/user/my/contacts`, `/chat/:jid/messages`, `/chat/:jid/read` e `/send/message`) com fallback automático para WhatsApp Desktop caso o gateway esteja offline.
+- **Configurações do WhatsApp no Hub no formato da referência** (`src/components/hub/whatsapp/WhatsAppView.tsx`):
+  - Adicionado cartão `CONFIGURAÇÕES › INTEGRAÇÕES › WHATSAPP` com status `Conectado como ...`, pareamento por QR Code e os 3 toggles persistidos no SQLite:
+    - `Mostrar minhas mensagens do WhatsApp`
+    - `Marcar como lida ao abrir uma conversa`
+    - `Iniciar GOWA automaticamente`
+- **Visão WhatsApp na Ilha redesenhada** (`src/components/island/IslandWhatsAppView.tsx`, `DynamicIsland.tsx`):
+  - Pet da Sexta-Feira posicionado à esquerda com iluminação ambiente verde `#25D366`.
+  - Lista rolável de conversas com mensagens não lidas (exibindo até 3 contatos visíveis com scroll suave para cima e para baixo quando houver mais de 3) + contador verde de não lidas por contato e no cabeçalho.
+  - Botão de **Pesquisa de Contatos** permitindo buscar qualquer contato (do GOWA ou salvo localmente) ou digitar um número para abrir a conversa e enviar mensagem mesmo sem mensagens não lidas, além de leitura e resposta inline na própria Ilha.
+
+---
+
 ## [0.14.0] - 2026-12-12
 
 ### Adicionado — Etapa 13: Integração com WhatsApp na Ilha e no Hub

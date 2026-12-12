@@ -3,12 +3,12 @@ import {
   CheckCircle2,
   ExternalLink,
   Plus,
+  QrCode,
   RefreshCw,
   Send,
   Settings2,
   Star,
   Trash2,
-  Wifi,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/SolidIcons";
 import { onWhatsAppChanged } from "@/lib/tauriBridge";
@@ -16,20 +16,54 @@ import type { WhatsAppTransportMode } from "@/lib/whatsapp/whatsappDb";
 import {
   formatWhatsAppPhoneDisplay,
   openWhatsAppApp,
-  testWhatsAppBridgeConnection,
   WHATSAPP_QUICK_TEMPLATES,
 } from "@/lib/whatsapp/whatsappService";
 import { useWhatsAppStore } from "@/stores/whatsappStore";
+
+interface ToggleRowProps {
+  label: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}
+
+function WhatsAppToggleRow({ label, checked, onChange }: ToggleRowProps) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-2">
+      <span className="text-[13.5px] font-medium text-white/90">{label}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366]/70 ${
+          checked ? "bg-[#22C55E]" : "bg-white/18"
+        }`}
+      >
+        <span
+          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
+            checked ? "translate-x-[22px]" : "translate-x-[2px]"
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
 
 export function WhatsAppView() {
   const {
     contacts,
     messages,
     config,
+    gowaStatus,
+    qrData,
+    syncingGowa,
     sending,
     feedback,
     errorMessage,
     hydrate,
+    syncGowa,
+    requestQrLogin,
     addContact,
     toggleFavorite,
     removeContact,
@@ -43,14 +77,18 @@ export function WhatsAppView() {
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [newNotes, setNewNotes] = useState("");
-  const [bridgeUrl, setBridgeUrl] = useState(config.bridgeUrl);
-  const [bridgeInstance, setBridgeInstance] = useState(config.bridgeInstance);
-  const [bridgeApiKey, setBridgeApiKey] = useState(config.bridgeApiKey);
-  const [bridgeStatus, setBridgeStatus] = useState<string | null>(null);
-  const [testingBridge, setTestingBridge] = useState(false);
+
+  const [gowaUrl, setGowaUrl] = useState(config.gowaUrl);
+  const [gowaUsername, setGowaUsername] = useState(config.gowaUsername);
+  const [gowaPassword, setGowaPassword] = useState(config.gowaPassword);
+  const [gowaDeviceId, setGowaDeviceId] = useState(config.gowaDeviceId);
 
   useEffect(() => {
-    void hydrate();
+    void hydrate().then(() => {
+      if (useWhatsAppStore.getState().config.mode === "gowa") {
+        void syncGowa(true);
+      }
+    });
     let unlisten: (() => void) | null = null;
     void onWhatsAppChanged(() => {
       void hydrate();
@@ -60,13 +98,14 @@ export function WhatsAppView() {
     return () => {
       if (unlisten) unlisten();
     };
-  }, [hydrate]);
+  }, [hydrate, syncGowa]);
 
   useEffect(() => {
-    setBridgeUrl(config.bridgeUrl);
-    setBridgeInstance(config.bridgeInstance);
-    setBridgeApiKey(config.bridgeApiKey);
-  }, [config.bridgeUrl, config.bridgeInstance, config.bridgeApiKey]);
+    setGowaUrl(config.gowaUrl);
+    setGowaUsername(config.gowaUsername);
+    setGowaPassword(config.gowaPassword);
+    setGowaDeviceId(config.gowaDeviceId);
+  }, [config.gowaUrl, config.gowaUsername, config.gowaPassword, config.gowaDeviceId]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,7 +114,7 @@ export function WhatsAppView() {
       await sendMessage(recipient.trim(), messageText.trim());
       setMessageText("");
     } catch {
-      // Erro já exibido via errorMessage da store
+      // Erro exibido via errorMessage
     }
   };
 
@@ -97,77 +136,126 @@ export function WhatsAppView() {
     void updateConfig({ mode });
   };
 
-  const handleSaveBridge = async (e: React.FormEvent) => {
+  const handleSaveGowaConfig = async (e: React.FormEvent) => {
     e.preventDefault();
     await updateConfig({
-      mode: "bridge",
-      bridgeUrl: bridgeUrl.trim() || "http://localhost:8080",
-      bridgeInstance: bridgeInstance.trim() || "sexta-feira",
-      bridgeApiKey: bridgeApiKey.trim(),
+      mode: "gowa",
+      gowaUrl: gowaUrl.trim() || "http://localhost:3000",
+      gowaUsername: gowaUsername.trim(),
+      gowaPassword,
+      gowaDeviceId: gowaDeviceId.trim(),
     });
-  };
-
-  const handleTestBridge = async () => {
-    setTestingBridge(true);
-    setBridgeStatus(null);
-    try {
-      const msg = await testWhatsAppBridgeConnection({
-        mode: "bridge",
-        bridgeUrl: bridgeUrl.trim() || "http://localhost:8080",
-        bridgeInstance: bridgeInstance.trim() || "sexta-feira",
-        bridgeApiKey: bridgeApiKey.trim(),
-      });
-      setBridgeStatus(msg);
-    } catch (err) {
-      setBridgeStatus(
-        err instanceof Error ? err.message : "Não foi possível conectar ao servidor Bridge."
-      );
-    } finally {
-      setTestingBridge(false);
-    }
+    await syncGowa(false);
   };
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 pb-8">
-      {/* Cabeçalho hero soft sem bordas com iluminação ambiente verde WhatsApp */}
+      {/* Cartão principal de Integração WhatsApp / GOWA (inspirado na Imagem 1) */}
       <section
-        className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#181820] p-6"
+        data-testid="whatsapp-gowa-settings-card"
+        className="flex flex-col gap-5 rounded-3xl bg-[#181820] p-6"
         style={{
           backgroundImage:
-            "radial-gradient(ellipse 70% 120% at 10% 50%, rgba(37, 211, 102, 0.2) 0%, transparent 72%)",
+            "radial-gradient(ellipse 65% 110% at 8% 18%, rgba(37, 211, 102, 0.16) 0%, transparent 72%)",
         }}
       >
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#25D366]/20 text-[#25D366]">
-            <WhatsAppIcon className="h-6 w-6" />
-          </div>
-          <div>
-            <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-white">
-              Central do WhatsApp
-            </h2>
-            <p className="text-[12.5px] text-white/60">
-              Envio rápido na Ilha e no Hub via App Desktop, WhatsApp Web ou Evolution API Bridge.
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex max-w-xl flex-col gap-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-white/45">
+              CONFIGURAÇÕES › INTEGRAÇÕES › WHATSAPP
             </p>
+            <div className="flex items-center gap-2.5">
+              <span
+                className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                  gowaStatus.connected
+                    ? "bg-[#22C55E] shadow-[0_0_10px_rgba(34,197,94,0.85)]"
+                    : "bg-amber-400"
+                }`}
+              />
+              <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-white">
+                {gowaStatus.connected
+                  ? `Conectado como ${gowaStatus.connectedAs}`
+                  : "WhatsApp via GOWA (Gateway Local)"}
+              </h2>
+            </div>
+            <p className="text-[13px] leading-relaxed text-white/55">
+              Suas conversas na Ilha: leia mensagens não lidas, pesquise qualquer contato e
+              responda sem sair do que está fazendo. Via{" "}
+              <strong className="font-medium text-white/80">GOWA</strong>, o gateway open-source
+              rodando localmente neste PC.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void syncGowa(false)}
+              disabled={syncingGowa}
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-[#25D366] px-4 text-[12.5px] font-semibold text-[#04140A] transition-transform hover:scale-[1.02] active:scale-95 disabled:opacity-45"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncingGowa ? "animate-spin" : ""}`} />
+              {gowaStatus.connected ? "Sincronizar agora" : "Conectar GOWA"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void requestQrLogin()}
+              disabled={syncingGowa}
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-4 text-[12.5px] font-medium text-white/90 transition-colors hover:bg-white/[0.15] active:scale-95 disabled:opacity-45"
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              QR Code
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void openWhatsAppApp("desktop")}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/[0.08] px-3.5 text-[12px] font-medium text-white/85 transition-colors hover:bg-white/[0.15] active:scale-95"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              App Desktop
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void openWhatsAppApp("desktop")}
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-[#25D366] px-4 text-[12.5px] font-semibold text-[#04140A] transition-transform hover:scale-[1.02] active:scale-95"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            Abrir WhatsApp Desktop
-          </button>
-          <button
-            type="button"
-            onClick={() => void openWhatsAppApp("web")}
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-4 text-[12.5px] font-medium text-white/90 transition-colors hover:bg-white/[0.15] active:scale-95"
-          >
-            Abrir WhatsApp Web
-          </button>
+        {/* Os 3 toggles principais da Imagem 1 */}
+        <div className="flex flex-col divide-y divide-white/[0.06] rounded-2xl bg-[#111118]/90 px-4 py-1.5">
+          <WhatsAppToggleRow
+            label="Mostrar minhas mensagens do WhatsApp"
+            checked={config.showMessagesInNotch}
+            onChange={(next) => void updateConfig({ showMessagesInNotch: next })}
+          />
+          <WhatsAppToggleRow
+            label="Marcar como lida ao abrir uma conversa"
+            checked={config.markReadOnOpen}
+            onChange={(next) => void updateConfig({ markReadOnOpen: next })}
+          />
+          <WhatsAppToggleRow
+            label="Iniciar GOWA automaticamente"
+            checked={config.autoStartGowa}
+            onChange={(next) => void updateConfig({ autoStartGowa: next })}
+          />
         </div>
+
+        {/* QR Code de pareamento GOWA quando solicitado */}
+        {qrData?.qrLink && (
+          <div className="flex items-center gap-4 rounded-2xl bg-[#111118] p-4">
+            <img
+              src={qrData.qrLink}
+              alt="QR Code de pareamento WhatsApp GOWA"
+              className="h-32 w-32 rounded-xl bg-white p-1.5"
+            />
+            <div className="flex flex-col gap-1">
+              <p className="text-[13.5px] font-semibold text-white">
+                Escaneie com o WhatsApp do celular
+              </p>
+              <p className="text-[12px] text-white/60">
+                Abra WhatsApp → Dispositivos conectados → Conectar dispositivo. Expira em ~
+                {qrData.qrDurationSec}s.
+              </p>
+            </div>
+          </div>
+        )}
       </section>
 
       {(feedback || errorMessage) && (
@@ -197,14 +285,17 @@ export function WhatsAppView() {
         {/* Coluna Esquerda: Envio Rápido + Histórico */}
         <div className="flex flex-col gap-5">
           <section className="flex flex-col gap-4 rounded-3xl bg-[#181820] p-5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[14px] font-semibold text-white">Enviar mensagem</h3>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
+                <h3 className="text-[14px] font-semibold text-white">Enviar mensagem</h3>
+              </div>
               <div className="flex items-center gap-1 rounded-full bg-[#0D0D13] p-1">
                 {(
                   [
+                    { id: "gowa", label: "GOWA" },
                     { id: "desktop", label: "Desktop" },
                     { id: "web", label: "Web" },
-                    { id: "bridge", label: "Bridge" },
                   ] as const
                 ).map((item) => (
                   <button
@@ -278,7 +369,7 @@ export function WhatsAppView() {
 
             {messages.length === 0 ? (
               <p className="rounded-2xl bg-[#0D0D13]/70 px-4 py-6 text-center text-[12.5px] text-white/45">
-                Nenhuma mensagem enviada ainda. Use o formulário acima ou peça à Sexta-Feira no chat.
+                Nenhuma mensagem enviada ainda. Use o formulário acima, a Ilha ou peça à Sexta-Feira.
               </p>
             ) : (
               <div className="flex flex-col gap-2">
@@ -328,10 +419,10 @@ export function WhatsAppView() {
           </section>
         </div>
 
-        {/* Coluna Direita: Contatos Favoritos + Configuração Bridge */}
+        {/* Coluna Direita: Contatos + Configuração do Gateway GOWA */}
         <div className="flex flex-col gap-5">
           <section className="flex flex-col gap-3.5 rounded-3xl bg-[#181820] p-5">
-            <h3 className="text-[14px] font-semibold text-white">Contatos rápidos</h3>
+            <h3 className="text-[14px] font-semibold text-white">Contatos salvos</h3>
 
             <form onSubmit={(e) => void handleAddContact(e)} className="flex flex-col gap-2">
               <div className="grid grid-cols-2 gap-2">
@@ -357,7 +448,7 @@ export function WhatsAppView() {
                   type="text"
                   value={newNotes}
                   onChange={(e) => setNewNotes(e.target.value)}
-                  placeholder="Observação opcional (ex.: Trabalho)"
+                  placeholder="Observação opcional"
                   aria-label="Observação do contato"
                   className="min-w-0 flex-1 rounded-xl bg-[#0D0D13] px-3 py-2 text-[12px] text-white placeholder-white/40 outline-none"
                 />
@@ -376,7 +467,7 @@ export function WhatsAppView() {
             <div className="flex flex-col gap-2">
               {contacts.length === 0 ? (
                 <p className="rounded-2xl bg-[#0D0D13]/70 px-4 py-5 text-center text-[12px] text-white/45">
-                  Salve contatos frequentes para selecionar em 1 clique na Ilha e por comando de voz.
+                  Salve contatos frequentes para encontrá-los instantaneamente na pesquisa da Ilha.
                 </p>
               ) : (
                 contacts.map((c) => (
@@ -431,73 +522,63 @@ export function WhatsAppView() {
             </div>
           </section>
 
-          {/* Configuração opcional Evolution API / Bridge local */}
+          {/* Endereço e credenciais opcionais do Gateway GOWA */}
           <section className="flex flex-col gap-3 rounded-3xl bg-[#181820] p-5">
             <div className="flex items-center gap-2">
               <Settings2 className="h-4 w-4 text-[#25D366]" />
-              <h3 className="text-[13.5px] font-semibold text-white">
-                Bridge / Evolution API (Opcional)
-              </h3>
+              <h3 className="text-[13.5px] font-semibold text-white">Servidor GOWA Local</h3>
             </div>
             <p className="text-[11.5px] leading-relaxed text-white/55">
-              Para enviar mensagens em segundo plano sem abrir a janela do WhatsApp, conecte uma
-              instância local compatível com Evolution API.
+              Endereço do gateway open-source <code className="text-white/80">go-whatsapp-web-multidevice</code>{" "}
+              (padrão <code className="text-white/80">http://localhost:3000</code>).
             </p>
 
-            <form onSubmit={(e) => void handleSaveBridge(e)} className="flex flex-col gap-2">
+            <form onSubmit={(e) => void handleSaveGowaConfig(e)} className="flex flex-col gap-2">
               <input
                 type="text"
-                value={bridgeUrl}
-                onChange={(e) => setBridgeUrl(e.target.value)}
-                placeholder="URL base (ex.: http://localhost:8080)"
-                aria-label="URL da Bridge WhatsApp"
+                value={gowaUrl}
+                onChange={(e) => setGowaUrl(e.target.value)}
+                placeholder="URL do GOWA (ex.: http://localhost:3000)"
+                aria-label="URL do servidor GOWA"
                 className="rounded-xl bg-[#0D0D13] px-3 py-2 text-[12px] text-white placeholder-white/40 outline-none"
               />
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
-                  value={bridgeInstance}
-                  onChange={(e) => setBridgeInstance(e.target.value)}
-                  placeholder="Instância"
-                  aria-label="Nome da instância Bridge"
+                  value={gowaUsername}
+                  onChange={(e) => setGowaUsername(e.target.value)}
+                  placeholder="Usuário Basic Auth (opcional)"
+                  aria-label="Usuário Basic Auth GOWA"
                   className="rounded-xl bg-[#0D0D13] px-3 py-2 text-[12px] text-white placeholder-white/40 outline-none"
                 />
                 <input
                   type="password"
-                  value={bridgeApiKey}
-                  onChange={(e) => setBridgeApiKey(e.target.value)}
-                  placeholder="API Key"
-                  aria-label="API Key da Bridge"
+                  value={gowaPassword}
+                  onChange={(e) => setGowaPassword(e.target.value)}
+                  placeholder="Senha (opcional)"
+                  aria-label="Senha Basic Auth GOWA"
                   className="rounded-xl bg-[#0D0D13] px-3 py-2 text-[12px] text-white placeholder-white/40 outline-none"
                 />
               </div>
+              <input
+                type="text"
+                value={gowaDeviceId}
+                onChange={(e) => setGowaDeviceId(e.target.value)}
+                placeholder="X-Device-Id (opcional para multi-dispositivo GOWA v8+)"
+                aria-label="Device ID GOWA"
+                className="rounded-xl bg-[#0D0D13] px-3 py-2 text-[12px] text-white placeholder-white/40 outline-none"
+              />
 
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="submit"
                   className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.12] px-3.5 text-[11.5px] font-medium text-white hover:bg-white/[0.18] active:scale-95"
                 >
-                  Salvar Bridge
-                </button>
-                <button
-                  type="button"
-                  disabled={testingBridge}
-                  onClick={() => void handleTestBridge()}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-[11.5px] font-medium text-white/80 hover:bg-white/[0.12] hover:text-white active:scale-95 disabled:opacity-45"
-                >
-                  {testingBridge ? (
-                    <RefreshCw className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <Wifi className="h-3 w-3" />
-                  )}
-                  Testar conexão
+                  Salvar & Testar GOWA
                 </button>
               </div>
             </form>
-
-            {bridgeStatus && (
-              <p className="text-[11.5px] text-white/75">{bridgeStatus}</p>
-            )}
+            <p className="text-[11px] text-white/50">{gowaStatus.detail}</p>
           </section>
         </div>
       </div>
