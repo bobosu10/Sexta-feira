@@ -828,6 +828,15 @@ async fn start_gowa_gateway(
     let target_port = port.unwrap_or(3000);
 
     tauri::async_runtime::spawn_blocking(move || {
+        // Se a porta local já está respondendo, evita duplicar o processo GOWA
+        if std::net::TcpStream::connect(("127.0.0.1", target_port)).is_ok() {
+            return Ok(GowaStartResult {
+                started: true,
+                installed: true,
+                message: format!("Gateway GOWA já está ativo na porta {target_port}."),
+            });
+        }
+
         let resolved = find_gowa_binary(binary_path.as_deref());
         let work_dir = resolved
             .as_ref()
@@ -839,14 +848,35 @@ async fn start_gowa_gateway(
             None => std::ffi::OsString::from("gowa"),
         };
 
+        // GOWA v10 exige bind loopback (127.0.0.1) quando não há Basic Auth e origens CORS explícitas
+        const ALLOWED_ORIGINS: &str =
+            "http://localhost:1420,http://127.0.0.1:1420,http://tauri.localhost,https://tauri.localhost";
+
+        let log_path = work_dir.as_ref().map(|d| d.join("gowa-last.log"));
+        if let Some(dir) = &work_dir {
+            let _ = std::fs::create_dir_all(dir);
+        }
+
+        let stderr_stdio = log_path
+            .as_ref()
+            .and_then(|p| std::fs::File::create(p).ok())
+            .map(std::process::Stdio::from)
+            .unwrap_or_else(std::process::Stdio::null);
+
         let mut cmd = std::process::Command::new(&program);
-        cmd.args(["rest", &format!("--port={target_port}")])
+        cmd.env("APP_HOST", "127.0.0.1")
+            .env("APP_CORS_ALLOWED_ORIGINS", ALLOWED_ORIGINS)
+            .args([
+                "rest",
+                &format!("--port={target_port}"),
+                &format!("--trusted-origins={ALLOWED_ORIGINS}"),
+                "--ui-auto-update=false",
+            ])
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null());
+            .stderr(stderr_stdio);
 
-        if let Some(dir) = work_dir {
-            let _ = std::fs::create_dir_all(&dir);
+        if let Some(dir) = &work_dir {
             cmd.current_dir(dir);
         }
 
@@ -868,12 +898,34 @@ async fn start_gowa_gateway(
                         break;
                     }
                     if let Ok(Some(exit_status)) = child.try_wait() {
+                        let log_tail = log_path
+                            .as_ref()
+                            .and_then(|p| std::fs::read_to_string(p).ok())
+                            .map(|content| {
+                                content
+                                    .lines()
+                                    .rev()
+                                    .find(|l| !l.trim().is_empty())
+                                    .unwrap_or("")
+                                    .trim()
+                                    .chars()
+                                    .take(180)
+                                    .collect::<String>()
+                            })
+                            .unwrap_or_default();
+
+                        let detail = if log_tail.is_empty() {
+                            format!("O processo GOWA encerrou inesperadamente (código {exit_status}).")
+                        } else {
+                            format!(
+                                "O processo GOWA encerrou inesperadamente (código {exit_status}): {log_tail}"
+                            )
+                        };
+
                         return Ok(GowaStartResult {
                             started: false,
                             installed: true,
-                            message: format!(
-                                "O processo GOWA encerrou inesperadamente (código {exit_status})."
-                            ),
+                            message: detail,
                         });
                     }
                     std::thread::sleep(Duration::from_millis(200));
@@ -883,7 +935,7 @@ async fn start_gowa_gateway(
                     started: ready,
                     installed: true,
                     message: if ready {
-                        format!("Gateway GOWA iniciado localmente na porta {target_port}.")
+                        format!("Gateway GOWA iniciado localmente em 127.0.0.1:{target_port}.")
                     } else {
                         format!("GOWA iniciado, mas a porta {target_port} ainda não respondeu. Tente clicar em Conectar novamente em alguns segundos.")
                     },

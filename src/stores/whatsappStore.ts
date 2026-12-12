@@ -45,6 +45,15 @@ export const EMPTY_GOWA_STATUS: GowaStatusInfo = {
   detail: "Gateway GOWA não conectado.",
 };
 
+function resolveGowaConfig(
+  cfg: WhatsAppConfig,
+  deviceIdHint?: string | null
+): WhatsAppConfig {
+  const effectiveDeviceId = cfg.gowaDeviceId.trim() || deviceIdHint?.trim() || "";
+  if (effectiveDeviceId === cfg.gowaDeviceId) return cfg;
+  return { ...cfg, gowaDeviceId: effectiveDeviceId };
+}
+
 function extractPortFromUrl(rawUrl: string): number {
   try {
     const u = new URL(rawUrl);
@@ -171,9 +180,16 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
 
       if (status.reachable) {
         // Servidor GOWA respondendo, mas conta WhatsApp ainda não pareada -> gera QR Code automaticamente
+        const effectiveCfg = resolveGowaConfig(cfg, status.deviceId);
         set({ gowaStatus: status, gowaNeedsSetup: false });
         try {
-          const qr = await requestGowaQrLogin(cfg);
+          const qr = await requestGowaQrLogin(effectiveCfg);
+          if (qr.deviceId && !cfg.gowaDeviceId.trim()) {
+            void saveWhatsAppConfig({ gowaDeviceId: qr.deviceId }).catch(() => {});
+            set((s) => ({
+              config: { ...s.config, gowaDeviceId: qr.deviceId ?? s.config.gowaDeviceId },
+            }));
+          }
           set({
             qrData: qr,
             syncingGowa: false,
@@ -256,9 +272,17 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
         return;
       }
 
+      const effectiveCfg = resolveGowaConfig(cfg, status.deviceId);
+      if (status.deviceId && !cfg.gowaDeviceId.trim()) {
+        void saveWhatsAppConfig({ gowaDeviceId: status.deviceId }).catch(() => {});
+        set((s) => ({
+          config: { ...s.config, gowaDeviceId: status.deviceId ?? s.config.gowaDeviceId },
+        }));
+      }
+
       const [chats, remoteContacts] = await Promise.all([
-        fetchGowaChats(cfg, 40).catch(() => get().chats),
-        fetchGowaContacts(cfg).catch(() => get().remoteContacts),
+        fetchGowaChats(effectiveCfg, 40).catch(() => get().chats),
+        fetchGowaContacts(effectiveCfg).catch(() => get().remoteContacts),
       ]);
 
       // Ordena não lidas primeiro, depois mais recentes
@@ -326,7 +350,14 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
         return;
       }
 
-      const qr = await requestGowaQrLogin(cfg);
+      const effectiveCfg = resolveGowaConfig(cfg, status.deviceId);
+      const qr = await requestGowaQrLogin(effectiveCfg);
+      if (qr.deviceId && !cfg.gowaDeviceId.trim()) {
+        void saveWhatsAppConfig({ gowaDeviceId: qr.deviceId }).catch(() => {});
+        set((s) => ({
+          config: { ...s.config, gowaDeviceId: qr.deviceId ?? s.config.gowaDeviceId },
+        }));
+      }
       set({
         gowaStatus: status,
         gowaNeedsSetup: false,
@@ -357,7 +388,8 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
 
     if (gowaStatus.connected && jid) {
       try {
-        const remoteMsgs = await fetchGowaChatMessages(config, jid, 15);
+        const effectiveCfg = resolveGowaConfig(config, gowaStatus.deviceId);
+        const remoteMsgs = await fetchGowaChatMessages(effectiveCfg, jid, 15);
         set({ activeThreadMessages: remoteMsgs, loadingThread: false });
         return;
       } catch {
@@ -389,7 +421,8 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
     }));
     if (gowaStatus.connected && chatJid) {
       try {
-        await markGowaChatAsRead(config, chatJid);
+        const effectiveCfg = resolveGowaConfig(config, gowaStatus.deviceId);
+        await markGowaChatAsRead(effectiveCfg, chatJid);
       } catch {
         // Mantém estado local atualizado
       }
@@ -429,13 +462,14 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
   sendMessage: async (recipient, message, options) => {
     set({ sending: true, errorMessage: null, feedback: null });
     try {
+      const { config, gowaStatus } = get();
       const res = await sendWhatsAppMessage({
         recipient,
         recipientJid: options?.recipientJid,
         recipientName: options?.recipientName,
         message,
         modeOverride: options?.modeOverride,
-        configOverride: get().config,
+        configOverride: resolveGowaConfig(config, gowaStatus.deviceId),
       });
 
       // Atualiza a conversa aberta otimisticamente

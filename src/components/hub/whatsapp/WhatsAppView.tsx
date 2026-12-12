@@ -111,6 +111,15 @@ export function WhatsAppView() {
     };
   }, [hydrate, syncGowa]);
 
+  // Enquanto o QR Code está sendo exibido, verifica automaticamente a cada 3s se o pareamento concluiu
+  useEffect(() => {
+    if (!qrData?.qrLink || gowaStatus.connected) return;
+    const interval = window.setInterval(() => {
+      void syncGowa(true);
+    }, 3000);
+    return () => window.clearInterval(interval);
+  }, [qrData?.qrLink, gowaStatus.connected, syncGowa]);
+
   useEffect(() => {
     setGowaUrl(config.gowaUrl);
     setGowaUsername(config.gowaUsername);

@@ -40,6 +40,7 @@ export interface GowaContactItem {
 export interface GowaQrResult {
   qrLink: string | null;
   qrDurationSec: number;
+  deviceId: string | null;
 }
 
 function buildHeaders(config: GowaConnectionConfig, json = false): Record<string, string> {
@@ -124,14 +125,45 @@ function fetchWithTimeout(
   });
 }
 
+function extractDeviceArray(unwrapped: unknown): Record<string, unknown>[] {
+  const rawList = Array.isArray(unwrapped)
+    ? unwrapped
+    : unwrapped && typeof unwrapped === "object"
+      ? ((unwrapped as Record<string, unknown>).data as unknown[]) ??
+        ((unwrapped as Record<string, unknown>).devices as unknown[]) ??
+        []
+      : [];
+  return rawList.filter((item): item is Record<string, unknown> =>
+    Boolean(item && typeof item === "object")
+  );
+}
+
+function isGowaDeviceLoggedIn(device: Record<string, unknown>): boolean {
+  if (device.is_logged_in === true || device.is_connected === true) return true;
+  if (device.is_logged_in === false && device.is_connected === false) return false;
+
+  const state = pickString(device, ["state", "status"]).toLowerCase();
+  if (state) {
+    return (
+      state === "logged_in" ||
+      state === "connected" ||
+      state === "online" ||
+      state === "authenticated"
+    );
+  }
+
+  // Fallback para GOWA v6/v7 (/app/devices) que não envia campo `state` e só lista dispositivos pareados
+  return Boolean(pickString(device, ["device", "jid", "name", "push_name"]));
+}
+
 /**
- * Verifica status da conexão no gateway GOWA local (`/app/devices` com fallback `/devices`).
+ * Verifica status da conexão no gateway GOWA local (`/devices` para GOWA v8-v10 com fallback `/app/devices`).
  */
 export async function checkGowaStatus(config: GowaConnectionConfig): Promise<GowaStatusInfo> {
   const base = cleanBaseUrl(config.gowaUrl);
   const headers = buildHeaders(config);
 
-  const endpoints = [`${base}/app/devices`, `${base}/devices`];
+  const endpoints = [`${base}/devices`, `${base}/app/devices`];
   let lastError = `Gateway GOWA não detectado em ${base}.`;
   let anyReachable = false;
 
@@ -146,22 +178,63 @@ export async function checkGowaStatus(config: GowaConnectionConfig): Promise<Gow
 
       const json = (await res.json()) as unknown;
       const unwrapped = unwrapResults(json);
-      const list = Array.isArray(unwrapped)
-        ? unwrapped
-        : unwrapped && typeof unwrapped === "object" && Array.isArray((unwrapped as Record<string, unknown>).devices)
-          ? ((unwrapped as Record<string, unknown>).devices as unknown[])
-          : [];
+      const list = extractDeviceArray(unwrapped);
 
       if (list.length > 0) {
-        const first = list[0] as Record<string, unknown>;
-        const name = pickString(first, ["name", "push_name", "display_name", "device", "jid"]);
-        const deviceId = pickString(first, ["id", "device", "device_id", "jid"]) || null;
+        const preferredId = config.gowaDeviceId.trim();
+        const chosen =
+          (preferredId
+            ? list.find((d) => pickString(d, ["id", "device_id", "device"]) === preferredId)
+            : null) ??
+          list.find((d) => isGowaDeviceLoggedIn(d)) ??
+          list[0];
+
+        const deviceId = pickString(chosen, ["id", "device_id", "device", "jid"]) || null;
+        let connected = isGowaDeviceLoggedIn(chosen);
+        let jid = pickString(chosen, ["jid", "device"]);
+        let name = pickString(chosen, ["display_name", "push_name", "name"]);
+
+        // No GOWA v10, confirma status detalhado em `/devices/{id}/status` se necessário
+        if (url.endsWith("/devices") && deviceId && !connected) {
+          try {
+            const stRes = await fetchWithTimeout(
+              `${base}/devices/${encodeURIComponent(deviceId)}/status`,
+              { method: "GET", headers },
+              2500
+            );
+            if (stRes.ok) {
+              const stJson = (await stRes.json()) as unknown;
+              const stObj = unwrapResults(stJson) as Record<string, unknown> | null;
+              if (stObj) {
+                if (stObj.is_logged_in === true || stObj.is_connected === true) {
+                  connected = true;
+                }
+                if (!jid) jid = pickString(stObj, ["jid"]);
+                if (!name) name = pickString(stObj, ["display_name", "push_name", "name"]);
+              }
+            }
+          } catch {
+            // Mantém o estado já inferido da listagem
+          }
+        }
+
+        if (connected) {
+          const fallbackLabel = jid ? extractPhoneFromJid(jid) : "";
+          return {
+            reachable: true,
+            connected: true,
+            connectedAs: name || fallbackLabel || deviceId || "WhatsApp",
+            deviceId,
+            detail: "Gateway GOWA local conectado.",
+          };
+        }
+
         return {
           reachable: true,
-          connected: true,
-          connectedAs: name || "WhatsApp",
+          connected: false,
+          connectedAs: null,
           deviceId,
-          detail: "Gateway GOWA local conectado.",
+          detail: "GOWA ativo, mas nenhuma conta WhatsApp pareada ainda.",
         };
       }
 
@@ -186,19 +259,72 @@ export async function checkGowaStatus(config: GowaConnectionConfig): Promise<Gow
   };
 }
 
+async function ensureGowaDevice(
+  base: string,
+  config: GowaConnectionConfig
+): Promise<string> {
+  const configured = config.gowaDeviceId.trim();
+  if (configured) return configured;
+
+  // Tenta reaproveitar dispositivo existente em `GET /devices`
+  try {
+    const listRes = await fetchWithTimeout(
+      `${base}/devices`,
+      { method: "GET", headers: buildHeaders(config) },
+      4000
+    );
+    if (listRes.ok) {
+      const listJson = (await listRes.json()) as unknown;
+      const devices = extractDeviceArray(unwrapResults(listJson));
+      const existingId = devices.length > 0 ? pickString(devices[0], ["id", "device_id"]) : "";
+      if (existingId) return existingId;
+    }
+  } catch {
+    // Segue para criação do dispositivo
+  }
+
+  // Cria dispositivo padrão no GOWA v8–v10 (`POST /devices` usa `device_id`)
+  try {
+    const createRes = await fetchWithTimeout(
+      `${base}/devices`,
+      {
+        method: "POST",
+        headers: buildHeaders(config, true),
+        body: JSON.stringify({ device_id: "sexta-feira" }),
+      },
+      5000
+    );
+    if (createRes.ok) {
+      const createdJson = (await createRes.json()) as unknown;
+      const createdObj = unwrapResults(createdJson) as Record<string, unknown> | null;
+      const newId = createdObj ? pickString(createdObj, ["id", "device_id"]) : "";
+      if (newId) return newId;
+    }
+  } catch {
+    // Fallback para "sexta-feira"
+  }
+
+  return "sexta-feira";
+}
+
 /**
- * Solicita QR Code de pareamento via GOWA (`GET /app/login`), criando dispositivo se necessário (GOWA v8-v10).
+ * Solicita QR Code de pareamento via GOWA (`GET /devices/{id}/login` no v8-v10 com fallback `/app/login`).
  */
 export async function requestGowaQrLogin(config: GowaConnectionConfig): Promise<GowaQrResult> {
   const base = cleanBaseUrl(config.gowaUrl);
-  let effectiveConfig = config;
+  let deviceId = await ensureGowaDevice(base, config);
+  let effectiveConfig: GowaConnectionConfig = { ...config, gowaDeviceId: deviceId };
 
-  const tryFetchQr = async (cfg: GowaConnectionConfig) => {
+  const tryFetchEndpoint = async (url: string, cfg: GowaConnectionConfig) => {
     try {
-      return await fetchWithTimeout(`${base}/app/login`, {
-        method: "GET",
-        headers: buildHeaders(cfg),
-      }, 8000);
+      return await fetchWithTimeout(
+        url,
+        {
+          method: "GET",
+          headers: buildHeaders(cfg),
+        },
+        10000
+      );
     } catch {
       throw new Error(
         `Não foi possível conectar ao GOWA em ${base}. Verifique se o gateway está instalado e rodando.`
@@ -206,9 +332,13 @@ export async function requestGowaQrLogin(config: GowaConnectionConfig): Promise<
     }
   };
 
-  let res = await tryFetchQr(effectiveConfig);
+  // 1) Endpoint oficial multi-dispositivo do GOWA v8–v10
+  let res = await tryFetchEndpoint(
+    `${base}/devices/${encodeURIComponent(deviceId)}/login`,
+    effectiveConfig
+  );
 
-  // No GOWA v8–v10 multi-dispositivo, se não houver device cadastrado ainda, cria um automaticamente
+  // Se o dispositivo informado ainda não existir no GOWA, cria-o e tenta novamente
   if (!res.ok && (res.status === 400 || res.status === 404)) {
     try {
       const createRes = await fetchWithTimeout(
@@ -216,23 +346,31 @@ export async function requestGowaQrLogin(config: GowaConnectionConfig): Promise<
         {
           method: "POST",
           headers: buildHeaders(effectiveConfig, true),
-          body: JSON.stringify({ id: effectiveConfig.gowaDeviceId.trim() || "sexta-feira" }),
+          body: JSON.stringify({ device_id: deviceId }),
         },
         5000
       );
       if (createRes.ok) {
         const createdJson = (await createRes.json()) as unknown;
         const createdObj = unwrapResults(createdJson) as Record<string, unknown> | null;
-        const newId =
-          (createdObj ? pickString(createdObj, ["id", "device_id"]) : "") ||
-          effectiveConfig.gowaDeviceId.trim() ||
-          "sexta-feira";
-        effectiveConfig = { ...effectiveConfig, gowaDeviceId: newId };
-        res = await tryFetchQr(effectiveConfig);
+        const createdId = createdObj ? pickString(createdObj, ["id", "device_id"]) : "";
+        if (createdId) {
+          deviceId = createdId;
+          effectiveConfig = { ...effectiveConfig, gowaDeviceId: deviceId };
+        }
+        res = await tryFetchEndpoint(
+          `${base}/devices/${encodeURIComponent(deviceId)}/login`,
+          effectiveConfig
+        );
       }
     } catch {
-      // Mantém resposta original para reportar o erro abaixo
+      // Continua para fallback /app/login
     }
+  }
+
+  // 2) Fallback legado para GOWA v6/v7 (`GET /app/login`)
+  if (!res.ok && res.status === 404) {
+    res = await tryFetchEndpoint(`${base}/app/login`, effectiveConfig);
   }
 
   if (!res.ok) {
@@ -245,13 +383,15 @@ export async function requestGowaQrLogin(config: GowaConnectionConfig): Promise<
   const json = (await res.json()) as unknown;
   const unwrapped = unwrapResults(json) as Record<string, unknown> | null;
   const rawQr = unwrapped ? pickString(unwrapped, ["qr_link", "qr_image", "qr", "qr_code"]) : "";
+  const resolvedDeviceId =
+    (unwrapped ? pickString(unwrapped, ["device_id", "id"]) : "") || deviceId || null;
   const qrLink = rawQr
     ? rawQr.startsWith("http") || rawQr.startsWith("data:")
       ? rawQr
       : `${base}/${rawQr.replace(/^\/+/, "")}`
     : null;
   const qrDurationSec = unwrapped ? pickNumber(unwrapped, ["qr_duration"]) || 30 : 30;
-  return { qrLink, qrDurationSec };
+  return { qrLink, qrDurationSec, deviceId: resolvedDeviceId };
 }
 
 /**

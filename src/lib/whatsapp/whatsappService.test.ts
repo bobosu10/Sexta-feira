@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { checkGowaStatus, fetchGowaChats, formatRelativeChatTime } from "./gowaClient";
+import {
+  checkGowaStatus,
+  fetchGowaChats,
+  formatRelativeChatTime,
+  requestGowaQrLogin,
+} from "./gowaClient";
 import {
   buildWhatsAppDesktopUrl,
   buildWhatsAppWebUrl,
@@ -155,6 +160,78 @@ describe("whatsappService — telefones, links, contatos e envio híbrido", () =
       });
       expect(sent.ok).toBe(true);
       expect(sent.modeUsed).toBe("gowa");
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("interpreta GOWA v10 disconnected corretamente e gera QR Code em /devices/{id}/login", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      // 1) checkGowaStatus -> GET /devices
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: "SUCCESS",
+            results: {
+              data: [{ id: "sexta-feira", state: "disconnected" }],
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      // 2) checkGowaStatus -> GET /devices/sexta-feira/status
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: "SUCCESS",
+            results: {
+              device_id: "sexta-feira",
+              is_connected: false,
+              is_logged_in: false,
+              jid: "",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      // 3) requestGowaQrLogin -> ensureGowaDevice GET /devices
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: "SUCCESS",
+            results: {
+              data: [{ id: "sexta-feira", state: "disconnected" }],
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      // 4) requestGowaQrLogin -> GET /devices/sexta-feira/login
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: "SUCCESS",
+            results: {
+              device_id: "sexta-feira",
+              qr_duration: 30,
+              qr_link: "http://127.0.0.1:3000/statics/qrcode/scan-qr-test.png",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    try {
+      const status = await checkGowaStatus(DEFAULT_WHATSAPP_CONFIG);
+      expect(status.reachable).toBe(true);
+      expect(status.connected).toBe(false);
+      expect(status.deviceId).toBe("sexta-feira");
+
+      const qr = await requestGowaQrLogin(DEFAULT_WHATSAPP_CONFIG);
+      expect(qr.deviceId).toBe("sexta-feira");
+      expect(qr.qrLink).toBe("http://127.0.0.1:3000/statics/qrcode/scan-qr-test.png");
+      expect(qr.qrDurationSec).toBe(30);
     } finally {
       fetchSpy.mockRestore();
     }

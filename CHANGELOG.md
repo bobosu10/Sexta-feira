@@ -8,6 +8,17 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.14.5] - 2026-12-12
+
+### Corrigido
+- **Inicialização segura do GOWA v10 (`exit code: 1`) e pareamento QR Code multi-dispositivo** (`src-tauri/src/lib.rs`, `src/lib/whatsapp/gowaClient.ts`, `src/stores/whatsappStore.ts`, `src/components/hub/whatsapp/WhatsAppView.tsx`, `whatsappService.test.ts`):
+  - `start_gowa_gateway` no Rust agora inicia o GOWA v10 vinculado exclusivamente ao loopback (`APP_HOST=127.0.0.1`) com origens CORS/trusted-origins explícitas (`http://localhost:1420`, `http://127.0.0.1:1420`, `http://tauri.localhost`, `https://tauri.localhost`) e `--ui-auto-update=false`, evitando a recusa de startup por segurança (`exit code: 1`), evitando processos duplicados quando a porta já está ativa e registrando `gowa-last.log` para diagnóstico real em caso de falha.
+  - `checkGowaStatus()` agora consulta `GET /devices` (formato `results.data` do GOWA v10) e `/devices/{id}/status`, diferenciando corretamente dispositivo `disconnected` de conta realmente pareada (`logged_in` / `connected`).
+  - `requestGowaQrLogin()` agora usa o endpoint oficial multi-dispositivo do GOWA v10 (`GET /devices/{id}/login` com criação automática via `POST /devices` usando `device_id`) e fallback `/app/login` para versões legadas.
+  - `whatsappStore` propaga automaticamente o `deviceId` descoberto/criado em `X-Device-Id`, e `WhatsAppView` faz polling automático a cada 3s enquanto o QR Code estiver na tela para atualizar instantaneamente assim que o celular escanear.
+
+---
+
 ## [0.14.4] - 2026-12-12
 
 ### Corrigido
