@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.9.8`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.9.7`; `v0.9.8` pronta localmente)
-- **Última entrega concluída:** **Interação de Carinho & Olhar Dinâmico do Mascote (`v0.9.8`)** — clique no pet (Ilha expandida + Hub) dispara reação feliz de carinho com squish, olhos arqueados `^ ^`, bochechas rosadas, estrelinhas cintilantes subindo e som suave `"pet"`; rastreamento expressivo do mouse via `useMotionValue`/`useSpring` (amplitude `±8.2 / ±5.8` + micro-parallax de reflexo/bochechas/cabeça sem re-renders React); validado via `pnpm verify` (35 testes Vitest + build + 6 testes Rust).
-- **Próximo passo exato:** **Etapa 9 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)** (auditoria de consumo RAM/CPU em idle + suspensão inteligente de animações quando inativo, Configurações completas com cores de luz + backup/restauração do SQLite + atalhos, e geração do instalador Windows `.exe`/`.msi` para release `v1.0.0`).
-- **Pendências:** Push da tag `v0.9.8` aguardando autorização explícita do usuário.
+- **Versão:** `0.9.9`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.9.9`)
+- **Última entrega concluída:** **Atalho no Modo Padrão Compacto & Plano Spotify (`v0.9.9`)** — `Ctrl + Shift + Espaço` agora traz a Ilha à frente no modo padrão compacto (sem abrir o chat automaticamente; clicar expande, clicar fora/`Esc`/repetir atalho dispensa), somado ao carinho no pet com estrelinhas e olhos seguindo o mouse (`v0.9.8`); validado via `pnpm verify` (35 testes Vitest + build + 6 testes Rust).
+- **Próximo passo exato:** **Etapa 9 — Integração com o Spotify (`v0.10.0`)** — controle nativo Windows SMTC (zero login) + OAuth 2.0 PKCE Spotify Web API, ícone do Spotify ao lado de Investimentos/Financeiro na Ilha (mini-player) e no Hub (aba completa com playlists/busca/dispositivos), e comandos de voz/IA.
+- **Pendências:** Nenhuma pendência de push (sincronizado até `v0.9.9`). Após a Etapa 9, seguir para Etapa 10 (Otimização 24/7 + Release `v1.0.0`).
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

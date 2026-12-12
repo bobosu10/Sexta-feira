@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.9.9] - 2026-12-11
+
+### Alterado e Planejado
+- **Atalho global `Ctrl + Shift + Espaço` agora traz a Sexta-Feira no modo padrão compacto** (`src/components/island/DynamicIsland.tsx`, `DynamicIsland.test.tsx`):
+  - Ao pressionar `Ctrl + Shift + Espaço`, a Ilha sobe à frente das janelas no seu formato compacto padrão (sem abrir automaticamente a caixa de chat), permitindo visualizar a barra, clicar para expandir o chat quando desejar, ou dispensá-la clicando fora, pressionando `Esc` ou repetindo o atalho.
+- **Planejamento da Integração com o Spotify registrado no roadmap** (`ETAPAS.md`, `CONTEXTO.md`):
+  - Definida a próxima etapa dedicada (**Etapa 9 — Integração com o Spotify**) com ícone ao lado de Investimentos/Financeiro, mini-player na Ilha, aba completa no Hub, controle nativo Windows (SMTC) sem login + OAuth 2.0 PKCE com Spotify Web API e comandos por voz/IA.
+
+---
+
 ## [0.9.8] - 2026-12-11
 
 ### Adicionado e Aprimorado

@@ -418,25 +418,32 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     );
   });
 
-  it("responde a múltiplos ciclos seguidos do atalho global island:summon (abrir/fechar/abrir)", async () => {
+  it("traz a Ilha à frente no modo padrão compacto via atalho global island:summon e permite abrir o chat ou dispensar", async () => {
+    const user = userEvent.setup();
     render(<DynamicIsland />);
     await waitFor(() => expect(summonCallback).not.toBeNull());
 
-    // 1ª chamada: abre e sobe à frente
+    // 1ª chamada (Ctrl+Shift+Espaço): sobe à frente no modo padrão compacto (chat fechado!)
     act(() => summonCallback?.(true));
-    expect(screen.getByPlaceholderText(/Pergunte as horas/i)).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Pergunte as horas/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId("mini-mascot-squad")).toBeInTheDocument();
     expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, true);
 
-    // Recolhe
+    // Clicar na pílula trazida à frente abre o chat normalmente
+    await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
+    expect(screen.getByPlaceholderText(/Pergunte as horas/i)).toBeInTheDocument();
+
+    // Recolhe pelo atalho (Ctrl+Shift+Espaço novamente): fecha chat e volta atrás das janelas
     act(() => summonCallback?.(false));
     await waitFor(() => {
       expect(screen.queryByPlaceholderText(/Pergunte as horas/i)).not.toBeInTheDocument();
     });
     expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
 
-    // 2ª chamada consecutiva: abre novamente e sobe à frente sem travar
+    // 2ª chamada consecutiva: volta à frente no modo padrão compacto novamente sem travar
     act(() => summonCallback?.(true));
-    expect(screen.getByPlaceholderText(/Pergunte as horas/i)).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Pergunte as horas/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId("mini-mascot-squad")).toBeInTheDocument();
     expect(mockSetIslandLayer).toHaveBeenLastCalledWith(true, true);
   });
 

@@ -97,6 +97,7 @@ export function DynamicIsland() {
   const responseTimeoutRef = useRef<number | null>(null);
   const hubReturnTimeoutRef = useRef<number | null>(null);
   const expandedAtRef = useRef<number>(0);
+  const summonedAtRef = useRef<number>(0);
 
   // Animação de inicialização (estilo ilha expandida apresentando a Sexta-Feira e os mini-mascotes)
   const [isIntroPlaying, setIsIntroPlaying] = useState(
@@ -105,6 +106,8 @@ export function DynamicIsland() {
       !useAssistantStore.getState().isExpanded
   );
   const skipNextCompactEnterRef = useRef(false);
+  const [isSummoned, setIsSummoned] = useState(false);
+  const isSummonedRef = useRef(false);
   const [isHubReturning, setIsHubReturning] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [shortcutLabel, setShortcutLabel] = useState("Ctrl+Shift+Espaço");
@@ -224,11 +227,13 @@ export function DynamicIsland() {
     }
   }, [isExpanded, isIntroPlaying, isHubReturning]);
 
-  // Sempre não intrusiva: fica atrás das janelas por padrão e sobe apenas no momento em que é chamada/em intro/retorno/alerta
+  // Sempre não intrusiva: fica atrás das janelas por padrão e sobe apenas quando chamada pelo atalho, em intro/retorno, expandida ou em alerta
   useEffect(() => {
-    const shouldBeOnTop = isIntroPlaying || isHubReturning || isExpanded || hasActiveAlert;
-    void setIslandLayer(shouldBeOnTop, isExpanded);
-  }, [isIntroPlaying, isHubReturning, isExpanded, hasActiveAlert]);
+    const shouldBeOnTop =
+      isIntroPlaying || isHubReturning || isSummoned || isExpanded || hasActiveAlert;
+    const shouldFocus = isExpanded || isSummoned;
+    void setIslandLayer(shouldBeOnTop, shouldFocus);
+  }, [isIntroPlaying, isHubReturning, isSummoned, isExpanded, hasActiveAlert]);
 
   // Sincroniza hitbox da Ilha com o backend Rust para click-through preciso
   const pushHitbox = useCallback(() => {
@@ -291,39 +296,47 @@ export function DynamicIsland() {
 
   const handleClose = useCallback(() => {
     setExpanded(false);
+    setIsSummoned(false);
+    isSummonedRef.current = false;
     setIsHovered(false);
     clearTransientAlert();
     soundEngine.play("close", useAssistantStore.getState().muted);
   }, [clearTransientAlert, setExpanded]);
 
-  // Escuta atalho global nativo (island:summon explícito ou island:toggle)
+  // Escuta atalho global nativo (island:summon explícito ou island:toggle): traz a Ilha à frente no modo padrão compacto
   useEffect(() => {
     let unlistenSummon: (() => void) | null = null;
     let unlistenToggle: (() => void) | null = null;
 
-    const applySummonState = (open: boolean) => {
+    const applySummonState = (show: boolean) => {
       setIsIntroPlaying(false);
       setIsHubReturning(false);
       const curr = useAssistantStore.getState();
-      if (open) {
-        expandedAtRef.current = Date.now();
+      if (show) {
+        summonedAtRef.current = Date.now();
         if (curr.mascotState === "waving") {
           setMascotState("idle", null);
         } else {
           clearTransientAlert();
         }
+        setExpanded(false);
+        setIsSummoned(true);
+        isSummonedRef.current = true;
       } else {
         clearTransientAlert();
+        setExpanded(false);
+        setIsSummoned(false);
+        isSummonedRef.current = false;
       }
-      setExpanded(open);
-      soundEngine.play(open ? "open" : "close", curr.muted);
+      soundEngine.play(show ? "open" : "close", curr.muted);
     };
 
-    void onIslandSummon((open) => applySummonState(open)).then((fn) => {
+    void onIslandSummon((show) => applySummonState(show)).then((fn) => {
       unlistenSummon = fn;
     });
     void onIslandShortcutToggle(() => {
-      applySummonState(!useAssistantStore.getState().isExpanded);
+      const currentlyFront = isSummonedRef.current || useAssistantStore.getState().isExpanded;
+      applySummonState(!currentlyFront);
     }).then((fn) => {
       unlistenToggle = fn;
     });
@@ -334,16 +347,17 @@ export function DynamicIsland() {
     };
   }, [clearTransientAlert, setExpanded, setMascotState]);
 
-  // Fecha automaticamente o modo chat ao clicar fora da Ilha (perda de foco nativa ou clique fora no documento)
+  // Recolhe e retorna atrás das janelas automaticamente ao clicar fora (no modo chat ou quando chamada pelo atalho)
   useEffect(() => {
-    if (!isExpanded) return;
+    if (!isExpanded && !isSummoned) return;
 
     const dismissIfSettled = () => {
       const state = useAssistantStore.getState();
-      if (!state.isExpanded) return;
-      // Não fecha quando a Digitação por Voz do Windows (Win+H) estiver ativa ouvindo
+      if (!state.isExpanded && !isSummonedRef.current) return;
+      // Não fecha quando a captura de voz estiver ativa ouvindo
       if (state.mascotState === "listening") return;
-      if (Date.now() - expandedAtRef.current < 350) return;
+      const lastActivatedAt = Math.max(expandedAtRef.current, summonedAtRef.current);
+      if (Date.now() - lastActivatedAt < 350) return;
       handleClose();
     };
 
@@ -368,13 +382,15 @@ export function DynamicIsland() {
       document.removeEventListener("mousedown", handleMouseDownOutside);
       if (unlistenBlur) unlistenBlur();
     };
-  }, [isExpanded, handleClose]);
+  }, [isExpanded, isSummoned, handleClose]);
 
   // Animação fluida de retorno quando o Hub em Tela Cheia é fechado
   useEffect(() => {
     let unlistenReturn: (() => void) | null = null;
     void onIslandHubReturned(() => {
       setIsIntroPlaying(false);
+      setIsSummoned(false);
+      isSummonedRef.current = false;
       setExpanded(false);
       setIsHubReturning(true);
       if (hubReturnTimeoutRef.current) window.clearTimeout(hubReturnTimeoutRef.current);
@@ -391,16 +407,16 @@ export function DynamicIsland() {
     };
   }, [setExpanded]);
 
-  // Tecla Esc recolhe a ilha quando expandida
+  // Tecla Esc recolhe a ilha quando expandida ou chamada à frente
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isExpanded) {
+      if (e.key === "Escape" && (isExpanded || isSummoned)) {
         handleClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isExpanded, handleClose]);
+  }, [isExpanded, isSummoned, handleClose]);
 
   // Foca o input ao expandir
   useEffect(() => {
@@ -438,6 +454,8 @@ export function DynamicIsland() {
     try {
       await openHubWindow(tabId);
       setExpanded(false);
+      setIsSummoned(false);
+      isSummonedRef.current = false;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       showTransientError(`Erro ao abrir Hub: ${msg}`);
