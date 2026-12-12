@@ -8,6 +8,15 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.14.3] - 2026-12-12
+
+### Adicionado
+- **Instalação automática do GOWA em 1 clique no Windows** (`src-tauri/src/lib.rs`, `src/lib/tauriBridge.ts`, `src/stores/whatsappStore.ts`, `src/components/hub/whatsapp/WhatsAppView.tsx`):
+  - Novo comando Rust `install_gowa_gateway` que consulta a última release oficial do `aldinokemal/go-whatsapp-web-multidevice`, baixa o `.zip` Windows amd64, extrai para `%LOCALAPPDATA%\Sexta-Feira\gowa\gowa.exe`, inicia o gateway com diretório de trabalho isolado (`storages/`) e abre automaticamente o QR Code de pareamento.
+  - Botão **Instalar GOWA automaticamente (1 clique)** adicionado ao guia rápido de configuração do WhatsApp no Hub.
+
+---
+
 ## [0.14.2] - 2026-12-12
 
 ### Corrigido e Aprimorado

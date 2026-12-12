@@ -767,6 +767,13 @@ struct GowaStartResult {
     message: String,
 }
 
+fn gowa_install_dir() -> Result<std::path::PathBuf, String> {
+    let base = std::env::var("LOCALAPPDATA")
+        .or_else(|_| std::env::var("HOME"))
+        .map_err(|_| "Não foi possível determinar a pasta local de dados do usuário.".to_string())?;
+    Ok(std::path::PathBuf::from(base).join("Sexta-Feira").join("gowa"))
+}
+
 fn find_gowa_binary(custom_path: Option<&str>) -> Option<std::path::PathBuf> {
     if let Some(raw) = custom_path {
         let trimmed = raw.trim();
@@ -778,14 +785,25 @@ fn find_gowa_binary(custom_path: Option<&str>) -> Option<std::path::PathBuf> {
         }
     }
 
-    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
-        for name in ["gowa.exe", "whatsapp.exe"] {
-            let candidate = std::path::PathBuf::from(&local_app_data)
-                .join("Sexta-Feira")
-                .join("gowa")
-                .join(name);
+    if let Ok(install_dir) = gowa_install_dir() {
+        for name in ["gowa.exe", "whatsapp.exe", "gowa", "whatsapp"] {
+            let candidate = install_dir.join(name);
             if candidate.is_file() {
                 return Some(candidate);
+            }
+        }
+        if let Ok(entries) = std::fs::read_dir(&install_dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_file()
+                    && path
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .map(|e| e.eq_ignore_ascii_case("exe"))
+                        .unwrap_or(false)
+                {
+                    return Some(path);
+                }
             }
         }
     }
@@ -811,6 +829,11 @@ async fn start_gowa_gateway(
 
     tauri::async_runtime::spawn_blocking(move || {
         let resolved = find_gowa_binary(binary_path.as_deref());
+        let work_dir = resolved
+            .as_ref()
+            .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+            .or_else(|| gowa_install_dir().ok());
+
         let program: std::ffi::OsString = match resolved {
             Some(path) => path.into_os_string(),
             None => std::ffi::OsString::from("gowa"),
@@ -822,6 +845,11 @@ async fn start_gowa_gateway(
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
 
+        if let Some(dir) = work_dir {
+            let _ = std::fs::create_dir_all(&dir);
+            cmd.current_dir(dir);
+        }
+
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -831,7 +859,7 @@ async fn start_gowa_gateway(
 
         match cmd.spawn() {
             Ok(_) => {
-                std::thread::sleep(Duration::from_millis(900));
+                std::thread::sleep(Duration::from_millis(1200));
                 Ok(GowaStartResult {
                     started: true,
                     installed: true,
@@ -841,7 +869,7 @@ async fn start_gowa_gateway(
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(GowaStartResult {
                 started: false,
                 installed: false,
-                message: "Binário GOWA não encontrado neste PC. Baixe o GOWA para Windows, informe o caminho do gowa.exe ou inicie via Docker.".into(),
+                message: "Binário GOWA não encontrado neste PC. Clique em 'Instalar GOWA automaticamente' para baixar e configurar em 1 clique.".into(),
             }),
             Err(err) => Ok(GowaStartResult {
                 started: false,
@@ -852,6 +880,88 @@ async fn start_gowa_gateway(
     })
     .await
     .map_err(|e| format!("Erro interno ao iniciar GOWA: {e}"))?
+}
+
+#[tauri::command]
+async fn install_gowa_gateway() -> Result<GowaStartResult, String> {
+    #[cfg(not(windows))]
+    {
+        return Ok(GowaStartResult {
+            started: false,
+            installed: false,
+            message: "Instalação automática do binário Windows está disponível apenas no Windows.".into(),
+        });
+    }
+
+    #[cfg(windows)]
+    {
+        tauri::async_runtime::spawn_blocking(move || {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+            let install_dir = gowa_install_dir()?;
+            std::fs::create_dir_all(&install_dir)
+                .map_err(|e| format!("Não foi possível criar pasta de instalação do GOWA: {e}"))?;
+
+            let dir_str = install_dir.to_string_lossy().replace('\'', "''");
+            let ps_script = format!(
+                r#"
+$ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$dir = '{dir_str}'
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+$headers = @{{ 'User-Agent' = 'Sexta-Feira-Assistant' }}
+$release = Invoke-RestMethod -Uri 'https://api.github.com/repos/aldinokemal/go-whatsapp-web-multidevice/releases/latest' -Headers $headers -TimeoutSec 25
+$asset = $release.assets | Where-Object {{ $_.name -match 'windows' -and $_.name -match 'amd64' -and $_.name -match '\.zip$' }} | Select-Object -First 1
+if (-not $asset) {{
+  $asset = $release.assets | Where-Object {{ $_.name -match 'windows' -and $_.name -match '\.zip$' }} | Select-Object -First 1
+}}
+if (-not $asset) {{
+  throw 'Pacote Windows do GOWA não encontrado na última release do GitHub.'
+}}
+$zipPath = Join-Path $dir 'gowa_download.zip'
+Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath -Headers $headers -TimeoutSec 60
+Expand-Archive -Path $zipPath -DestinationPath $dir -Force
+Remove-Item -Path $zipPath -Force -ErrorAction SilentlyContinue
+$exe = Get-ChildItem -Path $dir -Recurse -Filter '*.exe' | Sort-Object Length -Descending | Select-Object -First 1
+if (-not $exe) {{
+  throw 'Executável .exe não encontrado após extrair o pacote GOWA.'
+}}
+$targetExe = Join-Path $dir 'gowa.exe'
+if ($exe.FullName -ne $targetExe) {{
+  Copy-Item -Path $exe.FullName -Destination $targetExe -Force
+}}
+Write-Output $targetExe
+"#
+            );
+
+            let output = std::process::Command::new("powershell")
+                .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &ps_script])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output()
+                .map_err(|e| format!("Falha ao acionar PowerShell para baixar o GOWA: {e}"))?;
+
+            if !output.status.success() {
+                let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+                return Err(if stderr.is_empty() {
+                    "Falha ao baixar e extrair o GOWA do GitHub.".into()
+                } else {
+                    format!("Falha ao instalar GOWA: {stderr}")
+                });
+            }
+
+            Ok(GowaStartResult {
+                started: false,
+                installed: true,
+                message: format!(
+                    "GOWA instalado com sucesso em {}!",
+                    install_dir.join("gowa.exe").display()
+                ),
+            })
+        })
+        .await
+        .map_err(|e| format!("Erro interno na instalação do GOWA: {e}"))?
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -948,7 +1058,8 @@ pub fn run() {
             spotify::spotify_oauth_listen,
             spotify::spotify_oauth_cancel,
             spotify::open_external_url,
-            start_gowa_gateway
+            start_gowa_gateway,
+            install_gowa_gateway
         ])
         .run(tauri::generate_context!())
         .expect("erro ao executar o aplicativo Sexta-Feira");

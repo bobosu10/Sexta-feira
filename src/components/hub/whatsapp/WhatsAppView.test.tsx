@@ -20,6 +20,11 @@ vi.mock("@/lib/tauriBridge", () => ({
   broadcastWhatsAppChanged: (...args: unknown[]) => mockBroadcastWhatsAppChanged(...args),
   onWhatsAppChanged: vi.fn().mockResolvedValue(null),
   startGowaGateway: (...args: unknown[]) => mockStartGowaGateway(...args),
+  installGowaGateway: vi.fn().mockResolvedValue({
+    started: false,
+    installed: true,
+    message: "GOWA instalado com sucesso!",
+  }),
 }));
 
 vi.mock("@/lib/database", () => ({

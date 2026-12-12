@@ -67,6 +67,7 @@ export function WhatsAppView() {
     errorMessage,
     hydrate,
     connectGowa,
+    installAndConnectGowa,
     syncGowa,
     requestQrLogin,
     addContact,
@@ -311,15 +312,24 @@ export function WhatsAppView() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                disabled={syncingGowa}
+                onClick={() => void installAndConnectGowa()}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#25D366] px-4 text-[11.5px] font-semibold text-[#04140A] hover:brightness-105 active:scale-95 disabled:opacity-45"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {syncingGowa ? "Instalando GOWA..." : "Instalar GOWA automaticamente (1 clique)"}
+              </button>
+              <button
+                type="button"
                 onClick={() =>
                   void openExternalUrl(
                     "https://github.com/aldinokemal/go-whatsapp-web-multidevice/releases/latest"
                   )
                 }
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 text-[11.5px] font-semibold text-[#04140A] hover:brightness-105 active:scale-95"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.1] px-3.5 text-[11.5px] font-medium text-white hover:bg-white/[0.16] active:scale-95"
               >
-                <Download className="h-3.5 w-3.5" />
-                Baixar GOWA para Windows
+                <ExternalLink className="h-3 w-3" />
+                Baixar manual (GitHub)
               </button>
               <button
                 type="button"

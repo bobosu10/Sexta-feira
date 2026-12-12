@@ -454,3 +454,14 @@ export async function startGowaGateway(
     };
   }
 }
+
+export async function installGowaGateway(): Promise<GowaStartGatewayResult> {
+  if (!isTauriRuntime()) {
+    return {
+      started: false,
+      installed: false,
+      message: "Instalação automática do GOWA disponível no app desktop (pnpm tauri dev).",
+    };
+  }
+  return await invoke<GowaStartGatewayResult>("install_gowa_gateway");
+}

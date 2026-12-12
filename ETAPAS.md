@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.14.2`  
+> **Versão atual:** `0.14.3`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -104,11 +104,11 @@
 - [x] Aumentar levemente o tamanho do pet da Sexta-Feira, adicionar efeito de brilho luminoso (shimmer + halo) ao selecionar os 4 mini-pets e corrigir corrida assíncrona que exigia 2 cliques para trocar entre as 4 IAs (`v0.13.1`)
 - [x] Clarear a superfície cinza dos cartões internos sobre o fundo preto puro (`#212129`), ajustar proporção das pílulas dos 4 mini-pets (mais baixas e mais largas), remover o fundo cinza e aproximar a pilha vertical expandida dos mini-pets e adotar ícones sólidos preenchidos (`v0.13.2` → `v0.13.5`)
 
-## Etapa 13 — Integração com WhatsApp na Ilha e no Hub (`v0.14.0` → `v0.14.2`)
+## Etapa 13 — Integração com WhatsApp na Ilha e no Hub (`v0.14.0` → `v0.14.3`)
 - [x] Adicionar botão dedicado do **WhatsApp** na barra superior da Ilha Dinâmica e nova aba `WhatsApp` na sidebar do Hub em Tela Cheia (+ atalho na System Tray e migração SQLite v5)
 - [x] Implementar camada de integração com WhatsApp (`whatsappDb`, `whatsappService`, `whatsappStore`) com envio rápido via WhatsApp Desktop (`whatsapp://`), WhatsApp Web (`wa.me`) ou Evolution API Bridge opcional, contatos favoritos, templates rápidos e histórico local
 - [x] Integrar consultas e ações rápidas do WhatsApp à Inteligência Híbrida (Modo Sem IA + tool `send_whatsapp_message` protegida por `Deny`/`Allow`/`Always`) + testes automatizados (`pnpm verify`)
-- [x] Implementar gateway **GOWA** (`gowaClient.ts`), os 3 toggles dedicados no Hub (`Mostrar minhas mensagens do WhatsApp`, `Marcar como lida ao abrir uma conversa`, `Iniciar GOWA automaticamente`), início automático via comando Rust `start_gowa_gateway` com feedback imediato e guia 1-clique caso não instalado, layout da Ilha com Sexta-Feira à esquerda, lista rolável de contatos com mensagens não lidas (>3 itens com scroll) e pesquisa de qualquer contato para enviar mensagem mesmo sem não lidas (`v0.14.1` → `v0.14.2`)
+- [x] Implementar gateway **GOWA** (`gowaClient.ts`), os 3 toggles dedicados no Hub (`Mostrar minhas mensagens do WhatsApp`, `Marcar como lida ao abrir uma conversa`, `Iniciar GOWA automaticamente`), instalação automática em 1 clique (`install_gowa_gateway`) + início silencioso (`start_gowa_gateway`), layout da Ilha com Sexta-Feira à esquerda, lista rolável de contatos com mensagens não lidas (>3 itens com scroll) e pesquisa de qualquer contato para enviar mensagem mesmo sem não lidas (`v0.14.1` → `v0.14.3`)
 
 ## Etapa 14 — Estética Liquid Glass (`bilalgursen/liquid-glass`) (`v0.15.0`)
 - [ ] Criar primitivas **Liquid Glass** em React 19 + Tailwind CSS v4 inspiradas em `github.com/bilalgursen/liquid-glass` (refração WebGL2 / lente especular + física spring com fallback leve em CSS e suspensão em idle para preservar baixo consumo 24/7)

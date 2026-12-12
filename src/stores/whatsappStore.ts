@@ -1,5 +1,9 @@
 import { create } from "zustand";
-import { broadcastWhatsAppChanged, startGowaGateway } from "@/lib/tauriBridge";
+import {
+  broadcastWhatsAppChanged,
+  installGowaGateway,
+  startGowaGateway,
+} from "@/lib/tauriBridge";
 import {
   checkGowaStatus,
   fetchGowaChatMessages,
@@ -72,6 +76,7 @@ interface WhatsAppStoreState {
   errorMessage: string | null;
   hydrate: () => Promise<void>;
   connectGowa: () => Promise<void>;
+  installAndConnectGowa: () => Promise<void>;
   syncGowa: (silent?: boolean) => Promise<void>;
   requestQrLogin: () => Promise<void>;
   openChatThread: (chat: { jid: string; phone: string }) => Promise<void>;
@@ -202,6 +207,36 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
           err instanceof Error
             ? err.message
             : "Não foi possível conectar ao gateway GOWA local.",
+      });
+    }
+  },
+
+  installAndConnectGowa: async () => {
+    set({
+      syncingGowa: true,
+      errorMessage: null,
+      feedback: "Baixando e instalando GOWA oficial do GitHub (pode levar alguns segundos)...",
+    });
+    try {
+      const res = await installGowaGateway();
+      if (!res.installed) {
+        set({
+          syncingGowa: false,
+          gowaNeedsSetup: true,
+          feedback: null,
+          errorMessage: res.message,
+        });
+        return;
+      }
+      set({ feedback: `${res.message} Iniciando gateway e gerando QR Code...` });
+      await get().connectGowa();
+    } catch (err) {
+      set({
+        syncingGowa: false,
+        gowaNeedsSetup: true,
+        feedback: null,
+        errorMessage:
+          err instanceof Error ? err.message : "Não foi possível instalar o GOWA automaticamente.",
       });
     }
   },

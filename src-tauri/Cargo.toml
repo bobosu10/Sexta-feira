@@ -1,6 +1,6 @@
 [package]
 name = "sexta-feira"
-version = "0.14.2"
+version = "0.14.3"
 description = "Assistente virtual desktop leve em formato de Ilha Dinamica e Hub pessoal"
 authors = ["Lucas"]
 edition = "2021"
