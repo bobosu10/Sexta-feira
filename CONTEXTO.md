@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.15.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commit local `v0.15.0` pendente de push quando solicitado)
-- **Última entrega concluída:** **Etapa 14 — Estética Liquid Glass (`v0.15.0`)** — criado `LiquidGlassButton` + shader WebGL2 sob demanda (`liquidGlassShader.ts`, 0% custo em repouso + fallback CSS óptico + física spring) inspirado em `bilalgursen/liquid-glass`, aplicado seletivamente nos botões de destaque da Ilha (`Hub`, `Deny`/`Allow`/`Always`, `↗`, `Letra`, `Chat`, seletor de IA, WhatsApp) e do Hub (`WhatsApp`, `Início`), e adicionado sidecar `gowa.exe` (`externalBin`) ao plano da Etapa 15; validado via `pnpm verify` (62 testes Vitest + build + 11 testes Rust).
+- **Versão:** `0.15.1`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.15.1` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Otimização de Disco do Build Rust (`v0.15.1`)** — removido `staticlib`/`cdylib` de `src-tauri/Cargo.toml` (mantendo `crate-type = ["rlib"]`), configurado `[profile.dev]` (`debug = 0`, `incremental = false`) e limpo `src-tauri/target/debug` (recuperando ~16+ GB no SSD `E:`); validado via `pnpm verify` (62 testes Vitest + build + 11 testes Rust).
 - **Próximo passo exato:** **Etapa 15 — Otimização 24/7, Configurações Completas, Sidecar `gowa.exe` e Instalador Windows (`v1.0.0`)** — auditar consumo de RAM/CPU em idle, implementar a tela completa de Configurações (cores, sons, atalhos, permissões `Always`, backup SQLite), embutir `gowa.exe` via Tauri sidecar (`externalBin`) e gerar o instalador `.exe`/`.msi`.
-- **Pendências:** Push manual para `origin` (`v0.15.0`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.15.1`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

@@ -8,6 +8,15 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.15.1] - 2026-12-12
+
+### Otimizado
+- **Eliminado acúmulo multi-GB em `src-tauri/target/debug` no SSD `E:`** (`src-tauri/Cargo.toml`):
+  - Removidos `staticlib` e `cdylib` de `[lib] crate-type` (usados apenas em builds mobile Android/iOS), mantendo `crate-type = ["rlib"]` — esses formatos geravam cópias de ~230 MB de `sexta_feira_lib.lib` a cada incremento de versão (acumulando >13 GB em `target/debug/build`).
+  - Ajustado `[profile.dev]` para `debug = 0` e `incremental = false`, impedindo o crescimento contínuo de `target/debug/incremental` (>3,3 GB) e acelerando compilações limpas.
+
+---
+
 ## [0.15.0] - 2026-12-12
 
 ### Adicionado — Etapa 14: Estética Liquid Glass (`bilalgursen/liquid-glass`)
