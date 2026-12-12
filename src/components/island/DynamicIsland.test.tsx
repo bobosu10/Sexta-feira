@@ -678,6 +678,10 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       );
       expect(within(miniPlayer).getByTestId("spotify-progress-fill").style.transition).toBe("");
 
+      // Linha inferior usa grid simétrico [1fr_auto_1fr] para manter Anterior/Play/Próxima no centro exato
+      const controlsRow = within(miniPlayer).getByTestId("spotify-controls-row");
+      expect(controlsRow.className).toContain("grid-cols-[1fr_auto_1fr]");
+
       const pauseBtn = within(miniPlayer).getByRole("button", { name: /Pausar Spotify/i });
       expect(pauseBtn.className).toContain("bg-white");
       await user.click(pauseBtn);
@@ -708,6 +712,9 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       const splitLeft = await screen.findByTestId("island-spotify-lyrics-left");
       const lyricsPanel = screen.getByTestId("island-spotify-lyrics-panel");
       expect(within(splitLeft).getByAltText("Capa de Starboy")).toBeInTheDocument();
+      expect(
+        within(splitLeft).getByTestId("spotify-lyrics-controls-row").className
+      ).toContain("grid-cols-[1fr_auto_1fr]");
 
       const activeVerse = await within(lyricsPanel).findByRole("button", {
         name: /Look what you've done/i,

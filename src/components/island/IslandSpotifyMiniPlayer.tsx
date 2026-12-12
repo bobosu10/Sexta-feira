@@ -600,9 +600,13 @@ export function IslandSpotifyMiniPlayer({
           <div className="flex flex-col gap-2">
             {renderProgressBar(true)}
 
-            <div className="flex items-center justify-center gap-1">
-              {renderLikeButton()}
+            <div
+              data-testid="spotify-lyrics-controls-row"
+              className="grid grid-cols-[1fr_auto_1fr] items-center gap-1"
+            >
+              <div className="flex items-center justify-end">{renderLikeButton()}</div>
               {renderTransportControls(true)}
+              <div aria-hidden="true" />
             </div>
 
             <div className="flex items-center justify-between gap-1.5 pt-0.5">
@@ -710,16 +714,19 @@ export function IslandSpotifyMiniPlayer({
       {/* Linha do meio: Barra de progresso branca interativa sem delay */}
       {renderProgressBar(false)}
 
-      {/* Linha inferior: Letra/Curtir à esquerda | Controles brancos ao centro | Volume branco à direita */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+      {/* Linha inferior: Letra/Curtir à esquerda | Controles brancos ao centro exato | Volume branco à direita */}
+      <div
+        data-testid="spotify-controls-row"
+        className="grid grid-cols-[1fr_auto_1fr] items-center gap-2"
+      >
+        <div className="flex items-center justify-self-start gap-1.5">
           {renderLyricsButton()}
           {renderLikeButton()}
         </div>
 
-        {renderTransportControls(false)}
+        <div className="justify-self-center">{renderTransportControls(false)}</div>
 
-        {renderVolumeControl("w-[72px]")}
+        <div className="justify-self-end">{renderVolumeControl("w-[72px]")}</div>
       </div>
     </motion.div>
   );

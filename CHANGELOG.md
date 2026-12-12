@@ -8,6 +8,14 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.15.2] - 2026-12-12
+
+### Corrigido
+- **Centralização exata dos controles de reprodução no modo Música Imersivo** (`src/components/island/IslandSpotifyMiniPlayer.tsx`, `DynamicIsland.test.tsx`):
+  - Substituído `flex justify-between` por grid simétrico de 3 colunas (`grid-cols-[1fr_auto_1fr]`) na linha inferior do player da Ilha e na coluna esquerda do modo Letra, eliminando o deslocamento horizontal causado pela diferença de largura entre `Letra` e o slider de volume e mantendo `Anterior / Play-Pause / Próxima` matematicamente centralizados.
+
+---
+
 ## [0.15.1] - 2026-12-12
 
 ### Otimizado
