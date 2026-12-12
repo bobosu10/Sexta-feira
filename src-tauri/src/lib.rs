@@ -858,12 +858,35 @@ async fn start_gowa_gateway(
         }
 
         match cmd.spawn() {
-            Ok(_) => {
-                std::thread::sleep(Duration::from_millis(1200));
+            Ok(mut child) => {
+                // Aguarda até 8s pela porta local responder (ou processo encerrar com erro)
+                let deadline = std::time::Instant::now() + Duration::from_secs(8);
+                let mut ready = false;
+                while std::time::Instant::now() < deadline {
+                    if std::net::TcpStream::connect(("127.0.0.1", target_port)).is_ok() {
+                        ready = true;
+                        break;
+                    }
+                    if let Ok(Some(exit_status)) = child.try_wait() {
+                        return Ok(GowaStartResult {
+                            started: false,
+                            installed: true,
+                            message: format!(
+                                "O processo GOWA encerrou inesperadamente (código {exit_status})."
+                            ),
+                        });
+                    }
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+
                 Ok(GowaStartResult {
-                    started: true,
+                    started: ready,
                     installed: true,
-                    message: format!("Gateway GOWA iniciado localmente na porta {target_port}."),
+                    message: if ready {
+                        format!("Gateway GOWA iniciado localmente na porta {target_port}.")
+                    } else {
+                        format!("GOWA iniciado, mas a porta {target_port} ainda não respondeu. Tente clicar em Conectar novamente em alguns segundos.")
+                    },
                 })
             }
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(GowaStartResult {

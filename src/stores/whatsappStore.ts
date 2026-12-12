@@ -294,13 +294,52 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
   },
 
   requestQrLogin: async () => {
+    const cfg = get().config;
     set({ syncingGowa: true, errorMessage: null, feedback: null });
     try {
-      const qr = await requestGowaQrLogin(get().config);
-      set({ qrData: qr, syncingGowa: false });
+      let status = await checkGowaStatus(cfg);
+
+      // Se GOWA ainda não estiver rodando, tenta iniciar localmente antes de pedir o QR Code
+      if (!status.reachable) {
+        const port = extractPortFromUrl(cfg.gowaUrl);
+        const startRes = await startGowaGateway(cfg.gowaBinaryPath, port);
+        if (startRes.started) {
+          status = await checkGowaStatus(cfg);
+        } else {
+          set({
+            gowaStatus: status,
+            gowaNeedsSetup: true,
+            syncingGowa: false,
+            errorMessage: `${status.detail} ${startRes.message}`,
+          });
+          return;
+        }
+      }
+
+      if (status.connected) {
+        await get().syncGowa(false);
+        set({
+          gowaNeedsSetup: false,
+          qrData: null,
+          feedback: `WhatsApp já está conectado como ${status.connectedAs}!`,
+        });
+        return;
+      }
+
+      const qr = await requestGowaQrLogin(cfg);
+      set({
+        gowaStatus: status,
+        gowaNeedsSetup: false,
+        qrData: qr,
+        syncingGowa: false,
+        feedback: qr.qrLink
+          ? "QR Code gerado! Escaneie com o WhatsApp do seu celular."
+          : "GOWA respondeu sem imagem de QR Code. Verifique se já não está conectado.",
+      });
     } catch (err) {
       set({
         syncingGowa: false,
+        gowaNeedsSetup: true,
         errorMessage:
           err instanceof Error ? err.message : "Não foi possível obter QR Code do GOWA.",
       });

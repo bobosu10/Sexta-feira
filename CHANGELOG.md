@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.14.4] - 2026-12-12
+
+### Corrigido
+- **Botão `QR Code` sem erro cru `Failed to fetch` + suporte completo a GOWA v10** (`src/stores/whatsappStore.ts`, `src/lib/whatsapp/gowaClient.ts`, `src-tauri/src/lib.rs`, `WhatsAppView.test.tsx`):
+  - `requestQrLogin()` agora verifica e inicia automaticamente o GOWA local (ou exibe o guia de instalação 1-clique com mensagem clara em português se o binário ainda não estiver no PC).
+  - `requestGowaQrLogin()` adiciona timeout de `8s` e auto-criação de dispositivo (`POST /devices`) quando o GOWA v8–v10 ainda não possui sessão inicializada.
+  - `start_gowa_gateway` no Rust agora aguarda ativamente até `8s` pela porta TCP ficar disponível (verificando se o processo encerrou prematuramente) antes de retornar ao frontend.
+
+---
+
 ## [0.14.3] - 2026-12-12
 
 ### Adicionado

@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.14.3`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.13.5`; commits locais `v0.14.0`–`v0.14.3` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Instalador Automático GOWA em 1 Clique (`v0.14.3`)** — adicionado comando Rust `install_gowa_gateway` que baixa e extrai automaticamente a última release oficial Windows do GOWA em `%LOCALAPPDATA%\Sexta-Feira\gowa\gowa.exe`, executa `gowa.exe rest` com diretório de trabalho isolado e já abre o QR Code de pareamento ao clicar em *Instalar GOWA automaticamente (1 clique)* no Hub; validado via `pnpm verify` (57 testes Vitest + build + 11 testes Rust).
+- **Versão:** `0.14.4`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.13.5`; commits locais `v0.14.0`–`v0.14.4` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Correção do Botão QR Code & Espera Ativa GOWA v10 (`v0.14.4`)** — `requestQrLogin()` agora verifica/inicia o GOWA localmente (ou abre o guia de instalação 1-clique sem erro cru `Failed to fetch`), `requestGowaQrLogin()` suporta auto-criação de dispositivo (`POST /devices`) no GOWA v8–v10 e `start_gowa_gateway` aguarda ativamente até 8s a porta local ficar pronta; validado via `pnpm verify` (57 testes Vitest + build + 11 testes Rust).
 - **Próximo passo exato:** **Etapa 14 — Estética Liquid Glass (`bilalgursen/liquid-glass`) (`v0.15.0`)** — criar primitivas Liquid Glass em React 19 + Tailwind CSS v4 (refração/lente especular + física spring com fallback leve em idle) e aplicar seletivamente nos botões visualmente estratégicos da Ilha e do Hub.
-- **Pendências:** Push manual para `origin` (`v0.14.0`–`v0.14.3`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.14.0`–`v0.14.4`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

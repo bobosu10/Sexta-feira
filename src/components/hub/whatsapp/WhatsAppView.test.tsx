@@ -108,6 +108,12 @@ describe("WhatsAppView — configurações GOWA, contatos rápidos, envio e hist
         /Gateway GOWA não está rodando/i
       );
       expect(mockStartGowaGateway).toHaveBeenCalled();
+
+      // Clicar em QR Code quando offline também aciona autostart/guia sem exibir "Failed to fetch" cru
+      mockStartGowaGateway.mockClear();
+      await user.click(screen.getByRole("button", { name: /QR Code/i }));
+      expect(mockStartGowaGateway).toHaveBeenCalled();
+      expect(screen.getByTestId("whatsapp-hub-feedback")).not.toHaveTextContent(/Failed to fetch/i);
     } finally {
       fetchSpy.mockRestore();
     }

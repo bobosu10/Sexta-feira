@@ -187,17 +187,61 @@ export async function checkGowaStatus(config: GowaConnectionConfig): Promise<Gow
 }
 
 /**
- * Solicita QR Code de pareamento via GOWA (`GET /app/login`).
+ * Solicita QR Code de pareamento via GOWA (`GET /app/login`), criando dispositivo se necessário (GOWA v8-v10).
  */
 export async function requestGowaQrLogin(config: GowaConnectionConfig): Promise<GowaQrResult> {
   const base = cleanBaseUrl(config.gowaUrl);
-  const res = await fetch(`${base}/app/login`, {
-    method: "GET",
-    headers: buildHeaders(config),
-  });
-  if (!res.ok) {
-    throw new Error(`Falha ao gerar QR Code no GOWA (HTTP ${res.status}).`);
+  let effectiveConfig = config;
+
+  const tryFetchQr = async (cfg: GowaConnectionConfig) => {
+    try {
+      return await fetchWithTimeout(`${base}/app/login`, {
+        method: "GET",
+        headers: buildHeaders(cfg),
+      }, 8000);
+    } catch {
+      throw new Error(
+        `Não foi possível conectar ao GOWA em ${base}. Verifique se o gateway está instalado e rodando.`
+      );
+    }
+  };
+
+  let res = await tryFetchQr(effectiveConfig);
+
+  // No GOWA v8–v10 multi-dispositivo, se não houver device cadastrado ainda, cria um automaticamente
+  if (!res.ok && (res.status === 400 || res.status === 404)) {
+    try {
+      const createRes = await fetchWithTimeout(
+        `${base}/devices`,
+        {
+          method: "POST",
+          headers: buildHeaders(effectiveConfig, true),
+          body: JSON.stringify({ id: effectiveConfig.gowaDeviceId.trim() || "sexta-feira" }),
+        },
+        5000
+      );
+      if (createRes.ok) {
+        const createdJson = (await createRes.json()) as unknown;
+        const createdObj = unwrapResults(createdJson) as Record<string, unknown> | null;
+        const newId =
+          (createdObj ? pickString(createdObj, ["id", "device_id"]) : "") ||
+          effectiveConfig.gowaDeviceId.trim() ||
+          "sexta-feira";
+        effectiveConfig = { ...effectiveConfig, gowaDeviceId: newId };
+        res = await tryFetchQr(effectiveConfig);
+      }
+    } catch {
+      // Mantém resposta original para reportar o erro abaixo
+    }
   }
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(
+      `Falha ao gerar QR Code no GOWA (HTTP ${res.status})${detail ? `: ${detail.slice(0, 140)}` : ""}.`
+    );
+  }
+
   const json = (await res.json()) as unknown;
   const unwrapped = unwrapResults(json) as Record<string, unknown> | null;
   const rawQr = unwrapped ? pickString(unwrapped, ["qr_link", "qr_image", "qr", "qr_code"]) : "";
