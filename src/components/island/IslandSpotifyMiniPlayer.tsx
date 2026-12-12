@@ -38,6 +38,7 @@ export function IslandSpotifyMiniPlayer({
 }: IslandSpotifyMiniPlayerProps) {
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const volumeBarRef = useRef<HTMLDivElement | null>(null);
+  const lastLiveVolumeSentRef = useRef<number>(0);
 
   const [dragProgressMs, setDragProgressMs] = useState<number | null>(null);
   const [dragVolumePct, setDragVolumePct] = useState<number | null>(null);
@@ -97,12 +98,19 @@ export function IslandSpotifyMiniPlayer({
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const pct = Math.round(calcRatio(e.clientX, volumeBarRef.current) * 100);
     setDragVolumePct(pct);
+    lastLiveVolumeSentRef.current = performance.now();
+    onVolumeChange(pct);
   };
 
   const handleVolumePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (dragVolumePct === null) return;
     const pct = Math.round(calcRatio(e.clientX, volumeBarRef.current) * 100);
     setDragVolumePct(pct);
+    const now = performance.now();
+    if (now - lastLiveVolumeSentRef.current >= 60) {
+      lastLiveVolumeSentRef.current = now;
+      onVolumeChange(pct);
+    }
   };
 
   const handleVolumePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -253,7 +261,8 @@ export function IslandSpotifyMiniPlayer({
           >
             <div className="h-[4px] w-full overflow-hidden rounded-full bg-white/28">
               <div
-                className="h-full rounded-full bg-white transition-[width] duration-75"
+                data-testid="spotify-volume-fill"
+                className="h-full rounded-full bg-white"
                 style={{ width: `${effectiveVolume}%` }}
               />
             </div>
@@ -294,11 +303,9 @@ export function IslandSpotifyMiniPlayer({
           >
             <div className="h-[4px] w-full overflow-hidden rounded-full bg-white/28">
               <div
+                data-testid="spotify-progress-fill"
                 className="h-full rounded-full bg-white"
-                style={{
-                  width: `${progressPct}%`,
-                  transition: dragProgressMs !== null ? "none" : "width 180ms linear",
-                }}
+                style={{ width: `${progressPct}%` }}
               />
             </div>
             <span

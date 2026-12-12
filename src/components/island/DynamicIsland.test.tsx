@@ -563,18 +563,28 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
 
     render(<DynamicIsland />);
 
-    // Modo repouso estilo Apple: capa da música + ondas de áudio ao vivo sem poluição visual
+    // Modo repouso musical: mantém o pet da Sexta-Feira usando headset + capa ao lado + ondas de áudio
     const compactSpotify = screen.getByTestId("island-compact-spotify");
     expect(compactSpotify).toHaveAttribute("aria-label", expect.stringContaining("Starboy"));
+    expect(within(compactSpotify).getByTestId("mascot-music-headset")).toBeInTheDocument();
     expect(within(compactSpotify).getByAltText("Capa de Starboy")).toBeInTheDocument();
     expect(within(compactSpotify).getByTestId("spotify-audio-waveform")).toBeInTheDocument();
 
-    // Expande e valida mini-player verde Spotify com controles brancos, barra de progresso interativa e volume
+    // Expande e valida pet com headset + mini-player verde Spotify com controles brancos e barras sem lag
     await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
+    const expandedPet = screen.getByTestId("mascot-pet-trigger");
+    expect(within(expandedPet).getByTestId("mascot-music-headset")).toBeInTheDocument();
+
     const miniPlayer = screen.getByTestId("island-spotify-miniplayer");
     expect(miniPlayer).toBeInTheDocument();
     expect(miniPlayer.className).toContain("from-[#169244]");
     expect(within(miniPlayer).getByText("Starboy")).toBeInTheDocument();
+
+    // Barras de preenchimento sem transição atrasada (100% sincronizadas com a bolinha)
+    expect(within(miniPlayer).getByTestId("spotify-volume-fill").className).not.toContain(
+      "transition-[width]"
+    );
+    expect(within(miniPlayer).getByTestId("spotify-progress-fill").style.transition).toBe("");
 
     const pauseBtn = within(miniPlayer).getByRole("button", { name: /Pausar Spotify/i });
     expect(pauseBtn.className).toContain("bg-white");

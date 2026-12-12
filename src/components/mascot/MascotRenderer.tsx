@@ -30,6 +30,7 @@ export function MascotRenderer({
   glowIntensity,
   interactive,
   trackPointer,
+  musicVibing,
   onPet,
 }: MascotRendererProps) {
   const presentationProps = {
@@ -40,6 +41,7 @@ export function MascotRenderer({
     glowIntensity,
     interactive,
     trackPointer,
+    musicVibing,
     onPet,
   };
 

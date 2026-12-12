@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.10.2`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.9.9`; commits locais `v0.10.0`–`v0.10.2` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Refinamento Spotify & Repouso Estilo Apple (`v0.10.2`)** — mini-player verde Spotify com controles e barra brancos, controle de volume estilo Spotify (WASAPI nativo sem login + Web API), progresso em tempo real sem delay (interpolação `LastUpdatedTime` no Rust + tick 250ms) com seek interativo (`TryChangePlaybackPositionAsync` + Web API) e modo repouso compacto estilo Apple Dynamic Island com capa da música à esquerda + ondas de áudio pulsando no ritmo real via WASAPI à direita; validado via `pnpm verify` (45 testes Vitest + build + 11 testes Rust).
+- **Versão:** `0.10.3`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.9.9`; commits locais `v0.10.0`–`v0.10.3` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Pet com Headset Musical, Repouso com Pet + Capa e Sliders Instantâneos (`v0.10.3`)** — modo repouso musical mantém o pet da Sexta-Feira usando headset com balanço ritmado e nota musical ao lado da capa + ondas WASAPI à direita, e barras de progresso/volume 100% sincronizadas frame a frame com a bolinha (com volume ao vivo no arraste); validado via `pnpm verify` (45 testes Vitest + build + 11 testes Rust).
 - **Próximo passo exato:** **Etapa 10 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)** — auditoria de consumo RAM/CPU em idle com suspensão inteligente de animações, tela completa de Configurações (cores, sons, atalhos, backup/restauração do SQLite, chaves seguras) e geração do instalador Windows (`.exe`/`.msi`).
-- **Pendências:** Push manual para `origin` (`v0.10.0`–`v0.10.2`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.10.0`–`v0.10.3`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

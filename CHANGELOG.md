@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.10.3] - 2026-12-11
+
+### Aprimorado — Pet com Headset na Vibe Musical, Repouso com Pet + Capa e Sliders Instantâneos
+- **Pet da Sexta-Feira mantido no modo repouso musical** (`src/components/island/DynamicIsland.tsx`):
+  - No modo compacto enquanto uma música toca, o pet permanece à esquerda com a **capa da música logo ao seu lado** e as **ondas de áudio no ritmo** à direita.
+- **Pet curtindo a música com Headset** (`src/components/mascot/MinimalistPoroMascot.tsx`, `MascotRenderer.tsx`, `DynamicIsland.tsx`):
+  - Quando o Spotify está tocando, o pet veste um **headset estiloso com detalhes verde Spotify**, nota musical sutil flutuando e animação ritmada de balanço curtindo a vibe da faixa (tanto no repouso quanto na Ilha expandida).
+- **Barras de progresso e volume 100% sincronizadas com a bolinha** (`src/components/island/IslandSpotifyMiniPlayer.tsx`):
+  - Removido o atraso de transição CSS (`transition-[width]`) nas barras branca de volume e de progresso para que o preenchimento acompanhe a bolinha instantaneamente no mesmo frame, além de envio ao vivo com throttle (`60ms`) durante o arraste do volume.
+
+---
+
 ## [0.10.2] - 2026-12-11
 
 ### Aprimorado — Experiência Visual e Controle Real do Spotify na Ilha e no Hub

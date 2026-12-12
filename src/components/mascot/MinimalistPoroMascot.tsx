@@ -38,6 +38,8 @@ export interface MascotPresentationProps {
   interactive?: boolean;
   /** Faz olhos e leve inclinação acompanharem o mouse na interface sem re-renders */
   trackPointer?: boolean;
+  /** Exibe headset no pet com balanço ritmado curtindo a música quando Spotify estiver tocando */
+  musicVibing?: boolean;
   onPet?: () => void;
 }
 
@@ -60,6 +62,7 @@ export function MinimalistPoroMascot({
   glowIntensity = "normal",
   interactive = false,
   trackPointer = false,
+  musicVibing = false,
   onPet,
 }: MinimalistPoroMascotProps) {
   const uid = useId().replace(/:/g, "");
@@ -239,6 +242,14 @@ export function MinimalistPoroMascot({
       case "focus":
         return { y: [0, -1.2, 0], rotate: 0, scaleX: 1, scaleY: [1, 0.985, 1] };
       default:
+        if (musicVibing) {
+          return {
+            y: [0, 2.2, -1.6, 2.2, 0],
+            rotate: [-3.8, 3.8, -3.8],
+            scaleX: [1, 1.035, 0.98, 1.035, 1],
+            scaleY: [1, 0.965, 1.025, 0.965, 1],
+          };
+        }
         return { y: [0, -1.8, 0], rotate: 0, scaleX: 1, scaleY: [1, 1.015, 1] };
     }
   })();
@@ -257,6 +268,9 @@ export function MinimalistPoroMascot({
       case "focus":
         return { duration: 4.2, repeat: Infinity, ease: "easeInOut" as const };
       default:
+        if (musicVibing) {
+          return { duration: 0.96, repeat: Infinity, ease: "easeInOut" as const };
+        }
         return { duration: 2.6, repeat: Infinity, ease: "easeInOut" as const };
     }
   })();
@@ -751,6 +765,95 @@ export function MinimalistPoroMascot({
               </g>
             )}
           </motion.g>
+
+          {/* Headset estiloso quando o Spotify estiver tocando (curtindo a vibe da música) */}
+          {musicVibing && (
+            <motion.g
+              data-testid="mascot-music-headset"
+              initial={{ opacity: 0, y: -5, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 420, damping: 26 }}
+              style={{ transformOrigin: "60px 44px" }}
+            >
+              {/* Arco superior do headset */}
+              <path
+                d="M 22 47 C 21 11, 99 11, 98 47"
+                stroke="#1E222D"
+                strokeWidth="6.4"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Brilho metálico suave no topo do arco */}
+              <path
+                d="M 35 23.5 C 49 16.5, 71 16.5, 85 23.5"
+                stroke="#4D556E"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                fill="none"
+                opacity="0.85"
+              />
+              {/* Detalhe verde Spotify sutil no revestimento interno do arco */}
+              <path
+                d="M 43 20.5 C 54 17, 66 17, 77 20.5"
+                stroke="#1DB954"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                fill="none"
+                opacity="0.92"
+              />
+
+              {/* Concha esquerda (almofada + cápsula + LED verde) */}
+              <rect x="20.5" y="38.5" width="7.2" height="21" rx="3.6" fill="#14171F" />
+              <rect
+                x="14.2"
+                y="40.2"
+                width="9.2"
+                height="17.6"
+                rx="4.6"
+                fill="#272C3A"
+                stroke="#424960"
+                strokeWidth="1.2"
+              />
+              <rect x="16.2" y="44.5" width="2.3" height="9" rx="1.15" fill="#1DB954" />
+
+              {/* Concha direita (almofada + cápsula + LED verde) */}
+              <rect x="92.3" y="38.5" width="7.2" height="21" rx="3.6" fill="#14171F" />
+              <rect
+                x="96.6"
+                y="40.2"
+                width="9.2"
+                height="17.6"
+                rx="4.6"
+                fill="#272C3A"
+                stroke="#424960"
+                strokeWidth="1.2"
+              />
+              <rect x="101.5" y="44.5" width="2.3" height="9" rx="1.15" fill="#1DB954" />
+
+              {/* Nota musical vetorial sutil flutuando no ritmo */}
+              <motion.g
+                animate={{
+                  opacity: [0, 0.92, 0.85, 0],
+                  y: [3, -4, -9, -13],
+                  x: [0, 2, 4, 5],
+                  rotate: [-8, 8, -4, 6],
+                }}
+                transition={{ duration: 1.92, repeat: Infinity, ease: "easeOut" }}
+                style={{ transformOrigin: "102px 24px" }}
+              >
+                <path
+                  d="M 101 25 L 101 16 L 107 14.5 L 107 22.5"
+                  stroke="#4ADE80"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+                <circle cx="99.3" cy="25.2" r="2.1" fill="#4ADE80" />
+                <circle cx="105.3" cy="22.8" r="2.1" fill="#4ADE80" />
+              </motion.g>
+            </motion.g>
+          )}
 
           {/* Mini bolha expressiva (...) no topo esquerdo (ex.: beat de boas-vindas na intro) */}
           {badgeBubble && (
