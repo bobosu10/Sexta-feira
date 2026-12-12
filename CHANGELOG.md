@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.15.3] - 2026-12-12
+
+### Planejamento e Referências
+- **Adicionada Etapa 15 — Customização do Mascote Sexta-Feira (`ETAPAS.md`, `CONTEXTO.md`):**
+  - Definido o estúdio de customização acessível pela aba `Início` do Hub com transição rotacionada (menu atual sai rotacionando à esquerda enquanto o estúdio entra rotacionando da direita), palco interativo com animações divertidas aleatórias, catálogo de acessórios/visuais (coroa, chapéu de Natal, chapéu de bruxa, touca, chapéu de festa, lacinho, óculos escuros, óculos redondos, cachecol, fantasia de abóbora e cabelo Super Saiyajin) e efeito especial aleatório de carregar o Ki (Dragon Ball) ao clicar na Sexta-Feira.
+  - Salvas as 3 imagens de referência em `assets/imagens/referencias/` (`ref-06-mascote-acessorios-e-expressoes.jpg`, `ref-07-cabelo-super-saiyajin-goku.png`, `ref-08-aura-ki-super-saiyajin.jpg`).
+  - Reorganizada a etapa de Otimização 24/7, Configurações Completas, Sidecar `gowa.exe` e Instalador Windows (`v1.0.0`) para **Etapa 16**.
+
+---
+
 ## [0.15.2] - 2026-12-12
 
 ### Corrigido
