@@ -266,7 +266,7 @@ export function IslandAiHomeView({
         layout
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
         data-testid="island-home-main-card"
-        className="relative flex min-w-0 flex-1 items-center gap-3.5 overflow-hidden rounded-2xl bg-[#16161C] px-4 py-3.5"
+        className="relative flex min-w-0 flex-1 items-center gap-3.5 overflow-hidden rounded-2xl bg-[#212129] px-4 py-3"
         style={{
           backgroundImage: `radial-gradient(ellipse 85% 110% at 18% 52%, rgba(${ambientColor.rgb}, ${
             pendingPermission ? 0.28 : isRunning ? 0.24 : 0.16
@@ -494,7 +494,7 @@ export function IslandAiHomeView({
           layout
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
           data-testid="island-home-power-stack"
-          className="flex w-[42px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl bg-[#16161C] py-2"
+          className="flex w-[42px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl bg-[#212129] py-2"
         >
           {AI_POWER_SOURCES.map((source) => {
             const isSelected = isCloud && aiConfig.provider === source.provider;
@@ -544,7 +544,7 @@ export function IslandAiHomeView({
           layout
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
           data-testid="island-home-power-grid"
-          className="grid w-[224px] shrink-0 grid-cols-2 place-content-center gap-2 rounded-2xl bg-[#16161C] p-2.5"
+          className="grid w-[258px] shrink-0 grid-cols-2 place-content-center gap-2 rounded-2xl bg-[#212129] px-2.5 py-2"
         >
           {AI_POWER_SOURCES.map((source) => {
             const isSelected = isCloud && aiConfig.provider === source.provider;
@@ -556,14 +556,14 @@ export function IslandAiHomeView({
                 onClick={() => handlePickPower(source.provider)}
                 aria-pressed={isSelected}
                 aria-label={`Selecionar fonte de poder ${source.label}`}
-                className="group relative flex h-9 items-center gap-2 overflow-visible rounded-full px-2.5 text-left transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                className="group relative flex h-[30px] items-center gap-2 overflow-visible rounded-full px-2.5 text-left transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 style={{
                   backgroundColor: isSelected
                     ? `rgba(${source.rgb}, 0.24)`
-                    : "rgba(6, 6, 10, 0.72)",
+                    : "rgba(9, 9, 13, 0.78)",
                   boxShadow: isSelected
                     ? `0 0 24px -3px rgba(${source.rgb}, 0.68), 0 0 10px -2px rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(${source.rgb}, 0.5)`
-                    : "inset 0 0 0 1px rgba(255, 255, 255, 0.04)",
+                    : "inset 0 0 0 1px rgba(255, 255, 255, 0.05)",
                 }}
               >
                 {/* Feixe de brilho deslizante (shimmer sweep) e halo luminoso ao selecionar */}
@@ -610,13 +610,13 @@ export function IslandAiHomeView({
                   source={source}
                   selected={isSelected}
                   celebrateBurst={isSelected ? burstCounter : 0}
-                  size={21}
+                  size={19}
                 />
                 <span
-                  className={`relative z-10 truncate text-[11.5px] transition-colors ${
+                  className={`relative z-10 flex-1 truncate pr-1.5 text-center text-[11px] transition-colors ${
                     isSelected
                       ? "font-semibold text-white"
-                      : "font-medium text-white/65 group-hover:text-white/95"
+                      : "font-medium text-white/70 group-hover:text-white"
                   }`}
                 >
                   {source.label}

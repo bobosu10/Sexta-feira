@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.13.3] - 2026-12-12
+
+### Ajustado
+- **Cartões internos em cinza mais claro (`#212129`)** (`DynamicIsland.tsx`, `IslandAiHomeView.tsx`, `IslandSpotifyMiniPlayer.tsx`):
+  - Elevada novamente a luminosidade dos cartões internos da Casinha, Chat, respostas e painel de letras para leitura nítida sobre o fundo preto puro `#040406` sem bordas rígidas.
+- **Proporção mais baixa e larga nas pílulas dos 4 mini-pets** (`IslandAiHomeView.tsx`, `DynamicIsland.tsx`):
+  - Reduzida a altura das pílulas de `36px` para `30px` (`h-[30px]`) e ampliada a largura da grade 2×2 para `258px` (com notch expandido em `576px`), deixando os 4 botões dos mini-pets mais elegantes, largos e proporcionais à referência.
+
+---
+
 ## [0.13.2] - 2026-12-12
 
 ### Aprimorado

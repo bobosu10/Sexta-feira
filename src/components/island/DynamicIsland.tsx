@@ -908,7 +908,7 @@ export function DynamicIsland() {
                 ? showLyrics
                   ? "flex max-h-[556px] w-[576px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-4"
                   : "flex max-h-[556px] w-[520px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-4"
-                : "flex max-h-[556px] w-[560px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-3.5"
+                : "flex max-h-[556px] w-[576px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-3.5"
               : isIntroPlaying
                 ? "h-[120px] w-[420px] cursor-pointer rounded-t-none rounded-b-[28px] p-0"
                 : isHubReturning
@@ -1477,7 +1477,7 @@ export function DynamicIsland() {
                     {/* Area central soft sem bordas com superfície cinza mais visível + iluminação ambiente */}
                     <div
                       data-testid="island-chat-surface"
-                      className="flex items-start gap-3.5 rounded-2xl bg-[#16161C] px-4 py-3.5 transition-[background-image] duration-300"
+                      className="flex items-start gap-3.5 rounded-2xl bg-[#212129] px-4 py-3.5 transition-[background-image] duration-300"
                       style={{
                         backgroundImage: `radial-gradient(ellipse 85% 120% at 15% 48%, rgba(${ambientGlow.rgb}, ${
                           mascotState === "focus" ? 0.12 : 0.22
@@ -1592,8 +1592,8 @@ export function DynamicIsland() {
                         data-testid="island-reply-card"
                         className={`flex min-h-0 flex-col gap-2 rounded-2xl px-4 py-3 text-[12px] leading-relaxed ${
                           lastReply.isError
-                            ? "bg-amber-500/16 text-amber-100"
-                            : "bg-[#16161C] text-white/90"
+                            ? "bg-amber-500/18 text-amber-100"
+                            : "bg-[#212129] text-white/95"
                         }`}
                         style={{
                           backgroundImage: lastReply.isError
