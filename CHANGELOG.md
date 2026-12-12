@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.11.0] - 2026-12-12
+
+### Adicionado — Etapa 10: Modo Música Imersivo (Fundo Preto & Branco) e Letras na Ilha
+- **Modo Música Imersivo monocromático na Ilha Dinâmica** (`src/components/island/DynamicIsland.tsx`, `src/components/island/IslandSpotifyMiniPlayer.tsx`):
+  - Quando há música tocando no Spotify, expandir a Ilha abre diretamente a visão dedicada de música mantendo o **fundo preto puro (`#040406`)** do notch (sem caixa verde nem mistura com o chat), exibindo capa da música, título/artista, ondas de áudio, controles de reprodução, barra de progresso sem delay e volume todos em **branco de alto contraste**.
+  - Alternância instantânea no cabeçalho entre o Modo Música e a visão de Chat da Sexta-Feira sem interromper a reprodução.
+- **Botão de Letra e Visão Dividida (Capa à Esquerda + Letra à Direita)** (`src/lib/spotify/lyricsService.ts`, `src/lib/spotify/lyricsService.test.ts`, `IslandSpotifyMiniPlayer.tsx`):
+  - Novo serviço de letras `lyricsService.ts` integrado à API pública **LRCLIB** (sem chave de API) com cache em memória, normalização de títulos, suporte a **letras sincronizadas (LRC)** com destaque automático do verso atual, clique no verso para pular para o timestamp (`seek`) e fallback para letras simples, faixas instrumentais e retentativa em caso de erro.
+  - Ao ativar o botão **Letra**, a capa da música e controles principais ficam organizados à esquerda e o painel rolável da letra aparece ao lado direito.
+
+---
+
 ## [0.10.6] - 2026-12-12
 
 ### Documentação e Planejamento

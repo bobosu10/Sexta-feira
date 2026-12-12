@@ -8,6 +8,7 @@ import {
   Cpu,
   Dumbbell,
   Home,
+  MessageSquare,
   Mic,
   Pause,
   Play,
@@ -114,6 +115,8 @@ export function DynamicIsland() {
   const isSummonedRef = useRef(false);
   const [isHubReturning, setIsHubReturning] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [expandedView, setExpandedView] = useState<"assistant" | "music">("assistant");
+  const [showLyrics, setShowLyrics] = useState(false);
   const [shortcutLabel, setShortcutLabel] = useState("Ctrl+Shift+Espaço");
   const [commandText, setCommandText] = useState("");
   const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
@@ -168,6 +171,7 @@ export function DynamicIsland() {
   const hasActiveAlert = activeAlert !== null;
   const hasActiveSpotify = spotifyPlayback.available;
   const isSpotifyPlayingCompact = spotifyPlayback.available && spotifyPlayback.isPlaying;
+  const isMusicExpandedMode = isExpanded && expandedView === "music" && hasActiveSpotify;
   const showAppleCompactMusic =
     !isExpanded &&
     !isIntroPlaying &&
@@ -179,7 +183,7 @@ export function DynamicIsland() {
 
   useSpotifyPoller({
     active: isExpanded,
-    sampleAudioPeak: showAppleCompactMusic,
+    sampleAudioPeak: showAppleCompactMusic || isMusicExpandedMode,
   });
 
   const handleDismissAlert = () => {
@@ -252,6 +256,9 @@ export function DynamicIsland() {
       expandedAtRef.current = Date.now();
       if (isIntroPlaying) setIsIntroPlaying(false);
       if (isHubReturning) setIsHubReturning(false);
+    } else {
+      setShowLyrics(false);
+      setExpandedView("assistant");
     }
   }, [isExpanded, isIntroPlaying, isHubReturning]);
 
@@ -303,6 +310,8 @@ export function DynamicIsland() {
     isIntroPlaying,
     isHubReturning,
     isExpanded,
+    expandedView,
+    showLyrics,
     hasActiveTimer,
     hasActiveAlert,
     hasActiveSpotify,
@@ -334,6 +343,8 @@ export function DynamicIsland() {
 
   const handleClose = useCallback(() => {
     setExpanded(false);
+    setExpandedView("assistant");
+    setShowLyrics(false);
     setIsSummoned(false);
     isSummonedRef.current = false;
     setIsHovered(false);
@@ -456,13 +467,13 @@ export function DynamicIsland() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isExpanded, isSummoned, handleClose]);
 
-  // Foca o input ao expandir
+  // Foca o input ao expandir na visão do assistente
   useEffect(() => {
-    if (isExpanded) {
+    if (isExpanded && !isMusicExpandedMode) {
       const id = window.setTimeout(() => inputRef.current?.focus(), 140);
       return () => window.clearTimeout(id);
     }
-  }, [isExpanded]);
+  }, [isExpanded, isMusicExpandedMode]);
 
   // Limpa timers e captura de voz ao desmontar
   useEffect(() => {
@@ -483,6 +494,9 @@ export function DynamicIsland() {
     } else {
       clearTransientAlert();
     }
+    const openDirectlyInMusic = isSpotifyPlayingCompact && !hasActiveAlert;
+    setExpandedView(openDirectlyInMusic ? "music" : "assistant");
+    setShowLyrics(false);
     setExpanded(true);
     soundEngine.play("open", muted);
   };
@@ -710,21 +724,24 @@ export function DynamicIsland() {
   const expandedStatusLabel =
     mascotState === "alert" && !hasActiveAlert ? "Aviso" : meta.label;
 
-  const notchBgHex = isIntroPlaying
-    ? "#040406"
-    : showSurfaceHighlight
-      ? "#0A0A0F"
-      : "#040406";
+  const notchBgHex =
+    isIntroPlaying || isMusicExpandedMode
+      ? "#040406"
+      : showSurfaceHighlight
+        ? "#0A0A0F"
+        : "#040406";
   const notchBorderColor = isIntroPlaying
     ? "rgba(139, 92, 246, 0.24)"
-    : showSurfaceHighlight
-      ? `rgba(${meta.rgb}, ${isExpanded ? 0.34 : 0.30})`
-      : "rgba(255, 255, 255, 0.08)";
+    : isMusicExpandedMode
+      ? "rgba(255, 255, 255, 0.14)"
+      : showSurfaceHighlight
+        ? `rgba(${meta.rgb}, ${isExpanded ? 0.34 : 0.30})`
+        : "rgba(255, 255, 255, 0.08)";
 
   return (
     <div
       data-testid="island-top-dock"
-      className="flex w-full justify-center px-12 pt-0 pb-12"
+      className="flex w-full justify-center px-4 pt-0 pb-12"
     >
       <div
         className="relative flex items-start"
@@ -774,7 +791,8 @@ export function DynamicIsland() {
           role={!isExpanded ? "button" : "region"}
           tabIndex={!isExpanded ? 0 : undefined}
           aria-label={isExpanded ? "Ilha Dinâmica Sexta-Feira" : "Expandir Ilha Dinâmica Sexta-Feira"}
-          data-surface={showSurfaceHighlight ? "highlighted" : "resting"}
+          data-surface={isMusicExpandedMode ? "music-black" : showSurfaceHighlight ? "highlighted" : "resting"}
+          data-expanded-view={isExpanded ? (isMusicExpandedMode ? "music" : "assistant") : "compact"}
           data-docked="top-notch"
           onKeyDown={
             !isExpanded
@@ -787,14 +805,18 @@ export function DynamicIsland() {
               : undefined
           }
           className={`relative overflow-hidden border border-t-0 text-[#F4F4F8] transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
-            isIntroPlaying
+            isIntroPlaying || isMusicExpandedMode
               ? "bg-[#040406]"
               : showSurfaceHighlight
                 ? "bg-[#0A0A0F]"
                 : "bg-[#040406]"
           } ${
             isExpanded
-              ? "flex max-h-[556px] w-[544px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-3.5"
+              ? isMusicExpandedMode
+                ? showLyrics
+                  ? "flex max-h-[556px] w-[576px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-4"
+                  : "flex max-h-[556px] w-[520px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-4"
+                : "flex max-h-[556px] w-[544px] flex-col rounded-t-none rounded-b-[26px] px-4 pt-3 pb-3.5"
               : isIntroPlaying
                 ? "h-[120px] w-[420px] cursor-pointer rounded-t-none rounded-b-[28px] p-0"
                 : isHubReturning
@@ -811,28 +833,30 @@ export function DynamicIsland() {
             borderColor: notchBorderColor,
             boxShadow: isIntroPlaying
               ? "0 10px 26px -8px rgba(0, 0, 0, 0.65), 0 4px 16px -6px rgba(139, 92, 246, 0.22)"
-              : showSurfaceHighlight
-                ? `0 8px 22px -6px rgba(0, 0, 0, 0.5), 0 4px 14px -4px rgba(${meta.rgb}, ${
-                    mascotState === "focus" ? 0.12 : 0.24
-                  }), inset 0 -1px 0 rgba(255, 255, 255, 0.06)`
-                : "0 8px 20px -6px rgba(0, 0, 0, 0.55)",
+              : isMusicExpandedMode
+                ? "0 14px 32px -10px rgba(0, 0, 0, 0.82)"
+                : showSurfaceHighlight
+                  ? `0 8px 22px -6px rgba(0, 0, 0, 0.5), 0 4px 14px -4px rgba(${meta.rgb}, ${
+                      mascotState === "focus" ? 0.12 : 0.24
+                    }), inset 0 -1px 0 rgba(255, 255, 255, 0.06)`
+                  : "0 8px 20px -6px rgba(0, 0, 0, 0.55)",
           }}
         >
-          {/* Luz inferior sutil acompanhando a borda do notch — oculta no repouso preto puro e na intro */}
+          {/* Luz inferior sutil acompanhando a borda do notch — oculta no repouso preto puro, na intro e no modo música P&B */}
           <div
             className="pointer-events-none absolute inset-x-10 bottom-0 h-[1.5px]"
             style={{
-              opacity: showSurfaceHighlight && !isIntroPlaying ? 0.85 : 0,
+              opacity: showSurfaceHighlight && !isIntroPlaying && !isMusicExpandedMode ? 0.85 : 0,
               background: `linear-gradient(90deg, transparent, ${meta.hex}, transparent)`,
               transition: "opacity 200ms var(--ease-out), background 220ms var(--ease-out)",
             }}
           />
 
-        {/* Halo interno difuso sobre o fundo — oculto na intro (onde o glow acompanha o pet) */}
+        {/* Halo interno difuso sobre o fundo — oculto na intro e no modo música preto puro */}
         <div
           className="pointer-events-none absolute -top-10 left-6 h-24 w-36 rounded-full blur-2xl"
           style={{
-            opacity: showSurfaceHighlight && !isIntroPlaying ? 1 : 0,
+            opacity: showSurfaceHighlight && !isIntroPlaying && !isMusicExpandedMode ? 1 : 0,
             background: `rgba(${meta.rgb}, ${mascotState === "focus" ? 0.14 : 0.24})`,
             transition: "opacity 220ms var(--ease-out), background 240ms var(--ease-out)",
           }}
@@ -966,6 +990,64 @@ export function DynamicIsland() {
                 </>
               )}
             </motion.div>
+          ) : isMusicExpandedMode ? (
+            /* ================= MODO MÚSICA IMERSIVO (FUNDO PRETO + CONTROLES BRANCOS + LETRAS) ================= */
+            <motion.div
+              key="expanded-music"
+              data-testid="island-music-view"
+              initial={{ opacity: 0, scale: 0.97, y: -4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: -4 }}
+              transition={{ duration: 0.18 }}
+              className="relative z-10 flex min-h-0 flex-col gap-2.5"
+            >
+              {/* Cabeçalho discreto monocromático com atalho rápido para o Chat da Sexta-Feira */}
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => handleQuickTab("spotify")}
+                  title="Abrir Spotify no Hub"
+                  aria-label="Abrir Spotify no Hub"
+                  className="inline-flex items-center gap-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-95"
+                >
+                  <SpotifyIcon className="h-3.5 w-3.5 text-white" />
+                  <span>Spotify</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowLyrics(false);
+                    setExpandedView("assistant");
+                    soundEngine.play("tick", muted);
+                  }}
+                  title="Voltar para o chat da Sexta-Feira"
+                  aria-label="Voltar para o chat da Sexta-Feira"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-[11px] font-medium text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
+                >
+                  <MessageSquare className="h-3 w-3" />
+                  <span>Chat</span>
+                </button>
+              </div>
+
+              <IslandSpotifyMiniPlayer
+                playback={spotifyPlayback}
+                audioPeak={spotifyAudioPeak}
+                connected={spotifyAuth.connected}
+                busy={spotifyBusy}
+                showLyrics={showLyrics}
+                onToggleLyrics={() => {
+                  setShowLyrics((prev) => !prev);
+                  soundEngine.play("tick", muted);
+                }}
+                onControl={handleSpotifyControl}
+                onSeek={handleSpotifySeek}
+                onVolumeChange={handleSpotifyVolume}
+                onToggleMute={handleSpotifyMute}
+                onToggleLike={handleSpotifyLike}
+                onOpenSpotifyTab={() => handleQuickTab("spotify")}
+              />
+            </motion.div>
           ) : (
             /* ================= MODO EXPANDIDO (COMANDOS + CONTROLES) ================= */
             <motion.div
@@ -987,22 +1069,33 @@ export function DynamicIsland() {
                     { id: "spotify" as HubTabId, icon: SpotifyIcon, label: "Spotify" },
                   ].map(({ id, icon: Icon, label }) => {
                     const isSpotifyLive = id === "spotify" && isSpotifyPlayingCompact;
+                    const opensMusicView = id === "spotify" && hasActiveSpotify;
                     return (
                       <button
                         key={id}
                         type="button"
-                        onClick={() => handleQuickTab(id)}
-                        title={`Abrir ${label} no Hub`}
-                        aria-label={`Abrir ${label} no Hub`}
+                        onClick={() => {
+                          if (opensMusicView) {
+                            setShowLyrics(false);
+                            setExpandedView("music");
+                            soundEngine.play("tick", muted);
+                          } else {
+                            handleQuickTab(id);
+                          }
+                        }}
+                        title={opensMusicView ? "Abrir player do Spotify na Ilha" : `Abrir ${label} no Hub`}
+                        aria-label={
+                          opensMusicView ? "Abrir player do Spotify na Ilha" : `Abrir ${label} no Hub`
+                        }
                         className={`relative flex h-8 w-8 items-center justify-center rounded-xl transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 ${
                           isSpotifyLive
-                            ? "bg-[#1DB954]/16 text-[#1DB954] hover:bg-[#1DB954]/24"
+                            ? "bg-white/[0.12] text-white hover:bg-white/[0.18]"
                             : "text-[#9898AD] hover:bg-white/[0.07] hover:text-[#F4F4F8]"
                         }`}
                       >
                         <Icon className="h-4 w-4" strokeWidth={1.8} />
                         {isSpotifyLive && (
-                          <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[#1DB954]" />
+                          <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-white" />
                         )}
                       </button>
                     );
@@ -1309,21 +1402,6 @@ export function DynamicIsland() {
                   </p>
                 </div>
               </div>
-
-              {/* Mini-player integrado do Spotify (Windows SMTC sem login ou Spotify Web API) */}
-              {hasActiveSpotify && (
-                <IslandSpotifyMiniPlayer
-                  playback={spotifyPlayback}
-                  connected={spotifyAuth.connected}
-                  busy={spotifyBusy}
-                  onControl={handleSpotifyControl}
-                  onSeek={handleSpotifySeek}
-                  onVolumeChange={handleSpotifyVolume}
-                  onToggleMute={handleSpotifyMute}
-                  onToggleLike={handleSpotifyLike}
-                  onOpenSpotifyTab={() => handleQuickTab("spotify")}
-                />
-              )}
 
               {/* Cartao de resposta expandida com ferramentas executadas e leitura por voz */}
               {lastReply && (

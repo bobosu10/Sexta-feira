@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.10.6`  
+> **Versão atual:** `0.11.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -86,9 +86,9 @@
 - [x] Remover botão redundante `Hub` da barra superior da Ilha expandida, mantendo apenas o ícone da casinha (`Início`) para abrir o Hub (`v0.10.5`)
 
 ## Etapa 10 — Modo Música Imersivo (Fundo Preto & Branco) e Letras na Ilha (`v0.11.0`)
-- [ ] Ao expandir a Ilha com música tocando no Spotify, abrir diretamente a visão dedicada de música mantendo o fundo preto puro do notch e todos os controles, barras e textos em branco de alto contraste, com destaque para a capa do álbum
-- [ ] Adicionar botão de **Letra** no player da Ilha: ao ativar, reposicionar a capa e controles essenciais à esquerda e exibir a letra da música ao lado direito com rolagem fluida/sincronizada (busca automática via LRCLIB + fallback amigável quando indisponível)
-- [ ] Permitir alternar instantaneamente pela barra superior entre o modo Música e as demais visões da Ilha sem interromper a reprodução
+- [x] Ao expandir a Ilha com música tocando no Spotify, abrir diretamente a visão dedicada de música mantendo o fundo preto puro do notch e todos os controles, barras e textos em branco de alto contraste, com destaque para a capa do álbum
+- [x] Adicionar botão de **Letra** no player da Ilha: ao ativar, reposicionar a capa e controles essenciais à esquerda e exibir a letra da música ao lado direito com rolagem fluida/sincronizada (busca automática via LRCLIB + fallback amigável quando indisponível)
+- [x] Permitir alternar instantaneamente pela barra superior entre o modo Música e as demais visões da Ilha sem interromper a reprodução
 
 ## Etapa 11 — Nova Barra Superior da Ilha, Visão Chat com Seletor Inferior & Retorno do Botão Hub (`v0.12.0`)
 - [ ] Reestruturar a barra superior da Ilha expandida com navegação interna por visões: **Casinha (Central de IA)**, **Chat**, **Música (Spotify)**, atalhos rápidos dos módulos e retorno do botão dedicado **Hub** (página inicial em Tela Cheia)

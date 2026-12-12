@@ -8,6 +8,7 @@ import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
 import { useAssistantStore } from "@/stores/assistantStore";
 import { useSpotifyStore } from "@/stores/spotifyStore";
 import { EMPTY_SPOTIFY_AUTH } from "@/lib/spotify/spotifyAuth";
+import { clearLyricsCache } from "@/lib/spotify/lyricsService";
 import { EMPTY_SPOTIFY_PLAYBACK } from "@/lib/spotify/spotifyService";
 import { INITIAL_WORKOUT_TIMER, useWorkoutTimerStore } from "@/stores/workoutTimerStore";
 
@@ -96,6 +97,7 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       actionBusy: false,
       errorMessage: null,
     });
+    clearLyricsCache();
     window.localStorage.clear();
   });
 
@@ -524,7 +526,7 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     }
   });
 
-  it("exibe modo repouso estilo Apple (capa + ondas ao vivo) e mini-player verde Spotify com seek e volume", async () => {
+  it("expande música tocando no modo imersivo fundo preto + controles brancos, abre Letra (capa à esquerda, letra à direita) e alterna para o Chat", async () => {
     const user = userEvent.setup();
     const mockControl = vi.fn().mockResolvedValue(undefined);
     const mockLike = vi.fn().mockResolvedValue(undefined);
@@ -533,87 +535,130 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     const mockMute = vi.fn().mockResolvedValue(undefined);
     const mockRefresh = vi.fn().mockResolvedValue({ ...EMPTY_SPOTIFY_PLAYBACK });
 
-    useSpotifyStore.setState({
-      auth: { ...EMPTY_SPOTIFY_AUTH, connected: true, clientId: "cid" },
-      playback: {
-        ...EMPTY_SPOTIFY_PLAYBACK,
-        available: true,
-        source: "spotify-api",
-        isSpotifyApp: true,
-        sourceAppLabel: "Spotify Desktop",
-        trackId: "trk-99",
-        title: "Starboy",
-        artist: "The Weeknd",
-        artworkUrl: "data:image/png;base64,AAAA",
-        isPlaying: true,
-        progressMs: 30_000,
-        durationMs: 230_000,
-        syncedAtMs: Date.now(),
-        volumePercent: 65,
-        isMuted: false,
-      },
-      audioPeak: 0.72,
-      runControl: mockControl,
-      toggleLikeCurrent: mockLike,
-      seekTo: mockSeek,
-      setVolume: mockVolume,
-      toggleMute: mockMute,
-      refreshPlayback: mockRefresh,
-    });
-
-    render(<DynamicIsland />);
-
-    // Modo repouso estilo Apple limpo: apenas capa da música + ondas de áudio (sem o pet no repouso)
-    const compactSpotify = screen.getByTestId("island-compact-spotify");
-    expect(compactSpotify).toHaveAttribute("aria-label", expect.stringContaining("Starboy"));
-    expect(within(compactSpotify).queryByTestId("mascot-music-headset")).not.toBeInTheDocument();
-    expect(within(compactSpotify).getByAltText("Capa de Starboy")).toBeInTheDocument();
-    expect(within(compactSpotify).getByTestId("spotify-audio-waveform")).toBeInTheDocument();
-
-    // Expande e valida pet curtindo a música com headset + mini-player verde Spotify sem lag
-    await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
-    const expandedPet = screen.getByTestId("mascot-pet-trigger");
-    expect(within(expandedPet).getByTestId("mascot-music-headset")).toBeInTheDocument();
-
-    const miniPlayer = screen.getByTestId("island-spotify-miniplayer");
-    expect(miniPlayer).toBeInTheDocument();
-    expect(miniPlayer.className).toContain("from-[#169244]");
-    expect(within(miniPlayer).getByText("Starboy")).toBeInTheDocument();
-
-    // Barras de preenchimento sem transição atrasada (100% sincronizadas com a bolinha)
-    expect(within(miniPlayer).getByTestId("spotify-volume-fill").className).not.toContain(
-      "transition-[width]"
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          syncedLyrics:
+            "[00:10.00] I'm tryna put you in the worst mood\n[00:28.00] Look what you've done\n[00:45.00] I'm a starboy",
+          plainLyrics: "I'm tryna put you in the worst mood\nLook what you've done\nI'm a starboy",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
     );
-    expect(within(miniPlayer).getByTestId("spotify-progress-fill").style.transition).toBe("");
 
-    const pauseBtn = within(miniPlayer).getByRole("button", { name: /Pausar Spotify/i });
-    expect(pauseBtn.className).toContain("bg-white");
-    await user.click(pauseBtn);
-    expect(mockControl).toHaveBeenCalledWith("pause");
+    try {
+      useSpotifyStore.setState({
+        auth: { ...EMPTY_SPOTIFY_AUTH, connected: true, clientId: "cid" },
+        playback: {
+          ...EMPTY_SPOTIFY_PLAYBACK,
+          available: true,
+          source: "spotify-api",
+          isSpotifyApp: true,
+          sourceAppLabel: "Spotify Desktop",
+          trackId: "trk-99",
+          title: "Starboy",
+          artist: "The Weeknd",
+          artworkUrl: "data:image/png;base64,AAAA",
+          isPlaying: true,
+          progressMs: 30_000,
+          durationMs: 230_000,
+          syncedAtMs: Date.now(),
+          volumePercent: 65,
+          isMuted: false,
+        },
+        audioPeak: 0.72,
+        runControl: mockControl,
+        toggleLikeCurrent: mockLike,
+        seekTo: mockSeek,
+        setVolume: mockVolume,
+        toggleMute: mockMute,
+        refreshPlayback: mockRefresh,
+      });
 
-    await user.click(within(miniPlayer).getByRole("button", { name: /Próxima música no Spotify/i }));
-    expect(mockControl).toHaveBeenCalledWith("next");
+      render(<DynamicIsland />);
 
-    await user.click(within(miniPlayer).getByRole("button", { name: /Curtir música no Spotify/i }));
-    expect(mockLike).toHaveBeenCalled();
+      // Modo repouso estilo Apple limpo: apenas capa da música + ondas de áudio
+      const compactSpotify = screen.getByTestId("island-compact-spotify");
+      expect(compactSpotify).toHaveAttribute("aria-label", expect.stringContaining("Starboy"));
+      expect(within(compactSpotify).queryByTestId("mascot-music-headset")).not.toBeInTheDocument();
+      expect(within(compactSpotify).getByAltText("Capa de Starboy")).toBeInTheDocument();
+      expect(within(compactSpotify).getByTestId("spotify-audio-waveform")).toBeInTheDocument();
 
-    // Volume (silenciar + slider)
-    await user.click(within(miniPlayer).getByRole("button", { name: /Silenciar Spotify/i }));
-    expect(mockMute).toHaveBeenCalled();
+      // Ao expandir tocando música: abre visão dedicada de música mantendo fundo preto puro + controles brancos (sem chat nem verde)
+      await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
+      const region = screen.getByRole("region", { name: /Ilha Dinâmica Sexta-Feira/i });
+      expect(region).toHaveAttribute("data-expanded-view", "music");
+      expect(region).toHaveAttribute("data-surface", "music-black");
+      expect(region.className).toContain("bg-[#040406]");
+      expect(screen.queryByPlaceholderText(/Pergunte as horas/i)).not.toBeInTheDocument();
 
-    const volumeSlider = within(miniPlayer).getByRole("slider", { name: /Volume do Spotify/i });
-    fireEvent.keyDown(volumeSlider, { key: "ArrowUp" });
-    expect(mockVolume).toHaveBeenCalledWith(70);
+      const miniPlayer = screen.getByTestId("island-spotify-miniplayer");
+      expect(miniPlayer).toHaveAttribute("data-theme", "monochrome-black");
+      expect(miniPlayer.className).not.toContain("from-[#169244]");
+      expect(within(miniPlayer).getByText("Starboy")).toBeInTheDocument();
 
-    // Barra de progresso interativa (seek)
-    const progressSlider = within(miniPlayer).getByRole("slider", { name: /Progresso da música/i });
-    fireEvent.keyDown(progressSlider, { key: "ArrowRight" });
-    expect(mockSeek).toHaveBeenCalled();
-    expect(mockSeek.mock.calls[0][0]).toBeGreaterThanOrEqual(35_000);
+      // Barras brancas sem transição atrasada (100% sincronizadas com a bolinha)
+      expect(within(miniPlayer).getByTestId("spotify-volume-fill").className).not.toContain(
+        "transition-[width]"
+      );
+      expect(within(miniPlayer).getByTestId("spotify-progress-fill").style.transition).toBe("");
 
-    await user.click(
-      within(miniPlayer).getByRole("button", { name: /Abrir painel completo do Spotify no Hub/i })
-    );
-    expect(mockOpenHubWindow).toHaveBeenCalledWith("spotify");
+      const pauseBtn = within(miniPlayer).getByRole("button", { name: /Pausar Spotify/i });
+      expect(pauseBtn.className).toContain("bg-white");
+      await user.click(pauseBtn);
+      expect(mockControl).toHaveBeenCalledWith("pause");
+
+      await user.click(within(miniPlayer).getByRole("button", { name: /Próxima música no Spotify/i }));
+      expect(mockControl).toHaveBeenCalledWith("next");
+
+      await user.click(within(miniPlayer).getByRole("button", { name: /Curtir música no Spotify/i }));
+      expect(mockLike).toHaveBeenCalled();
+
+      // Volume (silenciar + slider)
+      await user.click(within(miniPlayer).getByRole("button", { name: /Silenciar Spotify/i }));
+      expect(mockMute).toHaveBeenCalled();
+
+      const volumeSlider = within(miniPlayer).getByRole("slider", { name: /Volume do Spotify/i });
+      fireEvent.keyDown(volumeSlider, { key: "ArrowUp" });
+      expect(mockVolume).toHaveBeenCalledWith(70);
+
+      // Barra de progresso interativa (seek)
+      const progressSlider = within(miniPlayer).getByRole("slider", { name: /Progresso da música/i });
+      fireEvent.keyDown(progressSlider, { key: "ArrowRight" });
+      expect(mockSeek).toHaveBeenCalled();
+      expect(mockSeek.mock.calls[0][0]).toBeGreaterThanOrEqual(35_000);
+
+      // Clica no botão Letra: capa fica à esquerda e letra sincronizada aparece à direita
+      await user.click(within(miniPlayer).getByRole("button", { name: /Mostrar letra da música/i }));
+      const splitLeft = await screen.findByTestId("island-spotify-lyrics-left");
+      const lyricsPanel = screen.getByTestId("island-spotify-lyrics-panel");
+      expect(within(splitLeft).getByAltText("Capa de Starboy")).toBeInTheDocument();
+
+      const activeVerse = await within(lyricsPanel).findByRole("button", {
+        name: /Look what you've done/i,
+      });
+      expect(activeVerse).toHaveAttribute("data-active", "true");
+
+      // Clicar em outro verso sincronizado faz seek para o timestamp da linha
+      const nextVerse = within(lyricsPanel).getByRole("button", { name: /I'm a starboy/i });
+      await user.click(nextVerse);
+      expect(mockSeek).toHaveBeenCalledWith(45_000);
+
+      // Alternar para o Chat mostra a Sexta-Feira com headset e o input de comando
+      await user.click(screen.getByRole("button", { name: /Voltar para o chat da Sexta-Feira/i }));
+      expect(screen.getByPlaceholderText(/Pergunte as horas/i)).toBeInTheDocument();
+      const expandedPet = screen.getByTestId("mascot-pet-trigger");
+      expect(within(expandedPet).getByTestId("mascot-music-headset")).toBeInTheDocument();
+
+      // Clicar no ícone do Spotify na barra superior retorna ao modo música imersivo
+      await user.click(screen.getByRole("button", { name: /Abrir player do Spotify na Ilha/i }));
+      const musicAgain = screen.getByTestId("island-spotify-miniplayer");
+      await user.click(
+        within(musicAgain).getByRole("button", { name: /Abrir painel completo do Spotify no Hub/i })
+      );
+      expect(mockOpenHubWindow).toHaveBeenCalledWith("spotify");
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });
