@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.13.4`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.10.4`; commits locais `v0.10.5`–`v0.13.4` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Pilha Vertical Limpa dos Mini-Pets na Casinha (`v0.13.4`)** — removido o fundo cinza da coluna vertical empilhada dos 4 mini-pets no modo expandido da Casinha (`IslandAiHomeView.tsx`), deixando-os flutuando diretamente sobre o fundo preto puro do notch; validado via `pnpm verify` (50 testes Vitest + build + 11 testes Rust).
+- **Versão:** `0.13.5`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.10.4`; commits locais `v0.10.5`–`v0.13.5` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Aproximação da Pilha Vertical dos 4 Mini-Pets (`v0.13.5`)** — reduzido o espaçamento vertical (`gap-0.5`, botões `24×24px`) da coluna empilhada dos 4 mini-pets no modo expandido da Casinha (`IslandAiHomeView.tsx`), deixando-os mais próximos e coesos; validado via `pnpm verify` (50 testes Vitest + build + 11 testes Rust).
 - **Próximo passo exato:** **Etapa 13 — Integração com WhatsApp na Ilha e no Hub (`v0.14.0`)** — adicionar botão dedicado do WhatsApp na barra superior da Ilha e nova aba `WhatsApp` no Hub com visualização/ações integradas.
-- **Pendências:** Push manual para `origin` (`v0.10.5`–`v0.13.4`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.10.5`–`v0.13.5`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

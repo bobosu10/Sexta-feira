@@ -8,6 +8,14 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.13.5] - 2026-12-12
+
+### Ajustado
+- **Pilha vertical dos 4 mini-pets mais compacta no modo expandido** (`src/components/island/IslandAiHomeView.tsx`):
+  - Reduzido o espaçamento entre os 4 mini-pets empilhados (`gap-2 → gap-0.5`, botões `28px → 24px`) para que fiquem bem próximos entre si no modo expandido da Casinha.
+
+---
+
 ## [0.13.4] - 2026-12-12
 
 ### Ajustado

@@ -494,7 +494,7 @@ export function IslandAiHomeView({
           layout
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
           data-testid="island-home-power-stack"
-          className="flex w-[38px] shrink-0 flex-col items-center justify-center gap-2 py-1"
+          className="flex w-[32px] shrink-0 flex-col items-center justify-center gap-0.5"
         >
           {AI_POWER_SOURCES.map((source) => {
             const isSelected = isCloud && aiConfig.provider === source.provider;
@@ -507,7 +507,7 @@ export function IslandAiHomeView({
                 aria-pressed={isSelected}
                 aria-label={`Selecionar fonte de poder ${source.label}`}
                 title={source.label}
-                className="relative flex h-7 w-7 items-center justify-center rounded-full transition-transform hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                className="relative flex h-6 w-6 items-center justify-center rounded-full transition-transform hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 style={{
                   backgroundColor: isSelected
                     ? `rgba(${source.rgb}, 0.24)`
