@@ -8,6 +8,23 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.10.2] - 2026-12-11
+
+### Aprimorado — Experiência Visual e Controle Real do Spotify na Ilha e no Hub
+- **Mini-player expandido estilo Spotify (fundo verde + detalhes em branco)** (`src/components/island/IslandSpotifyMiniPlayer.tsx`):
+  - Superfície em verde Spotify de alto contraste (`#169244 → #0E692F`, contraste WCAG AA com texto branco puro) com botão Play/Pause circular branco, ícones de transporte brancos e barra de progresso branca com bolinha arrastável no hover/arraste.
+- **Volume estilo Spotify funcionando até sem login (WASAPI + Web API)** (`src-tauri/src/spotify.rs`, `src/lib/spotify/spotifyService.ts`, `IslandSpotifyMiniPlayer.tsx`, `SpotifyView.tsx`):
+  - Adicionado controle de volume do Spotify (botão alto-falante mudo/som + barra horizontal branca interativa) tanto no mini-player da Ilha quanto no Hub.
+  - Controle nativo por aplicativo via Windows Core Audio WASAPI (`ISimpleAudioVolume`) diretamente na sessão de áudio do Spotify sem exigir login, com suporte completo à Spotify Web API quando conectado.
+- **Barra de progresso em tempo real sem delay + seek interativo** (`src-tauri/src/spotify.rs`, `src/hooks/useInterpolatedTrackProgress.ts`):
+  - Eliminado o atraso de 5–15s do SMTC no Windows interpolando `Position + (Now - LastUpdatedTime)` em Rust e atualizando a UI suavemente a cada `250ms`.
+  - Adicionado `spotify_smtc_seek` nativo (`TryChangePlaybackPositionAsync`) + seek via Web API permitindo clicar, arrastar ou usar as setas do teclado para pular para qualquer ponto da música.
+- **Modo repouso compacto estilo Apple Dynamic Island** (`src/components/island/DynamicIsland.tsx`, `src/components/spotify/SpotifyWaveform.tsx`):
+  - Enquanto uma música toca em repouso, o notch exibe a **capa quadrada arredondada à esquerda** e **6 barras de ondas sonoras à direita** pulsando no ritmo real da música via pico de áudio WASAPI (`IAudioMeterInformation::GetPeakValue`, 0 re-renders React).
+- **Validação completa (`pnpm verify`):** 45 testes Vitest + build limpo + 11 testes unitários Rust.
+
+---
+
 ## [0.10.1] - 2026-12-11
 
 ### Alterado

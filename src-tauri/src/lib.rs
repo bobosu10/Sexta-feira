@@ -815,6 +815,10 @@ pub fn run() {
             open_hub_window,
             spotify::spotify_smtc_status,
             spotify::spotify_smtc_control,
+            spotify::spotify_smtc_seek,
+            spotify::spotify_audio_peak,
+            spotify::spotify_audio_set_volume,
+            spotify::spotify_audio_set_mute,
             spotify::spotify_oauth_listen,
             spotify::spotify_oauth_cancel,
             spotify::open_external_url

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { onSpotifyChanged } from "@/lib/tauriBridge";
+import { getSpotifyAudioPeak, isTauriRuntime, onSpotifyChanged } from "@/lib/tauriBridge";
 import { useSpotifyStore } from "@/stores/spotifyStore";
 
 interface UseSpotifyPollerOptions {
@@ -9,14 +9,18 @@ interface UseSpotifyPollerOptions {
   idleIntervalMs?: number;
   /** Se a interface do player esta visivel/em foco */
   active?: boolean;
+  /** Ativa amostragem rapida do pico de audio para animar as ondas no ritmo da musica */
+  sampleAudioPeak?: boolean;
 }
 
 export function useSpotifyPoller({
-  activeIntervalMs = 3500,
-  idleIntervalMs = 7000,
+  activeIntervalMs = 2400,
+  idleIntervalMs = 5500,
   active = false,
+  sampleAudioPeak = false,
 }: UseSpotifyPollerOptions = {}) {
   const refreshPlayback = useSpotifyStore((s) => s.refreshPlayback);
+  const setAudioPeak = useSpotifyStore((s) => s.setAudioPeak);
   const isPlaying = useSpotifyStore((s) => s.playback.isPlaying);
 
   useEffect(() => {
@@ -42,4 +46,30 @@ export function useSpotifyPoller({
       if (unlisten) unlisten();
     };
   }, [active, activeIntervalMs, idleIntervalMs, isPlaying, refreshPlayback]);
+
+  // Amostragem leve do nivel real de audio (WASAPI) apenas enquanto tocando e visivel
+  useEffect(() => {
+    if (!sampleAudioPeak || !isPlaying || !isTauriRuntime()) {
+      return;
+    }
+    let cancelled = false;
+    let busy = false;
+
+    const id = window.setInterval(() => {
+      if (cancelled || busy || (typeof document !== "undefined" && document.hidden)) return;
+      busy = true;
+      void getSpotifyAudioPeak()
+        .then((peak) => {
+          if (!cancelled) setAudioPeak(peak);
+        })
+        .finally(() => {
+          busy = false;
+        });
+    }, 115);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [isPlaying, sampleAudioPeak, setAudioPeak]);
 }

@@ -13,10 +13,15 @@ import {
   getUnifiedSpotifyPlayback,
   likeCurrentSpotifyTrack,
   searchAndPlayOnSpotify,
+  seekHybridSpotify,
+  setSpotifyVolumeHybrid,
 } from "./spotifyService";
 
 const mockGetSmtcStatus = vi.fn();
 const mockControlSmtc = vi.fn();
+const mockSeekSmtc = vi.fn();
+const mockSetAudioVolume = vi.fn();
+const mockSetAudioMute = vi.fn();
 const mockBroadcastSpotify = vi.fn().mockResolvedValue(undefined);
 let mockIsTauri = true;
 
@@ -35,6 +40,10 @@ vi.mock("@/lib/tauriBridge", () => ({
   isTauriRuntime: () => mockIsTauri,
   getSpotifySmtcStatus: (...args: unknown[]) => mockGetSmtcStatus(...args),
   controlSpotifySmtc: (...args: unknown[]) => mockControlSmtc(...args),
+  seekSpotifySmtc: (...args: unknown[]) => mockSeekSmtc(...args),
+  setSpotifyAudioVolume: (...args: unknown[]) => mockSetAudioVolume(...args),
+  setSpotifyAudioMute: (...args: unknown[]) => mockSetAudioMute(...args),
+  getSpotifyAudioPeak: vi.fn().mockResolvedValue(0),
   broadcastSpotifyChanged: () => mockBroadcastSpotify(),
   cancelSpotifyOAuth: vi.fn().mockResolvedValue(undefined),
   listenSpotifyOAuthCallback: vi.fn(),
@@ -48,6 +57,9 @@ describe("Spotify Auth (PKCE) e Serviço Híbrido (Windows SMTC + Web API)", () 
     mockIsTauri = true;
     mockGetSmtcStatus.mockResolvedValue(null);
     mockControlSmtc.mockResolvedValue(true);
+    mockSeekSmtc.mockResolvedValue(true);
+    mockSetAudioVolume.mockResolvedValue(75);
+    mockSetAudioMute.mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -131,6 +143,13 @@ describe("Spotify Auth (PKCE) e Serviço Híbrido (Windows SMTC + Web API)", () 
     const ctrl = await controlHybridSpotify("next");
     expect(ctrl.via).toBe("windows-smtc");
     expect(mockControlSmtc).toHaveBeenCalledWith("next");
+
+    await seekHybridSpotify(92_000);
+    expect(mockSeekSmtc).toHaveBeenCalledWith(92_000);
+
+    const volSummary = await setSpotifyVolumeHybrid(75);
+    expect(mockSetAudioVolume).toHaveBeenCalledWith(75);
+    expect(volSummary).toContain("75%");
   });
 
   it("faz fallback automático para Windows SMTC quando Web API retorna 403 (conta Free)", async () => {

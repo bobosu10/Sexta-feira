@@ -24,6 +24,9 @@ export interface SmtcStatus {
   thumbnailDataUrl: string | null;
   positionMs: number | null;
   durationMs: number | null;
+  volumePercent?: number | null;
+  isMuted?: boolean | null;
+  audioPeak?: number | null;
 }
 
 export interface SpotifyOAuthCallbackResult {
@@ -81,11 +84,11 @@ export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
 }
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauriRuntime()) return "0.10.1";
+  if (!isTauriRuntime()) return "0.10.2";
   try {
     return await invoke<string>("get_app_version");
   } catch {
-    return "0.10.1";
+    return "0.10.2";
   }
 }
 
@@ -311,6 +314,39 @@ export async function controlSpotifySmtc(
     throw new Error("Controle nativo do Windows (SMTC) disponível no app desktop via pnpm tauri dev.");
   }
   return await invoke<boolean>("spotify_smtc_control", { action });
+}
+
+export async function seekSpotifySmtc(positionMs: number): Promise<boolean> {
+  if (!isTauriRuntime()) {
+    throw new Error("Controle nativo de progresso disponível no app desktop via pnpm tauri dev.");
+  }
+  return await invoke<boolean>("spotify_smtc_seek", {
+    positionMs: Math.max(0, Math.round(positionMs)),
+  });
+}
+
+export async function getSpotifyAudioPeak(): Promise<number> {
+  if (!isTauriRuntime()) return 0;
+  try {
+    return await invoke<number>("spotify_audio_peak");
+  } catch {
+    return 0;
+  }
+}
+
+export async function setSpotifyAudioVolume(volumePercent: number): Promise<number> {
+  if (!isTauriRuntime()) {
+    throw new Error("Controle nativo de volume disponível no app desktop via pnpm tauri dev.");
+  }
+  const clamped = Math.max(0, Math.min(100, Math.round(volumePercent)));
+  return await invoke<number>("spotify_audio_set_volume", { volumePercent: clamped });
+}
+
+export async function setSpotifyAudioMute(muted: boolean): Promise<boolean> {
+  if (!isTauriRuntime()) {
+    throw new Error("Controle nativo de mudo disponível no app desktop via pnpm tauri dev.");
+  }
+  return await invoke<boolean>("spotify_audio_set_mute", { muted });
 }
 
 export async function listenSpotifyOAuthCallback(

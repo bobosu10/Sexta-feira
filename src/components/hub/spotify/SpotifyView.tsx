@@ -20,9 +20,11 @@ import {
   Smartphone,
   Speaker,
   Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
+import { useInterpolatedTrackProgress } from "@/hooks/useInterpolatedTrackProgress";
 import { useSpotifyPoller } from "@/hooks/useSpotifyPoller";
 import { soundEngine } from "@/lib/soundEngine";
 import {
@@ -71,11 +73,16 @@ export function SpotifyView() {
     runControl,
     toggleLikeCurrent,
     setVolume,
+    toggleMute,
     seekTo,
     toggleShuffle,
     cycleRepeat,
     clearError,
   } = useSpotifyStore();
+
+  const [seekDraftMs, setSeekDraftMs] = useState<number | null>(null);
+  const liveProgressMs = useInterpolatedTrackProgress(playback, seekDraftMs !== null);
+  const displayProgressMs = seekDraftMs ?? liveProgressMs;
 
   const [subTab, setSubTab] = useState<SpotifySubTab>("playlists");
   const [clientIdInput, setClientIdInput] = useState("");
@@ -329,7 +336,7 @@ export function SpotifyView() {
     }
   };
 
-  const effectiveVolume = volumeDraft ?? playback.volumePercent ?? 50;
+  const effectiveVolume = volumeDraft ?? (playback.isMuted ? 0 : (playback.volumePercent ?? 70));
   const activeError = feedback?.kind === "error" ? feedback.text : errorMessage;
   const activeInfo = feedback?.kind === "info" ? feedback.text : null;
 
@@ -484,37 +491,41 @@ export function SpotifyView() {
               </p>
             </div>
 
-            {/* Progresso */}
+            {/* Progresso interativo sem delay (funciona tanto em Windows SMTC quanto em Spotify Web API) */}
             <div className="mt-1 flex items-center gap-3">
               <span className="tabular-nums text-[11px] text-[#8888A0]">
-                {formatTrackTime(playback.progressMs)}
+                {formatTrackTime(displayProgressMs)}
               </span>
-              {auth.connected && playback.source === "spotify-api" && playback.durationMs > 0 ? (
+              {playback.durationMs > 0 ? (
                 <input
                   type="range"
                   aria-label="Posição da música"
                   min={0}
                   max={playback.durationMs}
-                  value={Math.min(playback.progressMs, playback.durationMs)}
-                  onChange={(e) => {
-                    void seekTo(Number(e.target.value)).catch((err) =>
-                      showError(err, "Erro ao buscar posição na música.")
-                    );
+                  value={Math.min(displayProgressMs, playback.durationMs)}
+                  onChange={(e) => setSeekDraftMs(Number(e.target.value))}
+                  onMouseUp={() => {
+                    if (seekDraftMs !== null) {
+                      const target = seekDraftMs;
+                      setSeekDraftMs(null);
+                      void seekTo(target).catch((err) =>
+                        showError(err, "Erro ao buscar posição na música.")
+                      );
+                    }
                   }}
-                  className="h-1.5 flex-1 cursor-pointer accent-[#1DB954]"
+                  onKeyUp={() => {
+                    if (seekDraftMs !== null) {
+                      const target = seekDraftMs;
+                      setSeekDraftMs(null);
+                      void seekTo(target).catch((err) =>
+                        showError(err, "Erro ao buscar posição na música.")
+                      );
+                    }
+                  }}
+                  className="h-1.5 flex-1 cursor-pointer accent-white"
                 />
               ) : (
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
-                  <div
-                    className="h-full rounded-full bg-[#1DB954] transition-[width] duration-300"
-                    style={{
-                      width:
-                        playback.durationMs > 0
-                          ? `${Math.min(100, Math.round((playback.progressMs / playback.durationMs) * 100))}%`
-                          : "0%",
-                    }}
-                  />
-                </div>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.08]" />
               )}
               <span className="tabular-nums text-[11px] text-[#8888A0]">
                 {formatTrackTime(playback.durationMs)}
@@ -626,9 +637,22 @@ export function SpotifyView() {
               )}
             </div>
 
-            {auth.connected && (
+            {(auth.connected || playback.available) && (
               <div className="flex items-center gap-2">
-                <Volume2 className="h-3.5 w-3.5 text-[#8E8EA6]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    void toggleMute().catch((err) => showError(err, "Erro ao alternar mudo."));
+                  }}
+                  aria-label={playback.isMuted || effectiveVolume === 0 ? "Ativar som do Spotify" : "Silenciar Spotify"}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-[#9898AD] hover:bg-white/[0.08] hover:text-white"
+                >
+                  {playback.isMuted || effectiveVolume === 0 ? (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  )}
+                </button>
                 <input
                   type="range"
                   aria-label="Volume do Spotify"
@@ -654,7 +678,7 @@ export function SpotifyView() {
                       );
                     }
                   }}
-                  className="h-1.5 w-28 cursor-pointer accent-[#1DB954]"
+                  className="h-1.5 w-28 cursor-pointer accent-white"
                 />
                 <span className="tabular-nums w-8 text-right text-[11px] text-[#9898AD]">
                   {effectiveVolume}%

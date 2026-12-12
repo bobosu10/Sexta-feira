@@ -52,6 +52,10 @@ vi.mock("@/lib/tauriBridge", () => ({
   onAgendaAlert: vi.fn().mockResolvedValue(null),
   getSpotifySmtcStatus: vi.fn().mockResolvedValue(null),
   controlSpotifySmtc: vi.fn().mockResolvedValue(true),
+  seekSpotifySmtc: vi.fn().mockResolvedValue(true),
+  getSpotifyAudioPeak: vi.fn().mockResolvedValue(0),
+  setSpotifyAudioVolume: vi.fn().mockResolvedValue(70),
+  setSpotifyAudioMute: vi.fn().mockResolvedValue(true),
   broadcastSpotifyChanged: vi.fn().mockResolvedValue(undefined),
   onSpotifyChanged: vi.fn().mockResolvedValue(null),
   cancelSpotifyOAuth: vi.fn().mockResolvedValue(undefined),
@@ -520,10 +524,13 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     }
   });
 
-  it("exibe indicador compacto e mini-player do Spotify na Ilha com controles ao vivo", async () => {
+  it("exibe modo repouso estilo Apple (capa + ondas ao vivo) e mini-player verde Spotify com seek e volume", async () => {
     const user = userEvent.setup();
     const mockControl = vi.fn().mockResolvedValue(undefined);
     const mockLike = vi.fn().mockResolvedValue(undefined);
+    const mockSeek = vi.fn().mockResolvedValue(undefined);
+    const mockVolume = vi.fn().mockResolvedValue(undefined);
+    const mockMute = vi.fn().mockResolvedValue(undefined);
     const mockRefresh = vi.fn().mockResolvedValue({ ...EMPTY_SPOTIFY_PLAYBACK });
 
     useSpotifyStore.setState({
@@ -537,36 +544,66 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
         trackId: "trk-99",
         title: "Starboy",
         artist: "The Weeknd",
+        artworkUrl: "data:image/png;base64,AAAA",
         isPlaying: true,
         progressMs: 30_000,
         durationMs: 230_000,
+        syncedAtMs: Date.now(),
+        volumePercent: 65,
+        isMuted: false,
       },
+      audioPeak: 0.72,
       runControl: mockControl,
       toggleLikeCurrent: mockLike,
+      seekTo: mockSeek,
+      setVolume: mockVolume,
+      toggleMute: mockMute,
       refreshPlayback: mockRefresh,
     });
 
     render(<DynamicIsland />);
 
-    // Modo compacto exibe indicador verde com a música tocando
-    expect(screen.getByTestId("island-compact-spotify")).toHaveTextContent("Starboy");
+    // Modo repouso estilo Apple: capa da música + ondas de áudio ao vivo sem poluição visual
+    const compactSpotify = screen.getByTestId("island-compact-spotify");
+    expect(compactSpotify).toHaveAttribute("aria-label", expect.stringContaining("Starboy"));
+    expect(within(compactSpotify).getByAltText("Capa de Starboy")).toBeInTheDocument();
+    expect(within(compactSpotify).getByTestId("spotify-audio-waveform")).toBeInTheDocument();
 
-    // Expande e valida mini-player integrado + botões
+    // Expande e valida mini-player verde Spotify com controles brancos, barra de progresso interativa e volume
     await user.click(screen.getByRole("button", { name: /Expandir Ilha Dinâmica Sexta-Feira/i }));
     const miniPlayer = screen.getByTestId("island-spotify-miniplayer");
     expect(miniPlayer).toBeInTheDocument();
+    expect(miniPlayer.className).toContain("from-[#169244]");
     expect(within(miniPlayer).getByText("Starboy")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /Pausar Spotify/i }));
+    const pauseBtn = within(miniPlayer).getByRole("button", { name: /Pausar Spotify/i });
+    expect(pauseBtn.className).toContain("bg-white");
+    await user.click(pauseBtn);
     expect(mockControl).toHaveBeenCalledWith("pause");
 
-    await user.click(screen.getByRole("button", { name: /Próxima música no Spotify/i }));
+    await user.click(within(miniPlayer).getByRole("button", { name: /Próxima música no Spotify/i }));
     expect(mockControl).toHaveBeenCalledWith("next");
 
-    await user.click(screen.getByRole("button", { name: /Curtir música no Spotify/i }));
+    await user.click(within(miniPlayer).getByRole("button", { name: /Curtir música no Spotify/i }));
     expect(mockLike).toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: /Abrir painel completo do Spotify no Hub/i }));
+    // Volume (silenciar + slider)
+    await user.click(within(miniPlayer).getByRole("button", { name: /Silenciar Spotify/i }));
+    expect(mockMute).toHaveBeenCalled();
+
+    const volumeSlider = within(miniPlayer).getByRole("slider", { name: /Volume do Spotify/i });
+    fireEvent.keyDown(volumeSlider, { key: "ArrowUp" });
+    expect(mockVolume).toHaveBeenCalledWith(70);
+
+    // Barra de progresso interativa (seek)
+    const progressSlider = within(miniPlayer).getByRole("slider", { name: /Progresso da música/i });
+    fireEvent.keyDown(progressSlider, { key: "ArrowRight" });
+    expect(mockSeek).toHaveBeenCalled();
+    expect(mockSeek.mock.calls[0][0]).toBeGreaterThanOrEqual(35_000);
+
+    await user.click(
+      within(miniPlayer).getByRole("button", { name: /Abrir painel completo do Spotify no Hub/i })
+    );
     expect(mockOpenHubWindow).toHaveBeenCalledWith("spotify");
   });
 });

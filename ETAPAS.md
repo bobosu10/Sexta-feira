@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.10.1`  
+> **Versão atual:** `0.10.2`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -75,12 +75,13 @@
 - [x] Adicionar animação interativa de carinho ao clicar no pet (squish, olhos felizes `^ ^`, bochechas rosadas, estrelinhas subindo e som suave) + rastreamento expressivo do mouse pelos olhos e micro-inclinação com `useSpring` sem re-renders na Ilha e no Hub (`v0.9.8`)
 - [x] Ajustar atalho global `Ctrl + Shift + Espaço` para trazer a Ilha à frente no modo padrão compacto (sem expandir o chat automaticamente), com dispensa ao clicar fora, `Esc` ou repetir o atalho (`v0.9.9`)
 
-## Etapa 9 — Integração com o Spotify (`v0.10.0` → `v0.10.1`)
+## Etapa 9 — Integração com o Spotify (`v0.10.0` → `v0.10.2`)
 - [x] Camada nativa Windows (SMTC via WinRT/Rust): detectar música atual do Spotify (título, artista, capa, estado) e controlar Play/Pause, Próxima e Anterior instantaneamente sem exigir login
 - [x] Autenticação segura Spotify Web API (OAuth 2.0 PKCE + callback local efêmero no Rust + refresh automático de tokens no SQLite local)
 - [x] Adicionar ícone do Spotify ao lado de Investimentos/Financeiro na barra superior da Ilha (com mini-player integrado) e na sidebar do Hub (nova aba dedicada `Spotify` com playlists, busca, curtir, volume e dispositivos)
 - [x] Integrar comandos de música na Inteligência Híbrida (Modo Sem IA + *tool calling* da IA na Nuvem e voz) + testes automatizados (`pnpm verify`)
 - [x] Integrar o posicionamento da Ilha Dinâmica rente ao topo da tela em formato Notch com curvas côncavas laterais sincronizadas em todos os estados (`v0.10.1`)
+- [x] Refinar visual Spotify na Ilha e Hub: fundo verde com barra/controles brancos, controle de volume nativo WASAPI + Web API, barra de progresso sem delay e interativa (seek SMTC/API) e modo repouso estilo Apple com capa + ondas ao vivo no ritmo da música (`v0.10.2`)
 
 ## Etapa 10 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações quando inativo

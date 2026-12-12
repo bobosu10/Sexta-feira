@@ -3,8 +3,11 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::State;
+
+/// Diferenca entre 1601-01-01 (epoca Windows FILETIME/WinRT DateTime) e 1970-01-01 em ticks de 100ns
+const WINDOWS_EPOCH_OFFSET_100NS: i64 = 116_444_736_000_000_000;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -20,6 +23,9 @@ pub struct SmtcStatus {
     pub thumbnail_data_url: Option<String>,
     pub position_ms: Option<u64>,
     pub duration_ms: Option<u64>,
+    pub volume_percent: Option<u8>,
+    pub is_muted: Option<bool>,
+    pub audio_peak: Option<f32>,
 }
 
 impl Default for SmtcStatus {
@@ -36,6 +42,9 @@ impl Default for SmtcStatus {
             thumbnail_data_url: None,
             position_ms: None,
             duration_ms: None,
+            volume_percent: None,
+            is_muted: None,
+            audio_peak: None,
         }
     }
 }
@@ -51,6 +60,41 @@ pub struct SpotifyOAuthCancelState(pub Arc<AtomicBool>);
 
 pub fn is_spotify_aumid(aumid: &str) -> bool {
     aumid.to_ascii_lowercase().contains("spotify")
+}
+
+pub fn current_windows_ticks_100ns() -> i64 {
+    let since_unix = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    let unix_100ns = (since_unix.as_secs() as i64)
+        .saturating_mul(10_000_000)
+        .saturating_add((since_unix.subsec_nanos() / 100) as i64);
+    unix_100ns.saturating_add(WINDOWS_EPOCH_OFFSET_100NS)
+}
+
+/// Interpola a posicao real da musica somando o tempo decorrido desde LastUpdatedTime do SMTC
+/// enquanto a faixa estiver tocando, eliminando o atraso tipico de 5-15s do SMTC no Windows.
+pub fn interpolate_smtc_position_ms(
+    base_pos_ms: u64,
+    duration_ms: Option<u64>,
+    last_updated_100ns: i64,
+    now_100ns: i64,
+    is_playing: bool,
+) -> u64 {
+    let mut pos = base_pos_ms;
+    if is_playing && last_updated_100ns > 0 && now_100ns > last_updated_100ns {
+        let elapsed_ms = ((now_100ns - last_updated_100ns) / 10_000) as u64;
+        // Limite de seguranca contra relogio desajustado (maximo 30 minutos de extrapolacao)
+        if elapsed_ms < 1_800_000 {
+            pos = pos.saturating_add(elapsed_ms);
+        }
+    }
+    if let Some(dur) = duration_ms {
+        if dur > 0 {
+            return pos.min(dur);
+        }
+    }
+    pos
 }
 
 pub fn encode_base64(bytes: &[u8]) -> String {
@@ -152,7 +196,9 @@ pub fn parse_oauth_callback_request(
         let detail = error_description
             .filter(|d| !d.is_empty())
             .unwrap_or_else(|| err.clone());
-        return Err(format!("Autorização do Spotify negada ou cancelada ({detail})."));
+        return Err(format!(
+            "Autorização do Spotify negada ou cancelada ({detail})."
+        ));
     }
 
     let returned_state = state.unwrap_or_default();
@@ -185,14 +231,25 @@ pub fn validate_external_url(url: &str) -> Result<(), String> {
 
 #[cfg(windows)]
 mod win_smtc {
-    use super::{encode_base64, is_spotify_aumid, SmtcStatus};
+    use super::{
+        current_windows_ticks_100ns, encode_base64, interpolate_smtc_position_ms, is_spotify_aumid,
+        SmtcStatus,
+    };
+    use windows::core::Interface;
     use windows::Media::Control::{
         GlobalSystemMediaTransportControlsSession,
         GlobalSystemMediaTransportControlsSessionManager,
         GlobalSystemMediaTransportControlsSessionPlaybackStatus,
     };
     use windows::Storage::Streams::{DataReader, IRandomAccessStreamReference};
-    use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+    use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
+    use windows::Win32::Media::Audio::{
+        eConsole, eRender, AudioSessionStateActive, IAudioSessionControl2, IAudioSessionManager2,
+        IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator,
+    };
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_MULTITHREADED,
+    };
 
     fn ensure_com() {
         unsafe {
@@ -258,6 +315,248 @@ mod win_smtc {
         Some(format!("data:{mime};base64,{encoded}"))
     }
 
+    /// Le volume (0..100), estado de mudo e pico de audio (0.0..1.0) da sessao WASAPI do Spotify
+    /// (ou da sessao ativa de midia caso o Spotify esteja no navegador).
+    fn read_wasapi_audio_metrics() -> (Option<u8>, Option<bool>, Option<f32>) {
+        ensure_com();
+        unsafe {
+            let Ok(enumerator) =
+                CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL)
+            else {
+                return (None, None, None);
+            };
+            let Ok(device) = enumerator.GetDefaultAudioEndpoint(eRender, eConsole) else {
+                return (None, None, None);
+            };
+            let Ok(manager) = device.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None) else {
+                return (None, None, None);
+            };
+            let Ok(session_enum) = manager.GetSessionEnumerator() else {
+                return (None, None, None);
+            };
+            let Ok(count) = session_enum.GetCount() else {
+                return (None, None, None);
+            };
+
+            let mut spotify_vol: Option<u8> = None;
+            let mut spotify_mute: Option<bool> = None;
+            let mut spotify_peak: Option<f32> = None;
+
+            let mut active_vol: Option<u8> = None;
+            let mut active_mute: Option<bool> = None;
+            let mut active_peak: Option<f32> = None;
+
+            for i in 0..count {
+                let Ok(ctrl) = session_enum.GetSession(i) else {
+                    continue;
+                };
+                let Ok(ctrl2) = ctrl.cast::<IAudioSessionControl2>() else {
+                    continue;
+                };
+
+                let session_id = match ctrl2.GetSessionIdentifier() {
+                    Ok(pwstr) => {
+                        let s = pwstr.to_string().unwrap_or_default();
+                        CoTaskMemFree(Some(pwstr.as_ptr() as *const _));
+                        s
+                    }
+                    Err(_) => String::new(),
+                };
+
+                let is_spotify = is_spotify_aumid(&session_id);
+                let is_active = ctrl.GetState().ok() == Some(AudioSessionStateActive);
+
+                if !is_spotify && !is_active {
+                    continue;
+                }
+
+                let (vol_pct, muted) = match ctrl.cast::<ISimpleAudioVolume>() {
+                    Ok(simple_vol) => {
+                        let v = simple_vol
+                            .GetMasterVolume()
+                            .ok()
+                            .map(|f| (f.clamp(0.0, 1.0) * 100.0).round() as u8);
+                        let m = simple_vol.GetMute().ok().map(|b| b.as_bool());
+                        (v, m)
+                    }
+                    Err(_) => (None, None),
+                };
+
+                let peak = ctrl
+                    .cast::<IAudioMeterInformation>()
+                    .ok()
+                    .and_then(|meter| meter.GetPeakValue().ok())
+                    .map(|p| p.clamp(0.0, 1.0));
+
+                if is_spotify {
+                    if spotify_vol.is_none() {
+                        spotify_vol = vol_pct;
+                    }
+                    if spotify_mute.is_none() {
+                        spotify_mute = muted;
+                    }
+                    if let Some(p) = peak {
+                        spotify_peak = Some(spotify_peak.map_or(p, |prev| prev.max(p)));
+                    }
+                } else if is_active {
+                    if active_vol.is_none() {
+                        active_vol = vol_pct;
+                    }
+                    if active_mute.is_none() {
+                        active_mute = muted;
+                    }
+                    if let Some(p) = peak {
+                        active_peak = Some(active_peak.map_or(p, |prev| prev.max(p)));
+                    }
+                }
+            }
+
+            (
+                spotify_vol.or(active_vol),
+                spotify_mute.or(active_mute),
+                spotify_peak.or(active_peak),
+            )
+        }
+    }
+
+    pub fn read_audio_peak() -> f32 {
+        let (_, _, peak) = read_wasapi_audio_metrics();
+        peak.unwrap_or(0.0)
+    }
+
+    pub fn set_wasapi_volume(volume_percent: u8) -> Result<u8, String> {
+        ensure_com();
+        let clamped = volume_percent.min(100);
+        let scalar = (clamped as f32) / 100.0;
+
+        unsafe {
+            let enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+                    .map_err(|e| format!("WASAPI indisponível: {e}"))?;
+            let device = enumerator
+                .GetDefaultAudioEndpoint(eRender, eConsole)
+                .map_err(|e| format!("Dispositivo de áudio padrão indisponível: {e}"))?;
+            let manager: IAudioSessionManager2 = device
+                .Activate(CLSCTX_ALL, None)
+                .map_err(|e| format!("Gerenciador de sessões de áudio indisponível: {e}"))?;
+            let session_enum = manager
+                .GetSessionEnumerator()
+                .map_err(|e| format!("Erro ao listar sessões de áudio: {e}"))?;
+            let count = session_enum.GetCount().unwrap_or(0);
+
+            let mut applied_spotify = false;
+            let mut fallback_active: Vec<ISimpleAudioVolume> = Vec::new();
+
+            for i in 0..count {
+                let Ok(ctrl) = session_enum.GetSession(i) else {
+                    continue;
+                };
+                let Ok(ctrl2) = ctrl.cast::<IAudioSessionControl2>() else {
+                    continue;
+                };
+                let session_id = match ctrl2.GetSessionIdentifier() {
+                    Ok(pwstr) => {
+                        let s = pwstr.to_string().unwrap_or_default();
+                        CoTaskMemFree(Some(pwstr.as_ptr() as *const _));
+                        s
+                    }
+                    Err(_) => String::new(),
+                };
+                let Ok(simple_vol) = ctrl.cast::<ISimpleAudioVolume>() else {
+                    continue;
+                };
+
+                if is_spotify_aumid(&session_id) {
+                    let _ = simple_vol.SetMasterVolume(scalar, std::ptr::null());
+                    if clamped > 0 {
+                        let _ = simple_vol.SetMute(false, std::ptr::null());
+                    }
+                    applied_spotify = true;
+                } else if ctrl.GetState().ok() == Some(AudioSessionStateActive) {
+                    fallback_active.push(simple_vol);
+                }
+            }
+
+            if !applied_spotify {
+                if fallback_active.is_empty() {
+                    return Err(
+                        "Nenhuma sessão de áudio ativa do Spotify encontrada no Windows.".into(),
+                    );
+                }
+                for simple_vol in fallback_active {
+                    let _ = simple_vol.SetMasterVolume(scalar, std::ptr::null());
+                    if clamped > 0 {
+                        let _ = simple_vol.SetMute(false, std::ptr::null());
+                    }
+                }
+            }
+        }
+
+        Ok(clamped)
+    }
+
+    pub fn set_wasapi_mute(muted: bool) -> Result<bool, String> {
+        ensure_com();
+        unsafe {
+            let enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+                    .map_err(|e| format!("WASAPI indisponível: {e}"))?;
+            let device = enumerator
+                .GetDefaultAudioEndpoint(eRender, eConsole)
+                .map_err(|e| format!("Dispositivo de áudio padrão indisponível: {e}"))?;
+            let manager: IAudioSessionManager2 = device
+                .Activate(CLSCTX_ALL, None)
+                .map_err(|e| format!("Gerenciador de sessões de áudio indisponível: {e}"))?;
+            let session_enum = manager
+                .GetSessionEnumerator()
+                .map_err(|e| format!("Erro ao listar sessões de áudio: {e}"))?;
+            let count = session_enum.GetCount().unwrap_or(0);
+
+            let mut applied_spotify = false;
+            let mut fallback_active: Vec<ISimpleAudioVolume> = Vec::new();
+
+            for i in 0..count {
+                let Ok(ctrl) = session_enum.GetSession(i) else {
+                    continue;
+                };
+                let Ok(ctrl2) = ctrl.cast::<IAudioSessionControl2>() else {
+                    continue;
+                };
+                let session_id = match ctrl2.GetSessionIdentifier() {
+                    Ok(pwstr) => {
+                        let s = pwstr.to_string().unwrap_or_default();
+                        CoTaskMemFree(Some(pwstr.as_ptr() as *const _));
+                        s
+                    }
+                    Err(_) => String::new(),
+                };
+                let Ok(simple_vol) = ctrl.cast::<ISimpleAudioVolume>() else {
+                    continue;
+                };
+
+                if is_spotify_aumid(&session_id) {
+                    let _ = simple_vol.SetMute(muted, std::ptr::null());
+                    applied_spotify = true;
+                } else if ctrl.GetState().ok() == Some(AudioSessionStateActive) {
+                    fallback_active.push(simple_vol);
+                }
+            }
+
+            if !applied_spotify {
+                if fallback_active.is_empty() {
+                    return Err(
+                        "Nenhuma sessão de áudio ativa do Spotify encontrada no Windows.".into(),
+                    );
+                }
+                for simple_vol in fallback_active {
+                    let _ = simple_vol.SetMute(muted, std::ptr::null());
+                }
+            }
+        }
+
+        Ok(muted)
+    }
+
     pub fn read_status() -> Result<SmtcStatus, String> {
         ensure_com();
         let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()
@@ -319,13 +618,35 @@ mod win_smtc {
 
         let (position_ms, duration_ms) = match session.GetTimelineProperties() {
             Ok(tl) => {
-                let pos = tl.Position().ok().map(|t| (t.Duration.max(0) as u64) / 10_000);
-                let end = tl.EndTime().ok().map(|t| (t.Duration.max(0) as u64) / 10_000);
+                let base_pos = tl
+                    .Position()
+                    .ok()
+                    .map(|t| (t.Duration.max(0) as u64) / 10_000);
+                let end = tl
+                    .EndTime()
+                    .ok()
+                    .map(|t| (t.Duration.max(0) as u64) / 10_000);
                 let dur = end.filter(|d| *d > 0);
-                (pos, dur)
+                let last_updated_100ns = tl
+                    .LastUpdatedTime()
+                    .ok()
+                    .map(|dt| dt.UniversalTime)
+                    .unwrap_or(0);
+                let interpolated = base_pos.map(|p| {
+                    interpolate_smtc_position_ms(
+                        p,
+                        dur,
+                        last_updated_100ns,
+                        current_windows_ticks_100ns(),
+                        is_playing,
+                    )
+                });
+                (interpolated, dur)
             }
             Err(_) => (None, None),
         };
+
+        let (volume_percent, is_muted, audio_peak) = read_wasapi_audio_metrics();
 
         Ok(SmtcStatus {
             available: !title.trim().is_empty() || is_spotify,
@@ -339,6 +660,9 @@ mod win_smtc {
             thumbnail_data_url,
             position_ms,
             duration_ms,
+            volume_percent,
+            is_muted,
+            audio_peak,
         })
     }
 
@@ -350,7 +674,10 @@ mod win_smtc {
             .map_err(|e| format!("Falha ao acessar sessões de mídia do Windows: {e}"))?;
 
         let Some((session, _, _)) = pick_session(&manager) else {
-            return Err("Nenhuma sessão de mídia ativa encontrada no Windows. Abra o Spotify primeiro.".into());
+            return Err(
+                "Nenhuma sessão de mídia ativa encontrada no Windows. Abra o Spotify primeiro."
+                    .into(),
+            );
         };
 
         let ok = match action {
@@ -379,6 +706,24 @@ mod win_smtc {
 
         Ok(ok)
     }
+
+    pub fn seek_position(position_ms: u64) -> Result<bool, String> {
+        ensure_com();
+        let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()
+            .map_err(|e| format!("SMTC indisponível: {e}"))?
+            .join()
+            .map_err(|e| format!("Falha ao acessar sessões de mídia do Windows: {e}"))?;
+
+        let Some((session, _, _)) = pick_session(&manager) else {
+            return Err("Nenhuma sessão de mídia ativa encontrada no Windows.".into());
+        };
+
+        let ticks = (position_ms as i64).saturating_mul(10_000);
+        session
+            .TryChangePlaybackPositionAsync(ticks)
+            .and_then(|op| op.join())
+            .map_err(|e| format!("Não foi possível avançar a música via Windows SMTC: {e}"))
+    }
 }
 
 #[cfg(not(windows))]
@@ -391,6 +736,22 @@ mod win_smtc {
 
     pub fn send_control(_action: &str) -> Result<bool, String> {
         Err("Controle SMTC nativo está disponível apenas no Windows.".into())
+    }
+
+    pub fn seek_position(_position_ms: u64) -> Result<bool, String> {
+        Err("Seek SMTC nativo está disponível apenas no Windows.".into())
+    }
+
+    pub fn read_audio_peak() -> f32 {
+        0.0
+    }
+
+    pub fn set_wasapi_volume(_volume_percent: u8) -> Result<u8, String> {
+        Err("Controle de volume WASAPI está disponível apenas no Windows.".into())
+    }
+
+    pub fn set_wasapi_mute(_muted: bool) -> Result<bool, String> {
+        Err("Controle de mudo WASAPI está disponível apenas no Windows.".into())
     }
 }
 
@@ -406,6 +767,34 @@ pub async fn spotify_smtc_control(action: String) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || win_smtc::send_control(&action))
         .await
         .map_err(|e| format!("Erro interno ao controlar mídia: {e}"))?
+}
+
+#[tauri::command]
+pub async fn spotify_smtc_seek(position_ms: u64) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || win_smtc::seek_position(position_ms))
+        .await
+        .map_err(|e| format!("Erro interno ao alterar posição da música: {e}"))?
+}
+
+#[tauri::command]
+pub async fn spotify_audio_peak() -> Result<f32, String> {
+    tauri::async_runtime::spawn_blocking(win_smtc::read_audio_peak)
+        .await
+        .map_err(|e| format!("Erro interno ao ler nível de áudio: {e}"))
+}
+
+#[tauri::command]
+pub async fn spotify_audio_set_volume(volume_percent: u8) -> Result<u8, String> {
+    tauri::async_runtime::spawn_blocking(move || win_smtc::set_wasapi_volume(volume_percent))
+        .await
+        .map_err(|e| format!("Erro interno ao ajustar volume do Spotify: {e}"))?
+}
+
+#[tauri::command]
+pub async fn spotify_audio_set_mute(muted: bool) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || win_smtc::set_wasapi_mute(muted))
+        .await
+        .map_err(|e| format!("Erro interno ao silenciar Spotify: {e}"))?
 }
 
 #[tauri::command]
@@ -439,7 +828,9 @@ pub async fn spotify_oauth_listen(
                 return Err("Login do Spotify cancelado pelo usuário.".into());
             }
             if started.elapsed() >= max_wait {
-                return Err("Tempo limite esgotado aguardando confirmação do Spotify no navegador.".into());
+                return Err(
+                    "Tempo limite esgotado aguardando confirmação do Spotify no navegador.".into(),
+                );
             }
 
             match listener.accept() {
@@ -452,7 +843,9 @@ pub async fn spotify_oauth_listen(
                     // Ignora requisicoes secundarias do navegador (ex: /favicon.ico)
                     let first_line = request.lines().next().unwrap_or("");
                     if first_line.contains("/favicon.ico") {
-                        let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                        let _ = stream.write_all(
+                            b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                        );
                         let _ = stream.flush();
                         continue;
                     }
@@ -551,6 +944,29 @@ mod tests {
         assert!(is_spotify_aumid("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"));
         assert!(!is_spotify_aumid("msedge.exe"));
         assert!(!is_spotify_aumid("chrome.exe"));
+    }
+
+    #[test]
+    fn interpolates_smtc_timeline_eliminating_lag_when_playing() {
+        let t0 = 133_000_000_000_000_000i64;
+        // 8.5 segundos depois (85_000_000 ticks de 100ns)
+        let t1 = t0 + 85_000_000;
+
+        // Tocando: soma 8500ms aos 60000ms reportados
+        assert_eq!(
+            interpolate_smtc_position_ms(60_000, Some(240_000), t0, t1, true),
+            68_500
+        );
+        // Pausado: mantem exatamente 60000ms
+        assert_eq!(
+            interpolate_smtc_position_ms(60_000, Some(240_000), t0, t1, false),
+            60_000
+        );
+        // Nunca ultrapassa a duracao total da faixa
+        assert_eq!(
+            interpolate_smtc_position_ms(236_000, Some(240_000), t0, t1, true),
+            240_000
+        );
     }
 
     #[test]

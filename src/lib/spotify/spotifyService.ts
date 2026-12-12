@@ -3,6 +3,9 @@ import {
   controlSpotifySmtc,
   getSpotifySmtcStatus,
   isTauriRuntime,
+  seekSpotifySmtc,
+  setSpotifyAudioMute,
+  setSpotifyAudioVolume,
 } from "@/lib/tauriBridge";
 import {
   checkSpotifyTrackSaved,
@@ -37,7 +40,10 @@ export interface UnifiedSpotifyPlayback {
   isPlaying: boolean;
   progressMs: number;
   durationMs: number;
+  syncedAtMs: number;
   volumePercent: number | null;
+  isMuted: boolean;
+  audioPeak: number;
   shuffleState: boolean;
   repeatState: "off" | "context" | "track";
   deviceId: string | null;
@@ -59,7 +65,10 @@ export const EMPTY_SPOTIFY_PLAYBACK: UnifiedSpotifyPlayback = {
   isPlaying: false,
   progressMs: 0,
   durationMs: 0,
+  syncedAtMs: 0,
   volumePercent: null,
+  isMuted: false,
+  audioPeak: 0,
   shuffleState: false,
   repeatState: "off",
   deviceId: null,
@@ -102,7 +111,10 @@ export async function getUnifiedSpotifyPlayback(): Promise<UnifiedSpotifyPlaybac
           isPlaying: apiState.isPlaying,
           progressMs: apiState.progressMs,
           durationMs: apiState.durationMs,
-          volumePercent: apiState.device?.volumePercent ?? null,
+          syncedAtMs: Date.now(),
+          volumePercent: apiState.device?.volumePercent ?? smtc?.volumePercent ?? null,
+          isMuted: smtc?.isMuted ?? (apiState.device?.volumePercent === 0),
+          audioPeak: smtc?.audioPeak ?? 0,
           shuffleState: apiState.shuffleState,
           repeatState: apiState.repeatState,
           deviceId: apiState.device?.id ?? null,
@@ -130,7 +142,10 @@ export async function getUnifiedSpotifyPlayback(): Promise<UnifiedSpotifyPlaybac
       isPlaying: smtc.isPlaying,
       progressMs: smtc.positionMs ?? 0,
       durationMs: smtc.durationMs ?? 0,
-      volumePercent: null,
+      syncedAtMs: Date.now(),
+      volumePercent: smtc.volumePercent ?? null,
+      isMuted: smtc.isMuted ?? false,
+      audioPeak: smtc.audioPeak ?? 0,
       shuffleState: false,
       repeatState: "off",
       deviceId: null,
@@ -253,11 +268,69 @@ export async function likeCurrentSpotifyTrack(): Promise<string> {
   return `"${playback.track.name}" (${playback.track.artists}) adicionada às suas Músicas Curtidas!`;
 }
 
+export async function seekHybridSpotify(positionMs: number): Promise<void> {
+  const clamped = Math.max(0, Math.round(positionMs));
+  const auth = await loadSpotifyAuth();
+
+  if (auth.connected) {
+    try {
+      await spotifyApiSeek(clamped);
+      await broadcastSpotifyChanged();
+      return;
+    } catch (err) {
+      const canFallback =
+        isTauriRuntime() &&
+        err instanceof SpotifyApiError &&
+        (err.status === 403 || err.status === 404);
+      if (!canFallback) throw err;
+    }
+  }
+
+  await seekSpotifySmtc(clamped);
+  await broadcastSpotifyChanged();
+}
+
 export async function setSpotifyVolumeHybrid(volumePercent: number): Promise<string> {
   const clamped = Math.max(0, Math.min(100, Math.round(volumePercent)));
-  await spotifyApiSetVolume(clamped);
+  const auth = await loadSpotifyAuth();
+
+  if (auth.connected) {
+    try {
+      await spotifyApiSetVolume(clamped);
+      await broadcastSpotifyChanged();
+      return `Volume do Spotify ajustado para ${clamped}%.`;
+    } catch (err) {
+      const canFallback =
+        isTauriRuntime() &&
+        err instanceof SpotifyApiError &&
+        (err.status === 403 || err.status === 404);
+      if (!canFallback) throw err;
+    }
+  }
+
+  await setSpotifyAudioVolume(clamped);
   await broadcastSpotifyChanged();
   return `Volume do Spotify ajustado para ${clamped}%.`;
+}
+
+export async function setSpotifyMuteHybrid(
+  muted: boolean,
+  restoreVolumePercent = 65
+): Promise<boolean> {
+  if (isTauriRuntime()) {
+    await setSpotifyAudioMute(muted);
+    await broadcastSpotifyChanged();
+    return muted;
+  }
+
+  const auth = await loadSpotifyAuth();
+  if (auth.connected) {
+    await spotifyApiSetVolume(muted ? 0 : Math.max(10, restoreVolumePercent));
+    await broadcastSpotifyChanged();
+    return muted;
+  }
+
+  throw new Error("Controle de mudo disponível no app desktop ou com conta Spotify conectada.");
 }
 
 export {

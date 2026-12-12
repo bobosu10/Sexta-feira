@@ -27,6 +27,7 @@ import { MiniMascotSquad } from "@/components/mascot/MiniMascotSquad";
 import { IslandIntroStage } from "@/components/island/IslandIntroStage";
 import { IslandSpotifyMiniPlayer } from "@/components/island/IslandSpotifyMiniPlayer";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
+import { SpotifyWaveform } from "@/components/spotify/SpotifyWaveform";
 import { useAgendaAlertWatcher } from "@/hooks/useAgendaAlertWatcher";
 import { useSpotifyPoller } from "@/hooks/useSpotifyPoller";
 import { useWorkoutTimerTick } from "@/hooks/useWorkoutTimerTick";
@@ -152,19 +153,35 @@ export function DynamicIsland() {
   });
 
   useAgendaAlertWatcher();
-  useSpotifyPoller({ active: isExpanded });
   const activeAlert = useAgendaAlertStore((s) => s.activeAlert);
   const dismissAlert = useAgendaAlertStore((s) => s.dismissAlert);
   const spotifyAuth = useSpotifyStore((s) => s.auth);
   const spotifyPlayback = useSpotifyStore((s) => s.playback);
+  const spotifyAudioPeak = useSpotifyStore((s) => s.audioPeak);
   const spotifyBusy = useSpotifyStore((s) => s.actionBusy);
   const runSpotifyControl = useSpotifyStore((s) => s.runControl);
+  const seekSpotify = useSpotifyStore((s) => s.seekTo);
+  const setSpotifyVolume = useSpotifyStore((s) => s.setVolume);
+  const toggleSpotifyMute = useSpotifyStore((s) => s.toggleMute);
   const toggleSpotifyLike = useSpotifyStore((s) => s.toggleLikeCurrent);
 
   const hasActiveTimer = workoutTimer.status !== "idle";
   const hasActiveAlert = activeAlert !== null;
   const hasActiveSpotify = spotifyPlayback.available;
   const isSpotifyPlayingCompact = spotifyPlayback.available && spotifyPlayback.isPlaying;
+  const showAppleCompactMusic =
+    !isExpanded &&
+    !isIntroPlaying &&
+    !isHubReturning &&
+    !hasActiveAlert &&
+    !hasActiveTimer &&
+    !IMPORTANT_BADGE_STATES.has(mascotState) &&
+    isSpotifyPlayingCompact;
+
+  useSpotifyPoller({
+    active: isExpanded,
+    sampleAudioPeak: showAppleCompactMusic,
+  });
 
   const handleDismissAlert = () => {
     dismissAlert();
@@ -535,6 +552,28 @@ export function DynamicIsland() {
     });
   };
 
+  const handleSpotifySeek = (positionMs: number) => {
+    void seekSpotify(positionMs).catch((err) => {
+      const msg = err instanceof Error ? err.message : "Não foi possível alterar o ponto da música.";
+      showTransientError(msg);
+    });
+  };
+
+  const handleSpotifyVolume = (volumePercent: number) => {
+    void setSpotifyVolume(volumePercent).catch((err) => {
+      const msg = err instanceof Error ? err.message : "Não foi possível ajustar o volume do Spotify.";
+      showTransientError(msg);
+    });
+  };
+
+  const handleSpotifyMute = () => {
+    soundEngine.play("tick", muted);
+    void toggleSpotifyMute().catch((err) => {
+      const msg = err instanceof Error ? err.message : "Não foi possível alternar mudo no Spotify.";
+      showTransientError(msg);
+    });
+  };
+
   const handleInputChange = (value: string) => {
     setCommandText(value);
     if (value.trim().length > 0) {
@@ -769,8 +808,8 @@ export function DynamicIsland() {
                     ? "h-[48px] w-[332px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
                     : hasActiveTimer
                       ? "h-[48px] w-[310px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
-                      : isSpotifyPlayingCompact
-                        ? "h-[48px] w-[326px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
+                      : showAppleCompactMusic
+                        ? "h-[48px] w-[236px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
                         : "h-[48px] w-[264px] cursor-pointer rounded-t-none rounded-b-[22px] px-3"
           }`}
           style={{
@@ -841,67 +880,91 @@ export function DynamicIsland() {
               }}
               className="relative z-10 flex h-full w-full items-center justify-between gap-2"
             >
-              <div className="flex items-center gap-2.5">
-                <div className="relative">
-                  <MascotRenderer state={mascotState} size={32} trackPointer={isHovered} />
-                </div>
+              {showAppleCompactMusic ? (
+                /* Modo repouso estilo Apple Dynamic Island: capa da musica à esquerda + ondas ao vivo à direita */
+                <div
+                  data-testid="island-compact-spotify"
+                  aria-label={`Tocando agora: ${spotifyPlayback.title}${spotifyPlayback.artist ? ` — ${spotifyPlayback.artist}` : ""}`}
+                  title={`${spotifyPlayback.title}${spotifyPlayback.artist ? ` — ${spotifyPlayback.artist}` : ""}`}
+                  className="flex h-full w-full items-center justify-between gap-3 px-0.5"
+                >
+                  <div className="h-[30px] w-[30px] shrink-0 overflow-hidden rounded-[8px] bg-[#142018] shadow-sm ring-1 ring-white/15">
+                    {spotifyPlayback.artworkUrl ? (
+                      <img
+                        src={spotifyPlayback.artworkUrl}
+                        alt={`Capa de ${spotifyPlayback.title}`}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-[#148A3E] text-white">
+                        <SpotifyIcon className="h-4 w-4" />
+                      </div>
+                    )}
+                  </div>
 
-                <div className="flex flex-col justify-center leading-tight">
-                  <span className="text-[12.5px] font-medium tracking-[-0.015em] text-[#F4F4F8]">
-                    Sexta-Feira
-                  </span>
-                  {showStatusBadge && (
-                    <span
-                      data-testid="island-compact-status"
-                      className="text-[10.5px] font-medium"
-                      style={{ color: meta.rimHex }}
-                    >
-                      {compactStatusLabel}
-                    </span>
-                  )}
+                  <SpotifyWaveform
+                    isPlaying={spotifyPlayback.isPlaying}
+                    peak={spotifyAudioPeak}
+                    className="pr-1"
+                  />
                 </div>
-              </div>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2.5">
+                    <div className="relative">
+                      <MascotRenderer state={mascotState} size={32} trackPointer={isHovered} />
+                    </div>
 
-              {/* Indicador compacto de lembrete Âmbar, timer ao vivo OU os 4 mini-mascotes orquestrados */}
-              <div className="flex items-center gap-2">
-                {activeAlert ? (
-                  <div
-                    data-testid="island-compact-alert"
-                    className="inline-flex max-w-[148px] items-center gap-1.5 rounded-full border border-amber-400/55 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200"
-                  >
-                    <BellRing className="h-3 w-3 shrink-0 animate-pulse text-amber-300" />
-                    <span className="truncate">{activeAlert.title}</span>
+                    <div className="flex flex-col justify-center leading-tight">
+                      <span className="text-[12.5px] font-medium tracking-[-0.015em] text-[#F4F4F8]">
+                        Sexta-Feira
+                      </span>
+                      {showStatusBadge && (
+                        <span
+                          data-testid="island-compact-status"
+                          className="text-[10.5px] font-medium"
+                          style={{ color: meta.rimHex }}
+                        >
+                          {compactStatusLabel}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                ) : hasActiveTimer ? (
-                  <div
-                    data-testid="island-compact-timer"
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold ${
-                      workoutTimer.status === "finished"
-                        ? "border-amber-400/50 bg-amber-500/20 text-amber-200"
-                        : workoutTimer.mode === "rest"
-                          ? "border-emerald-400/45 bg-emerald-500/18 text-emerald-200"
-                          : "border-violet-400/45 bg-violet-500/18 text-violet-200"
-                    }`}
-                  >
-                    <Timer className="h-3 w-3 shrink-0" />
-                    <span className="tabular-nums">
-                      {workoutTimer.status === "finished"
-                        ? "Pronto!"
-                        : formatDurationClock(timerSeconds)}
-                    </span>
+
+                  {/* Indicador compacto de lembrete Âmbar, timer ao vivo OU os 4 mini-mascotes orquestrados */}
+                  <div className="flex items-center gap-2">
+                    {activeAlert ? (
+                      <div
+                        data-testid="island-compact-alert"
+                        className="inline-flex max-w-[148px] items-center gap-1.5 rounded-full border border-amber-400/55 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200"
+                      >
+                        <BellRing className="h-3 w-3 shrink-0 animate-pulse text-amber-300" />
+                        <span className="truncate">{activeAlert.title}</span>
+                      </div>
+                    ) : hasActiveTimer ? (
+                      <div
+                        data-testid="island-compact-timer"
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold ${
+                          workoutTimer.status === "finished"
+                            ? "border-amber-400/50 bg-amber-500/20 text-amber-200"
+                            : workoutTimer.mode === "rest"
+                              ? "border-emerald-400/45 bg-emerald-500/18 text-emerald-200"
+                              : "border-violet-400/45 bg-violet-500/18 text-violet-200"
+                        }`}
+                      >
+                        <Timer className="h-3 w-3 shrink-0" />
+                        <span className="tabular-nums">
+                          {workoutTimer.status === "finished"
+                            ? "Pronto!"
+                            : formatDurationClock(timerSeconds)}
+                        </span>
+                      </div>
+                    ) : (
+                      <MiniMascotSquad state={mascotState} variant="compact" />
+                    )}
                   </div>
-                ) : isSpotifyPlayingCompact ? (
-                  <div
-                    data-testid="island-compact-spotify"
-                    className="inline-flex max-w-[148px] items-center gap-1.5 rounded-full border border-[#1DB954]/40 bg-[#1DB954]/14 px-2.5 py-1 text-[11px] font-medium text-[#A9F5C2]"
-                  >
-                    <SpotifyIcon className="h-3 w-3 shrink-0 text-[#1DB954]" />
-                    <span className="truncate">{spotifyPlayback.title || "Spotify"}</span>
-                  </div>
-                ) : (
-                  <MiniMascotSquad state={mascotState} variant="compact" />
-                )}
-              </div>
+                </>
+              )}
             </motion.div>
           ) : (
             /* ================= MODO EXPANDIDO (COMANDOS + CONTROLES) ================= */
@@ -1269,6 +1332,9 @@ export function DynamicIsland() {
                   connected={spotifyAuth.connected}
                   busy={spotifyBusy}
                   onControl={handleSpotifyControl}
+                  onSeek={handleSpotifySeek}
+                  onVolumeChange={handleSpotifyVolume}
+                  onToggleMute={handleSpotifyMute}
                   onToggleLike={handleSpotifyLike}
                   onOpenSpotifyTab={() => handleQuickTab("spotify")}
                 />

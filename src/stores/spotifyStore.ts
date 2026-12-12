@@ -8,11 +8,12 @@ import {
   controlHybridSpotify,
   EMPTY_SPOTIFY_PLAYBACK,
   getUnifiedSpotifyPlayback,
+  seekHybridSpotify,
+  setSpotifyMuteHybrid,
   setSpotifyTrackSaved,
-  spotifyApiSeek,
+  setSpotifyVolumeHybrid,
   spotifyApiSetRepeat,
   spotifyApiSetShuffle,
-  spotifyApiSetVolume,
   type HybridMediaAction,
   type UnifiedSpotifyPlayback,
 } from "@/lib/spotify/spotifyService";
@@ -21,15 +22,19 @@ import { broadcastSpotifyChanged } from "@/lib/tauriBridge";
 interface SpotifyStoreState {
   auth: SpotifyAuthState;
   playback: UnifiedSpotifyPlayback;
+  audioPeak: number;
+  lastNonZeroVolume: number;
   loading: boolean;
   actionBusy: boolean;
   errorMessage: string | null;
   lastSyncedAt: number;
+  setAudioPeak: (peak: number) => void;
   refreshAuth: () => Promise<SpotifyAuthState>;
   refreshPlayback: (silent?: boolean) => Promise<UnifiedSpotifyPlayback>;
   runControl: (action: HybridMediaAction) => Promise<void>;
   toggleLikeCurrent: () => Promise<void>;
   setVolume: (volumePercent: number) => Promise<void>;
+  toggleMute: () => Promise<void>;
   seekTo: (positionMs: number) => Promise<void>;
   toggleShuffle: () => Promise<void>;
   cycleRepeat: () => Promise<void>;
@@ -39,10 +44,17 @@ interface SpotifyStoreState {
 export const useSpotifyStore = create<SpotifyStoreState>((set, get) => ({
   auth: { ...EMPTY_SPOTIFY_AUTH },
   playback: { ...EMPTY_SPOTIFY_PLAYBACK },
+  audioPeak: 0,
+  lastNonZeroVolume: 70,
   loading: false,
   actionBusy: false,
   errorMessage: null,
   lastSyncedAt: 0,
+
+  setAudioPeak: (peak) => {
+    const safe = Number.isFinite(peak) ? Math.max(0, Math.min(1, peak)) : 0;
+    set({ audioPeak: safe });
+  },
 
   refreshAuth: async () => {
     const auth = await loadSpotifyAuth();
@@ -57,9 +69,16 @@ export const useSpotifyStore = create<SpotifyStoreState>((set, get) => ({
         loadSpotifyAuth(),
         getUnifiedSpotifyPlayback(),
       ]);
+      const nextNonZero =
+        typeof playback.volumePercent === "number" && playback.volumePercent > 0
+          ? playback.volumePercent
+          : get().lastNonZeroVolume;
+
       set({
         auth,
         playback,
+        audioPeak: playback.isPlaying ? playback.audioPeak : 0,
+        lastNonZeroVolume: nextNonZero,
         lastSyncedAt: Date.now(),
         ...(silent ? {} : { loading: false }),
       });
@@ -77,20 +96,48 @@ export const useSpotifyStore = create<SpotifyStoreState>((set, get) => ({
     set({ actionBusy: true, errorMessage: null });
     try {
       const current = get().playback;
+      const now = Date.now();
+      const currentInterpPos =
+        current.isPlaying && current.syncedAtMs > 0
+          ? Math.min(
+              current.durationMs || Number.MAX_SAFE_INTEGER,
+              current.progressMs + Math.max(0, now - current.syncedAtMs)
+            )
+          : current.progressMs;
+
       await controlHybridSpotify(action, current.isPlaying);
 
-      // Atualizacao otimista imediata + ressincronizacao real logo em seguida
+      // Atualizacao otimista imediata mantendo o relogio perfeitamente alinhado
       if (action === "play") {
-        set((s) => ({ playback: { ...s.playback, isPlaying: true } }));
+        set((s) => ({
+          playback: { ...s.playback, isPlaying: true, syncedAtMs: now },
+        }));
       } else if (action === "pause") {
-        set((s) => ({ playback: { ...s.playback, isPlaying: false } }));
+        set((s) => ({
+          audioPeak: 0,
+          playback: {
+            ...s.playback,
+            isPlaying: false,
+            progressMs: currentInterpPos,
+            syncedAtMs: now,
+          },
+        }));
       } else if (action === "toggle") {
-        set((s) => ({ playback: { ...s.playback, isPlaying: !s.playback.isPlaying } }));
+        const nextPlaying = !current.isPlaying;
+        set((s) => ({
+          audioPeak: nextPlaying ? s.audioPeak : 0,
+          playback: {
+            ...s.playback,
+            isPlaying: nextPlaying,
+            progressMs: currentInterpPos,
+            syncedAtMs: now,
+          },
+        }));
       }
 
       window.setTimeout(() => {
         void get().refreshPlayback(true);
-      }, 380);
+      }, 360);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Não foi possível controlar o Spotify.";
       set({ errorMessage: msg });
@@ -126,11 +173,15 @@ export const useSpotifyStore = create<SpotifyStoreState>((set, get) => ({
     const clamped = Math.max(0, Math.min(100, Math.round(volumePercent)));
     set((s) => ({
       errorMessage: null,
-      playback: { ...s.playback, volumePercent: clamped },
+      lastNonZeroVolume: clamped > 0 ? clamped : s.lastNonZeroVolume,
+      playback: {
+        ...s.playback,
+        volumePercent: clamped,
+        isMuted: clamped === 0,
+      },
     }));
     try {
-      await spotifyApiSetVolume(clamped);
-      await broadcastSpotifyChanged();
+      await setSpotifyVolumeHybrid(clamped);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro ao ajustar volume no Spotify.";
       set({ errorMessage: msg });
@@ -138,16 +189,49 @@ export const useSpotifyStore = create<SpotifyStoreState>((set, get) => ({
     }
   },
 
-  seekTo: async (positionMs) => {
-    const clamped = Math.max(0, Math.round(positionMs));
+  toggleMute: async () => {
+    const { playback, lastNonZeroVolume } = get();
+    const currentlyMuted = playback.isMuted || playback.volumePercent === 0;
+    const nextMuted = !currentlyMuted;
+
     set((s) => ({
       errorMessage: null,
-      playback: { ...s.playback, progressMs: clamped },
+      playback: {
+        ...s.playback,
+        isMuted: nextMuted,
+        volumePercent: nextMuted
+          ? s.playback.volumePercent ?? lastNonZeroVolume
+          : Math.max(10, s.playback.volumePercent || lastNonZeroVolume),
+      },
+    }));
+
+    try {
+      await setSpotifyMuteHybrid(nextMuted, lastNonZeroVolume);
+      window.setTimeout(() => {
+        void get().refreshPlayback(true);
+      }, 220);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao silenciar/ativar som do Spotify.";
+      set({ errorMessage: msg });
+      throw err;
+    }
+  },
+
+  seekTo: async (positionMs) => {
+    const duration = get().playback.durationMs;
+    const clamped = Math.max(0, duration > 0 ? Math.min(duration, Math.round(positionMs)) : Math.round(positionMs));
+    const now = Date.now();
+    set((s) => ({
+      errorMessage: null,
+      playback: { ...s.playback, progressMs: clamped, syncedAtMs: now },
     }));
     try {
-      await spotifyApiSeek(clamped);
+      await seekHybridSpotify(clamped);
+      window.setTimeout(() => {
+        void get().refreshPlayback(true);
+      }, 420);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Erro ao avançar música no Spotify.";
+      const msg = err instanceof Error ? err.message : "Erro ao alterar ponto da música.";
       set({ errorMessage: msg });
       throw err;
     }
