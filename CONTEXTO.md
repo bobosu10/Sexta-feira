@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.15.5`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.15.5` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Planejamento da Etapa 18 — Segurança do Código e Dados (`v0.15.5`)** — adicionada ao `ETAPAS.md` a **Etapa 18 (`v0.19.0`)** dedicada à blindagem de segurança (cofre Windows DPAPI para chaves/tokens/credenciais bancárias, hardening Tauri v2/CSP/IPC, revisão SQL/parsers/XSS e auditoria `pnpm`/`cargo`), movendo Otimização 24/7 + Release Final `v1.0.0` para a **Etapa 19**.
+- **Versão:** `0.15.6`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.15.6` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Planejamento das Etapas 18 e 20 (`v0.15.6`)** — adicionadas ao `ETAPAS.md` a **Etapa 18 (`v0.19.0`)** (integração real e testes ao vivo das IAs com *tool calling* e voz), a **Etapa 20 (`v0.21.0`)** (revisão geral de ideias, UX e melhorias do projeto), mantendo Segurança como **Etapa 19** e Otimização 24/7 + Release Final `v1.0.0` como **Etapa 21**.
 - **Próximo passo exato:** **Etapa 15 — Customização do Mascote Sexta-Feira (`v0.16.0`)** — implementar botão e transição rotacionada na aba `Início`, palco interativo com animações aleatórias, sistema modular de acessórios/fantasias sincronizado entre Hub e Ilha, e efeito especial de carregar o Ki com o cabelo Super Saiyajin.
-- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.15.5`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.15.6`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

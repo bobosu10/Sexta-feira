@@ -8,6 +8,17 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.15.6] - 2026-12-12
+
+### Planejamento
+- **Adicionadas Etapas 18 e 20 ao roadmap (`ETAPAS.md`, `CONTEXTO.md`):**
+  - **Etapa 18 (`v0.19.0`):** Integração real e testes ao vivo das IAs (Gemini, OpenAI, Claude, Groq/DeepSeek) com teste de conexão, *tool calling* ponta a ponta nos módulos, níveis reais de pensamento, histórico no SQLite e testes de voz.
+  - **Etapa 19 (`v0.20.0`):** Auditoria e Blindagem de Segurança do Código e Dados (reposicionada logo após conectar as IAs reais e o banco).
+  - **Etapa 20 (`v0.21.0`):** Revisão geral de ideias, UX e melhorias finais do projeto antes da `v1.0.0`.
+  - **Etapa 21 (`v1.0.0`):** Otimização 24/7, Configurações Completas, Sidecar `gowa.exe` e Instalador Windows.
+
+---
+
 ## [0.15.5] - 2026-12-12
 
 ### Planejamento
