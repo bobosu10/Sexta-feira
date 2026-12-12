@@ -1,15 +1,14 @@
 import type { ComponentType } from "react";
 import { motion } from "motion/react";
 import {
-  Calendar,
   ChevronLeft,
   ChevronRight,
   Database,
   Dumbbell,
-  Home,
   Settings,
   TrendingUp,
 } from "lucide-react";
+import { SolidCalendarIcon, SolidHomeIcon } from "@/components/icons/SolidIcons";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
 import type { HubTabId } from "@/lib/tauriBridge";
@@ -22,9 +21,9 @@ export interface HubNavItem {
 }
 
 export const HUB_NAV_ITEMS: HubNavItem[] = [
-  { id: "inicio", label: "Início", subtitle: "Resumo do dia", icon: Home },
+  { id: "inicio", label: "Início", subtitle: "Resumo do dia", icon: SolidHomeIcon },
   { id: "treinos", label: "Treinos", subtitle: "Academia & Corrida", icon: Dumbbell },
-  { id: "agenda", label: "Agenda", subtitle: "Calendário & Tarefas", icon: Calendar },
+  { id: "agenda", label: "Agenda", subtitle: "Calendário & Tarefas", icon: SolidCalendarIcon },
   { id: "financeiro", label: "Financeiro", subtitle: "Caixa & Investimentos", icon: TrendingUp },
   { id: "spotify", label: "Spotify", subtitle: "Player & Controle", icon: SpotifyIcon },
   { id: "configuracoes", label: "Configurações", subtitle: "Sistema, IA & Sons", icon: Settings },

@@ -639,7 +639,7 @@ export function IslandSpotifyMiniPlayer({
             onTouchStart={() => {
               userScrolledUntilRef.current = Date.now() + 4500;
             }}
-            className="island-scroll h-[242px] overflow-y-auto rounded-2xl bg-white/[0.04] px-2.5"
+            className="island-scroll h-[242px] overflow-y-auto rounded-2xl bg-[#16161C] px-2.5"
             style={{
               maskImage:
                 "linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)",

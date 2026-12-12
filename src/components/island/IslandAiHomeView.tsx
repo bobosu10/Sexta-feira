@@ -236,7 +236,8 @@ export function IslandAiHomeView({
   const activeModelMeta = AI_PROVIDER_PRESETS[aiConfig.provider].models.find(
     (m) => m.id === aiConfig.model
   );
-  const activeEngineLabel = isCloud
+  const activeEngineCompactLabel = isCloud ? activePower.label : "Sem IA";
+  const activeEngineFullLabel = isCloud
     ? activeModelMeta?.label ?? AI_PROVIDER_PRESETS[aiConfig.provider].shortLabel
     : "Sem IA";
 
@@ -265,7 +266,7 @@ export function IslandAiHomeView({
         layout
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
         data-testid="island-home-main-card"
-        className="relative flex min-w-0 flex-1 items-center gap-3.5 overflow-hidden rounded-2xl bg-white/[0.045] px-4 py-3.5"
+        className="relative flex min-w-0 flex-1 items-center gap-3.5 overflow-hidden rounded-2xl bg-[#16161C] px-4 py-3.5"
         style={{
           backgroundImage: `radial-gradient(ellipse 85% 110% at 18% 52%, rgba(${ambientColor.rgb}, ${
             pendingPermission ? 0.28 : isRunning ? 0.24 : 0.16
@@ -364,11 +365,11 @@ export function IslandAiHomeView({
                       boxShadow: `0 0 8px rgba(${ambientColor.rgb}, 0.85)`,
                     }}
                   />
-                  <span className="truncate text-[13px] font-semibold tracking-[-0.015em] text-white">
+                  <span className="shrink-0 text-[13px] font-semibold tracking-[-0.015em] text-white">
                     Sexta-Feira
                   </span>
-                  <span className="truncate text-[11.5px] text-white/50">
-                    {activeEngineLabel}
+                  <span className="truncate text-[11.5px] text-white/55">
+                    {effectiveExpanded ? activeEngineFullLabel : activeEngineCompactLabel}
                   </span>
                 </div>
 
@@ -493,7 +494,7 @@ export function IslandAiHomeView({
           layout
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
           data-testid="island-home-power-stack"
-          className="flex w-[42px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl bg-white/[0.03] py-2"
+          className="flex w-[42px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl bg-[#16161C] py-2"
         >
           {AI_POWER_SOURCES.map((source) => {
             const isSelected = isCloud && aiConfig.provider === source.provider;
@@ -543,7 +544,7 @@ export function IslandAiHomeView({
           layout
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
           data-testid="island-home-power-grid"
-          className="grid w-[224px] shrink-0 grid-cols-2 place-content-center gap-2 rounded-2xl bg-white/[0.045] p-2.5"
+          className="grid w-[224px] shrink-0 grid-cols-2 place-content-center gap-2 rounded-2xl bg-[#16161C] p-2.5"
         >
           {AI_POWER_SOURCES.map((source) => {
             const isSelected = isCloud && aiConfig.provider === source.provider;

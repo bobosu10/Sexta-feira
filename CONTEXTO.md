@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.13.1`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.10.4`; commits locais `v0.10.5`–`v0.13.1` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Polimento da Etapa 12 (`v0.13.1`)** — corrigida corrida assíncrona `broadcastSettings`/`saveAiConfig` que exigia 2 cliques para trocar entre os 4 mini-pets (agora troca em 1 clique com guarda de versão `aiConfigVersionRef`), pet da Sexta-Feira levemente maior na Ilha e efeito de brilho luminoso (shimmer sweep + anel de luz + pulso de energia) ao selecionar uma das 4 IAs; validado via `pnpm verify` (50 testes Vitest + build + 11 testes Rust).
+- **Versão:** `0.13.2`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.10.4`; commits locais `v0.10.5`–`v0.13.2` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Polimento Visual — Contraste de Cartões & Ícones Sólidos (`v0.13.2`)** — cartões internos da Ilha clareados para `#16161C` sobre o fundo preto puro (`#040406`) para melhor legibilidade sem bordas, novos ícones preenchidos (`SolidIcons.tsx`: Casinha, Chat, Agenda, Microfone e Volume) na Ilha e Hub e nome `Sexta-Feira` protegido contra truncamento na Casinha; validado via `pnpm verify` (50 testes Vitest + build + 11 testes Rust).
 - **Próximo passo exato:** **Etapa 13 — Integração com WhatsApp na Ilha e no Hub (`v0.14.0`)** — adicionar botão dedicado do WhatsApp na barra superior da Ilha e nova aba `WhatsApp` no Hub com visualização/ações integradas.
-- **Pendências:** Push manual para `origin` (`v0.10.5`–`v0.13.1`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.10.5`–`v0.13.2`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

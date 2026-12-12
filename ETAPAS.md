@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.13.1`  
+> **Versão atual:** `0.13.2`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -95,13 +95,14 @@
 - [x] Criar a visão dedicada de **Chat** (padrão atual de conversa com/sem IA) movendo o seletor de modo e IA (`Sem IA` / provedor/modelo / nível de pensamento) para um **seletor compacto abaixo da caixa de entrada do chat**
 - [x] Garantir transições suaves com Motion entre visões da Ilha mantendo hitbox (`click-through`) sincronizado no Windows
 
-## Etapa 12 — Central de IA (Casinha), 4 Mini-Mascotes "Fontes de Poder" & Permissões Allow / Deny / Always (`v0.13.0` → `v0.13.1`)
+## Etapa 12 — Central de IA (Casinha), 4 Mini-Mascotes "Fontes de Poder" & Permissões Allow / Deny / Always (`v0.13.0` → `v0.13.2`)
 - [x] Construir a visão da **Casinha** em dois painéis: à esquerda, a Sexta-Feira com a IA/fonte de poder ativa e o progresso em tempo real do que está executando; à direita, grade 2×2 com os **4 mini-mascotes da Sexta-Feira** como até 4 fontes de poder selecionáveis (visual limpo sem textos redundantes)
 - [x] Implementar a troca de **fonte de poder** (os mini-mascotes não trocam de lugar com a Sexta-Feira — apenas energizam a aura/motor ativo dela) com **mini-animação premium de seleção** (olhos felizes `^ ^`, bounce elástico, badge de confirmação verde, partículas e brilho colorido)
 - [x] Adicionar botão **Expandir (`↗`)** no cartão da IA atual para ampliar os detalhes da tarefa em andamento enquanto os outros 4 mini-mascotes se organizam **empilhados verticalmente à direita** com animação fluida de layout
 - [x] Implementar o fluxo interativo de permissões **`Deny` / `Allow` / `Always`** para ações/ferramentas da IA diretamente na visão expandida da Casinha (glow âmbar + badge `!`), persistindo permissões `Always` no SQLite local
 - [x] Remover bordas rígidas por toda a Ilha e Hub (superfícies soft e fluidas) e refletir a iluminação ambiente do estado/atividade atual da Sexta-Feira dentro do Chat e dos cartões da Ilha
 - [x] Aumentar levemente o tamanho do pet da Sexta-Feira, adicionar efeito de brilho luminoso (shimmer + halo) ao selecionar os 4 mini-pets e corrigir corrida assíncrona que exigia 2 cliques para trocar entre as 4 IAs (`v0.13.1`)
+- [x] Clarear a superfície cinza dos cartões internos sobre o fundo preto puro (`#16161C`), corrigir truncamento do nome na Casinha e adotar ícones sólidos preenchidos (Casinha, Chat, Agenda, Microfone e Volume) (`v0.13.2`)
 
 ## Etapa 13 — Integração com WhatsApp na Ilha e no Hub (`v0.14.0`)
 - [ ] Adicionar botão dedicado do **WhatsApp** na barra superior da Ilha Dinâmica e nova aba `WhatsApp` na sidebar do Hub em Tela Cheia

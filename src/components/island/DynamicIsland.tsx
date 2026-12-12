@@ -3,23 +3,25 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
   BellRing,
-  Calendar,
   Dumbbell,
-  Home,
   Maximize2,
-  MessageSquare,
-  Mic,
   Pause,
   Play,
   Plus,
   RotateCcw,
   Timer,
   TrendingUp,
-  Volume2,
-  VolumeX,
   Wrench,
   X,
 } from "lucide-react";
+import {
+  SolidCalendarIcon,
+  SolidChatIcon,
+  SolidHomeIcon,
+  SolidMicIcon,
+  SolidVolumeIcon,
+  SolidVolumeMutedIcon,
+} from "@/components/icons/SolidIcons";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { MiniMascotSquad } from "@/components/mascot/MiniMascotSquad";
 import { IslandAiHomeView, getPowerSourceMeta } from "@/components/island/IslandAiHomeView";
@@ -1111,7 +1113,7 @@ export function DynamicIsland() {
                     aria-label="Central de IA (Início)"
                     className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-white/80 transition-colors hover:bg-white/[0.16] hover:text-white active:scale-95"
                   >
-                    <Home className="h-3.5 w-3.5" />
+                    <SolidHomeIcon className="h-3.5 w-3.5" />
                   </button>
 
                   <button
@@ -1121,7 +1123,7 @@ export function DynamicIsland() {
                     aria-label="Voltar para o chat da Sexta-Feira"
                     className="inline-flex h-7 items-center gap-1.5 rounded-full bg-white/[0.08] px-2.5 text-[11px] font-medium text-white/85 transition-colors hover:bg-white/[0.16] hover:text-white active:scale-95"
                   >
-                    <MessageSquare className="h-3 w-3" />
+                    <SolidChatIcon className="h-3 w-3" />
                     <span>Chat</span>
                   </button>
                 </div>
@@ -1158,7 +1160,7 @@ export function DynamicIsland() {
               {/* Barra superior soft sem bordas: Visões Internas (Casinha + Chat) | Módulos Rápidos | Hub + Som */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  {/* Navegação interna flutuante sem bordas (inspirada na referência) */}
+                  {/* Navegação interna flutuante sem bordas com ícones preenchidos */}
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
@@ -1168,11 +1170,11 @@ export function DynamicIsland() {
                       aria-label="Central de IA (Início)"
                       className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
                         expandedView === "home"
-                          ? "bg-white/[0.14] text-white"
-                          : "text-white/55 hover:bg-white/[0.08] hover:text-white"
+                          ? "bg-white/[0.16] text-white"
+                          : "text-white/55 hover:bg-white/[0.09] hover:text-white"
                       }`}
                     >
-                      <Home className="h-4 w-4" strokeWidth={1.9} />
+                      <SolidHomeIcon className="h-[17px] w-[17px]" />
                     </button>
 
                     <button
@@ -1183,21 +1185,21 @@ export function DynamicIsland() {
                       aria-label="Chat da Sexta-Feira"
                       className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
                         expandedView === "chat"
-                          ? "bg-white/[0.14] text-white"
-                          : "text-white/55 hover:bg-white/[0.08] hover:text-white"
+                          ? "bg-white/[0.16] text-white"
+                          : "text-white/55 hover:bg-white/[0.09] hover:text-white"
                       }`}
                     >
-                      <MessageSquare className="h-4 w-4" strokeWidth={1.9} />
+                      <SolidChatIcon className="h-[16px] w-[16px]" />
                     </button>
                   </div>
 
-                  <span className="mx-0.5 h-3.5 w-px bg-white/[0.08]" aria-hidden="true" />
+                  <span className="mx-0.5 h-3.5 w-px bg-white/[0.1]" aria-hidden="true" />
 
                   {/* Atalhos rápidos dos módulos */}
                   <div className="flex items-center gap-0.5">
                     {[
                       { id: "treinos" as HubTabId, icon: Dumbbell, label: "Treinos" },
-                      { id: "agenda" as HubTabId, icon: Calendar, label: "Agenda" },
+                      { id: "agenda" as HubTabId, icon: SolidCalendarIcon, label: "Agenda" },
                       { id: "financeiro" as HubTabId, icon: TrendingUp, label: "Financeiro" },
                       { id: "spotify" as HubTabId, icon: SpotifyIcon, label: "Spotify" },
                     ].map(({ id, icon: Icon, label }) => {
@@ -1220,11 +1222,11 @@ export function DynamicIsland() {
                           }
                           className={`relative flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
                             isSpotifyLive
-                              ? "bg-white/[0.12] text-white hover:bg-white/[0.18]"
-                              : "text-white/55 hover:bg-white/[0.08] hover:text-white"
+                              ? "bg-white/[0.14] text-white hover:bg-white/[0.2]"
+                              : "text-white/55 hover:bg-white/[0.09] hover:text-white"
                           }`}
                         >
-                          <Icon className="h-4 w-4" strokeWidth={1.8} />
+                          <Icon className="h-4 w-4" strokeWidth={2.05} />
                           {isSpotifyLive && (
                             <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-white" />
                           )}
@@ -1241,9 +1243,9 @@ export function DynamicIsland() {
                     onClick={handleOpenHub}
                     title="Abrir página inicial do Hub"
                     aria-label="Abrir página inicial do Hub"
-                    className="inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium text-white/90 transition-colors duration-150 hover:brightness-115 active:scale-95"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium text-white/95 transition-colors duration-150 hover:brightness-115 active:scale-95"
                     style={{
-                      backgroundColor: `rgba(${ambientGlow.rgb}, 0.2)`,
+                      backgroundColor: `rgba(${ambientGlow.rgb}, 0.24)`,
                     }}
                   >
                     <Maximize2 className="h-3 w-3" />
@@ -1256,12 +1258,12 @@ export function DynamicIsland() {
                     onClick={handleToggleMute}
                     title={muted ? "Ativar efeitos sonoros" : "Silenciar efeitos sonoros"}
                     aria-label={muted ? "Ativar efeitos sonoros" : "Silenciar efeitos sonoros"}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-white/55 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white active:scale-95"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-white/60 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white active:scale-95"
                   >
                     {muted ? (
-                      <VolumeX className="h-4 w-4 text-white/35" strokeWidth={1.8} />
+                      <SolidVolumeMutedIcon className="h-4 w-4 text-white/35" />
                     ) : (
-                      <Volume2 className="h-4 w-4" strokeWidth={1.8} />
+                      <SolidVolumeIcon className="h-4 w-4" />
                     )}
                   </button>
                 </div>
@@ -1472,10 +1474,10 @@ export function DynamicIsland() {
                     transition={{ duration: 0.16 }}
                     className="flex min-h-0 flex-col gap-2.5"
                   >
-                    {/* Area central soft sem bordas com iluminação ambiente refletindo o estado atual */}
+                    {/* Area central soft sem bordas com superfície cinza mais visível + iluminação ambiente */}
                     <div
                       data-testid="island-chat-surface"
-                      className="flex items-start gap-3.5 rounded-2xl bg-white/[0.045] px-4 py-3.5 transition-[background-image] duration-300"
+                      className="flex items-start gap-3.5 rounded-2xl bg-[#16161C] px-4 py-3.5 transition-[background-image] duration-300"
                       style={{
                         backgroundImage: `radial-gradient(ellipse 85% 120% at 15% 48%, rgba(${ambientGlow.rgb}, ${
                           mascotState === "focus" ? 0.12 : 0.22
@@ -1527,7 +1529,7 @@ export function DynamicIsland() {
                         {/* Caixa de entrada de comando soft sem borda dura */}
                         <form
                           onSubmit={handleSubmit}
-                          className="flex items-center gap-1.5 rounded-xl bg-black/45 px-3 py-1.5 transition-colors focus-within:bg-black/60"
+                          className="flex items-center gap-1.5 rounded-xl bg-[#0A0A0F]/80 px-3 py-1.5 transition-colors focus-within:bg-[#08080C]"
                         >
                           <input
                             ref={inputRef}
@@ -1535,7 +1537,7 @@ export function DynamicIsland() {
                             value={commandText}
                             onChange={(e) => handleInputChange(e.target.value)}
                             placeholder="Pergunte as horas, o clima ou peça algo..."
-                            className="min-w-0 flex-1 bg-transparent text-[12.5px] text-white placeholder-white/40 outline-none"
+                            className="min-w-0 flex-1 bg-transparent text-[12.5px] text-white placeholder-white/45 outline-none"
                           />
 
                           <button
@@ -1546,10 +1548,10 @@ export function DynamicIsland() {
                             className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 ${
                               mascotState === "listening"
                                 ? "bg-pink-500/25 text-pink-200"
-                                : "text-white/55 hover:bg-white/[0.1] hover:text-white"
+                                : "text-white/60 hover:bg-white/[0.1] hover:text-white"
                             }`}
                           >
-                            <Mic className="h-3.5 w-3.5" />
+                            <SolidMicIcon className="h-3.5 w-3.5" />
                           </button>
 
                           <button
@@ -1590,8 +1592,8 @@ export function DynamicIsland() {
                         data-testid="island-reply-card"
                         className={`flex min-h-0 flex-col gap-2 rounded-2xl px-4 py-3 text-[12px] leading-relaxed ${
                           lastReply.isError
-                            ? "bg-amber-500/14 text-amber-100"
-                            : "bg-white/[0.045] text-white/90"
+                            ? "bg-amber-500/16 text-amber-100"
+                            : "bg-[#16161C] text-white/90"
                         }`}
                         style={{
                           backgroundImage: lastReply.isError
@@ -1612,9 +1614,9 @@ export function DynamicIsland() {
                               onClick={() => voiceEngine.speak(lastReply.text, muted)}
                               aria-label="Ouvir resposta"
                               title="Ouvir resposta"
-                              className="flex h-6 w-6 items-center justify-center rounded-full text-white/55 hover:bg-white/[0.1] hover:text-white"
+                              className="flex h-6 w-6 items-center justify-center rounded-full text-white/60 hover:bg-white/[0.1] hover:text-white"
                             >
-                              <Volume2 className="h-3.5 w-3.5" />
+                              <SolidVolumeIcon className="h-3.5 w-3.5" />
                             </button>
                             <button
                               type="button"

@@ -8,6 +8,17 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.13.2] - 2026-12-12
+
+### Aprimorado
+- **Superfícies internas mais claras sobre o fundo preto puro** (`DynamicIsland.tsx`, `IslandAiHomeView.tsx`, `IslandSpotifyMiniPlayer.tsx`):
+  - Elevado o tom cinza dos cartões internos (`bg-[#16161C]`) sobre o fundo preto `#040406` na Casinha, no Chat, nos cartões de resposta e no painel de letras, aumentando o contraste visual sem precisar de bordas duras.
+  - Evitado truncamento do nome `Sexta-Feira` no cartão compacto da Casinha exibindo o rótulo curto da IA ativa (`Gemini`, `OpenAI`, `Claude`, `Local`) no modo normal e o modelo completo quando expandido.
+- **Ícones preenchidos (solid) em toda a interface** (`src/components/icons/SolidIcons.tsx`, `DynamicIsland.tsx`, `HubSidebar.tsx`):
+  - Criados ícones vetoriais sólidos (`SolidHomeIcon`, `SolidChatIcon`, `SolidCalendarIcon`, `SolidMicIcon`, `SolidVolumeIcon`, `SolidVolumeMutedIcon`) substituindo os ícones de contorno fino na barra superior da Ilha, no modo Música, no Chat e na sidebar do Hub.
+
+---
+
 ## [0.13.1] - 2026-12-12
 
 ### Corrigido e Aprimorado
