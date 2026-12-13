@@ -809,15 +809,31 @@ function drawBody25D(
   traceSuperellipse(ctx, cx, cy, rx, ry);
   ctx.clip();
 
-  if (appearance.head !== "none" && appearance.head !== "bow") {
+  if (appearance.head === "party-hat") {
+    // Sombra de contato justa logo abaixo da base do cone no topo da cabeça
+    ctx.fillStyle = "rgba(24, 14, 38, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(
+      cx,
+      cy - ry * 0.84,
+      rx * 0.46,
+      R * 0.15,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  } else if (appearance.head !== "none" && appearance.head !== "bow") {
     const shadowY =
       appearance.head === "crown"
         ? cy - ry * 0.24
         : appearance.head === "beanie" || appearance.head === "santa-hat"
           ? cy - ry * 0.32
-          : appearance.head === "super-saiyan"
+          : appearance.head === "witch-hat"
             ? cy - ry * 0.42
-            : cy - ry * 0.52;
+            : appearance.head === "super-saiyan"
+              ? cy - ry * 0.42
+              : cy - ry * 0.52;
     const headShadow = ctx.createLinearGradient(cx, shadowY - R * 0.12, cx, shadowY + R * 0.28);
     headShadow.addColorStop(0, "rgba(18, 16, 32, 0.34)");
     headShadow.addColorStop(0.55, "rgba(18, 16, 32, 0.14)");
@@ -1691,17 +1707,36 @@ function drawHeadAccessoryFront(
     }
 
     case "witch-hat": {
-      // Chapéu de Bruxa 2.5D assentado firme sobre a cabeça (sem flutuar nem escorregar)
-      const brimY = cy - ry * 0.55 + topParallaxY * 0.25;
+      // Chapéu de Bruxa 2.5D encaixado firme na superelipse (igual à touca azul, sem vazar cabeça acima da aba!)
+      const brimY = cy - ry * 0.46 + topParallaxY * 0.25;
 
-      // Aba larga 3D ancorada exatamente em cx
+      // 1. Copa interna recortada exatamente na superelipse para cobrir 100% dos ombros superiores da cabeça
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx - rx * 1.2, cy - ry * 1.5);
+      ctx.lineTo(cx + rx * 1.2, cy - ry * 1.5);
+      ctx.lineTo(cx + rx * 1.2, brimY + R * 0.06);
+      ctx.quadraticCurveTo(cx, brimY + R * 0.22, cx - rx * 1.2, brimY + R * 0.06);
+      ctx.closePath();
+      ctx.clip();
+
+      traceSuperellipse(ctx, cx, cy - R * 0.02, rx * 1.045, ry * 1.06);
+      const capGrad = ctx.createLinearGradient(cx - rx, brimY - R * 0.5, cx + rx, brimY + R * 0.15);
+      capGrad.addColorStop(0, "#4C1D95");
+      capGrad.addColorStop(0.5, "#6D28D9");
+      capGrad.addColorStop(1, "#3B0764");
+      ctx.fillStyle = capGrad;
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Aba larga 3D abraçando a curvatura da testa
       const brimGrad = ctx.createRadialGradient(
-        cx + rx * 0.32,
-        brimY - R * 0.08,
+        cx + rx * 0.34,
+        brimY - R * 0.06,
         R * 0.1,
         cx,
-        brimY + R * 0.04,
-        rx * 1.5
+        brimY + R * 0.08,
+        rx * 1.52
       );
       brimGrad.addColorStop(0, "#A78BFA");
       brimGrad.addColorStop(0.45, "#6D28D9");
@@ -1710,22 +1745,22 @@ function drawHeadAccessoryFront(
 
       ctx.fillStyle = brimGrad;
       ctx.beginPath();
-      ctx.ellipse(cx, brimY + R * 0.04, rx * 1.46, R * 0.27, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, brimY + R * 0.06, rx * 1.48, R * 0.26, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Realce suave na borda frontal da aba
-      ctx.strokeStyle = "rgba(221, 214, 254, 0.32)";
+      ctx.strokeStyle = "rgba(221, 214, 254, 0.34)";
       ctx.lineWidth = Math.max(1, R * 0.035);
       ctx.beginPath();
-      ctx.ellipse(cx, brimY + R * 0.04, rx * 1.42, R * 0.25, 0, 0.14, Math.PI - 0.14);
+      ctx.ellipse(cx, brimY + R * 0.06, rx * 1.44, R * 0.24, 0, 0.14, Math.PI - 0.14);
       ctx.stroke();
 
-      // Cone curvado pontudo 3D (base firme em ±rx*0.76, ponta com leve parallax)
+      // 3. Cone pontudo largo (±rx*0.92) abraçando toda a copa sem deixar fresta
       const coneGrad = ctx.createLinearGradient(
-        cx - rx * 0.74,
-        brimY - R * 0.85,
-        cx + rx * 0.74,
-        brimY + R * 0.1
+        cx - rx * 0.88,
+        brimY - R * 0.9,
+        cx + rx * 0.88,
+        brimY + R * 0.12
       );
       coneGrad.addColorStop(0, "#4C1D95");
       coneGrad.addColorStop(0.45, "#7C3AED");
@@ -1734,53 +1769,53 @@ function drawHeadAccessoryFront(
 
       ctx.fillStyle = coneGrad;
       ctx.beginPath();
-      ctx.moveTo(cx - rx * 0.75, brimY + R * 0.03);
+      ctx.moveTo(cx - rx * 0.92, brimY + R * 0.04);
       ctx.bezierCurveTo(
-        cx - rx * 0.6,
-        brimY - R * 0.6,
-        cx - rx * 0.18 + topParallaxX,
-        brimY - R * 1.06,
+        cx - rx * 0.72,
+        brimY - R * 0.62,
+        cx - rx * 0.2 + topParallaxX,
+        brimY - R * 1.12,
         cx + rx * 0.24 + topParallaxX * 1.2,
-        brimY - R * 1.12
+        brimY - R * 1.18
       );
       ctx.bezierCurveTo(
         cx + rx * 0.42 + topParallaxX * 1.2,
-        brimY - R * 1.14,
-        cx + rx * 0.2 + topParallaxX,
-        brimY - R * 0.8,
-        cx + rx * 0.36 + topParallaxX * 0.6,
-        brimY - R * 0.6
+        brimY - R * 1.2,
+        cx + rx * 0.22 + topParallaxX,
+        brimY - R * 0.84,
+        cx + rx * 0.44 + topParallaxX * 0.6,
+        brimY - R * 0.62
       );
-      ctx.lineTo(cx + rx * 0.75, brimY + R * 0.03);
-      ctx.quadraticCurveTo(cx, brimY + R * 0.2, cx - rx * 0.75, brimY + R * 0.03);
+      ctx.lineTo(cx + rx * 0.92, brimY + R * 0.04);
+      ctx.quadraticCurveTo(cx, brimY + R * 0.22, cx - rx * 0.92, brimY + R * 0.04);
       ctx.closePath();
       ctx.fill();
 
-      // Faixa laranja 3D
-      const bandGrad = ctx.createLinearGradient(cx - rx * 0.7, brimY, cx + rx * 0.7, brimY);
+      // 4. Faixa laranja 3D acompanhando toda a largura do cone
+      const bandGrad = ctx.createLinearGradient(cx - rx * 0.86, brimY, cx + rx * 0.86, brimY);
       bandGrad.addColorStop(0, "#C2410C");
       bandGrad.addColorStop(0.5, "#FB923C");
       bandGrad.addColorStop(1, "#EA580C");
       ctx.fillStyle = bandGrad;
       ctx.beginPath();
-      ctx.moveTo(cx - rx * 0.68, brimY - R * 0.14);
-      ctx.quadraticCurveTo(cx, brimY + R * 0.03, cx + rx * 0.68, brimY - R * 0.14);
-      ctx.lineTo(cx + rx * 0.74, brimY + R * 0.03);
-      ctx.quadraticCurveTo(cx, brimY + R * 0.2, cx - rx * 0.74, brimY + R * 0.03);
+      ctx.moveTo(cx - rx * 0.83, brimY - R * 0.14);
+      ctx.quadraticCurveTo(cx, brimY + R * 0.04, cx + rx * 0.83, brimY - R * 0.14);
+      ctx.lineTo(cx + rx * 0.91, brimY + R * 0.04);
+      ctx.quadraticCurveTo(cx, brimY + R * 0.22, cx - rx * 0.91, brimY + R * 0.04);
       ctx.closePath();
       ctx.fill();
 
-      // Fivela dourada 3D
+      // 5. Fivela dourada 3D
       const bx = cx + topParallaxX * 0.85;
-      const by = brimY - R * 0.03;
-      const buckleGrad = ctx.createLinearGradient(bx - R * 0.16, by - R * 0.12, bx + R * 0.16, by + R * 0.12);
+      const by = brimY - R * 0.02;
+      const buckleGrad = ctx.createLinearGradient(bx - R * 0.17, by - R * 0.12, bx + R * 0.17, by + R * 0.12);
       buckleGrad.addColorStop(0, "#FEF08A");
       buckleGrad.addColorStop(0.5, "#FACC15");
       buckleGrad.addColorStop(1, "#B45309");
       ctx.strokeStyle = buckleGrad;
       ctx.lineWidth = Math.max(1.8, R * 0.072);
       ctx.beginPath();
-      ctx.roundRect(bx - R * 0.16, by - R * 0.09, R * 0.32, R * 0.21, R * 0.04);
+      ctx.roundRect(bx - R * 0.17, by - R * 0.09, R * 0.34, R * 0.21, R * 0.04);
       ctx.stroke();
       break;
     }
@@ -1846,16 +1881,17 @@ function drawHeadAccessoryFront(
     }
 
     case "party-hat": {
-      // Chapéu de Festa 2.5D assentado firme na curva superior da cabeça
-      const baseY = cy - ry * 0.86 + topParallaxY * 0.25;
+      // Chapéu de Festa 2.5D aninhado rente à curva superior da cabeça (sem flutuar!)
+      const baseY = cy - ry * 0.86 + topParallaxY * 0.2;
       const hw = rx * 0.44;
       const hh = R * 1.02;
 
       ctx.save();
       ctx.translate(cx, baseY);
-      ctx.rotate(-0.06 + yaw * 0.14);
+      ctx.rotate(-0.06 + yaw * 0.12);
 
-      const coneGrad = ctx.createLinearGradient(-hw, -hh * 0.5, hw, 0);
+      // Base arredondada abraçando a curva do topo da cabeça
+      const coneGrad = ctx.createLinearGradient(-hw, -hh * 0.5, hw, R * 0.1);
       coneGrad.addColorStop(0, "#9D174D");
       coneGrad.addColorStop(0.45, "#EC4899");
       coneGrad.addColorStop(0.76, "#F9A8D4");
@@ -1863,19 +1899,32 @@ function drawHeadAccessoryFront(
 
       ctx.fillStyle = coneGrad;
       ctx.beginPath();
-      ctx.moveTo(-hw, R * 0.08);
+      ctx.moveTo(-hw, R * 0.02);
       ctx.lineTo(0, -hh);
-      ctx.lineTo(hw, R * 0.08);
-      ctx.quadraticCurveTo(0, R * 0.22, -hw, R * 0.08);
+      ctx.lineTo(hw, R * 0.02);
+      ctx.bezierCurveTo(hw * 0.72, R * 0.18, -hw * 0.72, R * 0.18, -hw, R * 0.02);
       ctx.closePath();
       ctx.fill();
 
+      // Borda inferior fofinha abraçando exatamente a testa
+      const trimGrad = ctx.createLinearGradient(-hw, R * 0.06, hw, R * 0.06);
+      trimGrad.addColorStop(0, "#BE185D");
+      trimGrad.addColorStop(0.5, "#F9A8D4");
+      trimGrad.addColorStop(1, "#9D174D");
+      ctx.strokeStyle = trimGrad;
+      ctx.lineWidth = Math.max(1.8, R * 0.07);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-hw * 0.96, R * 0.03);
+      ctx.quadraticCurveTo(0, R * 0.16, hw * 0.96, R * 0.03);
+      ctx.stroke();
+
       const dots = [
-        { x: -hw * 0.22, y: -hh * 0.26, r: R * 0.075, c: "#4ADE80" },
-        { x: hw * 0.26, y: -hh * 0.42, r: R * 0.07, c: "#38BDF8" },
-        { x: -hw * 0.04, y: -hh * 0.66, r: R * 0.065, c: "#FEF08A" },
-        { x: hw * 0.34, y: -hh * 0.12, r: R * 0.065, c: "#FEF08A" },
-        { x: -hw * 0.45, y: -hh * 0.04, r: R * 0.06, c: "#FFFFFF" },
+        { x: -hw * 0.22, y: -hh * 0.28, r: R * 0.075, c: "#4ADE80" },
+        { x: hw * 0.26, y: -hh * 0.44, r: R * 0.07, c: "#38BDF8" },
+        { x: -hw * 0.04, y: -hh * 0.68, r: R * 0.065, c: "#FEF08A" },
+        { x: hw * 0.34, y: -hh * 0.14, r: R * 0.065, c: "#FEF08A" },
+        { x: -hw * 0.42, y: -hh * 0.08, r: R * 0.06, c: "#FFFFFF" },
       ];
       for (const d of dots) {
         ctx.fillStyle = d.c;

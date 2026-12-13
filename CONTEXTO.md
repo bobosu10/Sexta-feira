@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.16.4`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.16.4` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Cabelo Super Saiyajin Esculpido em 2.5D Volumétrico (`v0.16.4`)** — substituído o PNG 2D plano por 11 mechas esculpidas em 2.5D *soft-clay* no `mascot25DRenderer.ts` seguindo exatamente a silhueta de referência (3 planos com paralaxe esférica, sombras projetadas entre mechas, zero contornos pretos 2D e zero falhas, economizando ~248 KB no bundle); validado via `pnpm verify` (66 testes Vitest + build + 11 testes Rust).
+- **Versão:** `0.16.5`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.16.5` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Centralização Vertical no Repouso e Encaixe de Bruxa/Festa (`v0.16.5`)** — compensado `cy = 60%` do canvas com `-translate-y-[60%]` em `MinimalistPoroMascot.tsx` (alinhamento vertical exato no modo repouso) e ajustado encaixe superelipse do Chapéu de Bruxa + assento/sombra justa do Chapéu de Festa em `mascot25DRenderer.ts`; validado via `pnpm verify` (66 testes Vitest + build + 11 testes Rust).
 - **Próximo passo exato:** **Etapa 16 — Redesign Visual Premium das Abas Treinos, Agenda e Financeiro (`v0.17.0`)** — elevar as três abas ao padrão visual atual do Sexta-Feira (superfícies soft sem bordas rígidas, Liquid Glass seletivo, hierarquia tipográfica, gráficos limpos e micro-interações fluidas).
-- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.16.4`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.16.5`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

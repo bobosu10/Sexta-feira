@@ -495,11 +495,11 @@ export function MinimalistPoroMascot({
         />
       )}
 
-      {/* Canvas 2.5D HiDPI (superelipse n=2.7 + projeção esférica 3D + sombras volumétricas) */}
+      {/* Canvas 2.5D HiDPI (cy = 60% do canvas compensado com -translate-y-[60%] para centralizar o corpo exato no modo repouso!) */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+        className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-[60%]"
         style={{ width: canvasLogicalSize, height: canvasLogicalSize }}
       />
 

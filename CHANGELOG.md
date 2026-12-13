@@ -8,6 +8,17 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.16.5] - 2026-12-13
+
+### Corrigido
+- **Centralização vertical exata da Sexta-Feira no modo repouso** (`src/components/mascot/MinimalistPoroMascot.tsx`):
+  - Compensado o `cy = 60%` do canvas com `-translate-y-[60%]`, cravando o centro real do corpo do mascote exatamente no eixo vertical da pílula em repouso (alinhado com `Sexta-Feira` e os 4 mini-mascotes) mantendo a folga superior para chapéus altos.
+- **Encaixe perfeito do Chapéu de Bruxa e Chapéu de Festa na superelipse** (`src/components/mascot/mascot25DRenderer.ts`):
+  - Chapéu de Bruxa agora recorta a copa diretamente na superelipse (`1.045×`) igual à Touca Azul e desce para `-0.46 ry` com cone largo (`±0.92 rx`), eliminando qualquer espaço branco vazando acima da aba.
+  - Chapéu de Festa ganhou sombra de contato justa na base do cone (`0.46 rx`) e borda inferior curva abraçando o topo da cabeça.
+
+---
+
 ## [0.16.4] - 2026-12-13
 
 ### Aprimorado — Cabelo Super Saiyajin Esculpido em 2.5D Volumétrico (Zero PNG 2D)
