@@ -8,7 +8,11 @@ import {
 import { soundEngine } from "@/lib/soundEngine";
 import { MASCOT_STATE_META, type MascotState, useAssistantStore } from "@/stores/assistantStore";
 import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
-import { renderMascot25DFrame, type Mascot25DFrameState } from "./mascot25DRenderer";
+import {
+  ensureSuperSaiyanHairLoaded,
+  renderMascot25DFrame,
+  type Mascot25DFrameState,
+} from "./mascot25DRenderer";
 
 export interface MascotPresentationProps {
   expressionOverride?: "happy" | "open" | "closed";
@@ -353,8 +357,16 @@ export function MinimalistPoroMascot({
 
     if (staticPreview) {
       drawOne(performance.now());
+      if (appearance.head === "super-saiyan") {
+        return ensureSuperSaiyanHairLoaded(() => {
+          drawOne(performance.now());
+        });
+      }
       return;
     }
+
+    const cancelHairListener =
+      appearance.head === "super-saiyan" ? ensureSuperSaiyanHairLoaded() : undefined;
 
     let rafId = 0;
     const loop = (nowMs: number) => {
@@ -369,6 +381,7 @@ export function MinimalistPoroMascot({
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      cancelHairListener?.();
     };
   }, [
     canvasLogicalSize,

@@ -8,6 +8,15 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.16.3] - 2026-12-13
+
+### Aprimorado — Cabelo Super Saiyajin Exato em Sprite PNG Transparente
+- **Recorte transparente oficial do cabelo Super Saiyajin do Goku** (`assets/imagens/mascote/super-saiyan-hair.png`, `src/components/mascot/mascot25DRenderer.ts`, `src/components/mascot/MinimalistPoroMascot.tsx`):
+  - Extraído o cabelo diretamente da imagem de referência enviada com remoção limpa de fundo branco via flood-fill de bordas (preservando os brilhos brancos internos das mechas) e anti-aliasing sem Halo em fundos escuros.
+  - Integrado no renderizador 2.5D com encaixe exato do arco da testa sobre a cabeça da Sexta-Feira, recarregamento automático nos thumbnails `staticPreview` e brilho dourado aditivo + vibração durante o carregamento de Ki.
+
+---
+
 ## [0.16.2] - 2026-12-13
 
 ### Corrigido e Aprimorado — Ajuste Fino 2.5D, Encaixe de Chapéus, Coroa Baixa, Cabelo Goku SSJ e Áudio Real de Ki

@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.16.2`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.16.2` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Refinamento 2.5D, Coroa Baixa, Cabelo Goku SSJ e Áudio Real de Ki (`v0.16.2`)** — restaurado tamanho compacto no modo repouso, corrigido encaixe de toucas/chapéus na superelipse, redesenhada coroa baixa aberta (`ref-11`) e cabelo Goku SSJ (`ref-10`), integrado áudio real `assets/efeitos-sonoros/estados/ki-charge.mp3` no `soundEngine` e limpos rótulos de animação/`Efeito Ki` do Estúdio; validado via `pnpm verify` (66 testes Vitest + build + 11 testes Rust).
+- **Versão:** `0.16.3`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.16.3` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Cabelo Super Saiyajin Exato em Sprite PNG Transparente (`v0.16.3`)** — extraído recorte transparente fiel da imagem de referência em `assets/imagens/mascote/super-saiyan-hair.png` (sem halo branco, preservando brilhos internos) e integrado ao renderizador 2.5D (`mascot25DRenderer.ts`) com encaixe exato na testa e brilho dourado aditivo no carregamento de Ki; validado via `pnpm verify` (66 testes Vitest + build + 11 testes Rust).
 - **Próximo passo exato:** **Etapa 16 — Redesign Visual Premium das Abas Treinos, Agenda e Financeiro (`v0.17.0`)** — elevar as três abas ao padrão visual atual do Sexta-Feira (superfícies soft sem bordas rígidas, Liquid Glass seletivo, hierarquia tipográfica, gráficos limpos e micro-interações fluidas).
-- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.16.2`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.16.3`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

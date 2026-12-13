@@ -1,8 +1,51 @@
+import superSaiyanHairUrl from "../../../assets/imagens/mascote/super-saiyan-hair.png";
 import type {
   MascotAppearance,
   MascotFunAnimation,
 } from "@/lib/mascotCustomization";
 import type { MascotState, MascotStateMeta } from "@/stores/assistantStore";
+
+const SSJ_HAIR_ASPECT = 451 / 512;
+let cachedSsjHairImg: HTMLImageElement | null = null;
+const ssjHairLoadListeners = new Set<() => void>();
+
+/** Carrega em cache o sprite transparente exato do cabelo Super Saiyajin do Goku */
+export function ensureSuperSaiyanHairLoaded(onLoaded?: () => void): () => void {
+  if (typeof Image === "undefined") {
+    return () => {};
+  }
+  if (!cachedSsjHairImg) {
+    const img = new Image();
+    img.onload = () => {
+      ssjHairLoadListeners.forEach((cb) => cb());
+      ssjHairLoadListeners.clear();
+    };
+    img.src = superSaiyanHairUrl;
+    cachedSsjHairImg = img;
+  }
+  if (onLoaded) {
+    if (cachedSsjHairImg.complete && cachedSsjHairImg.naturalWidth > 0) {
+      onLoaded();
+      return () => {};
+    }
+    ssjHairLoadListeners.add(onLoaded);
+    return () => {
+      ssjHairLoadListeners.delete(onLoaded);
+    };
+  }
+  return () => {};
+}
+
+function getReadySsjHairImage(): HTMLImageElement | null {
+  if (typeof Image === "undefined") return null;
+  if (!cachedSsjHairImg) {
+    ensureSuperSaiyanHairLoaded();
+  }
+  if (cachedSsjHairImg && cachedSsjHairImg.complete && cachedSsjHairImg.naturalWidth > 0) {
+    return cachedSsjHairImg;
+  }
+  return null;
+}
 
 export interface Mascot25DFrameState {
   timeSec: number;
@@ -1147,104 +1190,26 @@ function drawHeadAccessoryBack(
   ry: number,
   R: number,
   head: MascotAppearance["head"],
-  yaw: number,
-  pitch: number,
+  _yaw: number,
+  _pitch: number,
   isKiCharging: boolean,
-  t: number
+  _t: number
 ) {
   if (head === "super-saiyan") {
-    // Silhueta icônica completa do cabelo Super Saiyajin do Goku (referência imagem 4!)
-    ctx.save();
-    const lift = isKiCharging
-      ? -R * (0.06 + Math.sin(t * 28) * 0.03)
-      : Math.sin(t * 2.4) * -R * 0.015;
-    const tipShift = -yaw * R * 0.14;
-    ctx.translate(cx, cy + pitch * R * 0.04 + lift);
-
-    const traceGokuSilhouette = () => {
-      ctx.beginPath();
-      // Têmpora esquerda -> mecha baixa lateral esquerda
-      ctx.moveTo(-rx * 0.96, -ry * 0.05);
-      ctx.quadraticCurveTo(-rx * 1.24, -ry * 0.26, -rx * 1.44 + tipShift * 0.5, -ry * 0.58);
-      ctx.quadraticCurveTo(-rx * 1.18, -ry * 0.72, -rx * 1.04, -ry * 0.82);
-      // Mecha média-alta esquerda abrindo para fora
-      ctx.quadraticCurveTo(-rx * 1.28, -ry * 1.12, -rx * 1.34 + tipShift * 0.7, -ry * 1.54);
-      ctx.quadraticCurveTo(-rx * 1.0, -ry * 1.36, -rx * 0.88, -ry * 1.22);
-      // Grande mecha esquerda superior curvando para cima
-      ctx.quadraticCurveTo(-rx * 0.86, -ry * 1.72, -rx * 0.52 + tipShift * 0.9, -ry * 2.12);
-      ctx.quadraticCurveTo(-rx * 0.36, -ry * 1.82, -rx * 0.32, -ry * 1.62);
-      // Enorme crista central-direita principal do Goku (pico mais alto da imagem 4!)
-      ctx.quadraticCurveTo(-rx * 0.08, -ry * 2.02, rx * 0.22 + tipShift, -ry * 2.52);
-      ctx.quadraticCurveTo(rx * 0.52, -ry * 2.08, rx * 0.68, -ry * 1.64);
-      ctx.quadraticCurveTo(rx * 0.78, -ry * 1.78, rx * 0.86, -ry * 1.88);
-      ctx.quadraticCurveTo(rx * 0.88, -ry * 1.62, rx * 0.84, -ry * 1.44);
-      // Mecha superior-direita longa apontada para fora/cima
-      ctx.quadraticCurveTo(rx * 1.12, -ry * 1.62, rx * 1.36 + tipShift * 0.7, -ry * 1.56);
-      ctx.quadraticCurveTo(rx * 1.22, -ry * 1.12, rx * 1.06, -ry * 0.88);
-      // Mecha lateral-direita inferior enquadrando o rosto
-      ctx.quadraticCurveTo(rx * 1.26, -ry * 0.78, rx * 1.34 + tipShift * 0.5, -ry * 0.58);
-      ctx.quadraticCurveTo(rx * 1.14, -ry * 0.28, rx * 0.96, -ry * 0.05);
-      // Fecha atrás do topo do corpo
-      ctx.lineTo(rx * 0.8, ry * 0.12);
-      ctx.lineTo(-rx * 0.8, ry * 0.12);
-      ctx.closePath();
-    };
-
-    // Halo luminoso suave branco-dourado ao redor do cabelo (como na imagem 4!)
-    ctx.save();
-    traceGokuSilhouette();
-    ctx.strokeStyle = isKiCharging ? "rgba(255, 251, 235, 0.72)" : "rgba(254, 249, 195, 0.36)";
-    ctx.lineWidth = Math.max(2, R * (isKiCharging ? 0.18 : 0.11));
-    ctx.lineJoin = "round";
-    ctx.stroke();
-    ctx.restore();
-
-    // Preenchimento principal luminoso (amarelo-creme no topo-direito -> dourado quente na base-esquerda)
-    const hairGrad = ctx.createLinearGradient(rx * 0.55, -ry * 2.45, -rx * 0.75, -ry * 0.15);
+    // Halo luminoso suave atrás do cabelo quando carregando o Ki Super Saiyajin
     if (isKiCharging) {
-      hairGrad.addColorStop(0, "#FFFFFF");
-      hairGrad.addColorStop(0.35, "#FEF9C3");
-      hairGrad.addColorStop(0.72, "#FDE047");
-      hairGrad.addColorStop(1, "#EAB308");
-    } else {
-      hairGrad.addColorStop(0, "#FFFCE0");
-      hairGrad.addColorStop(0.38, "#FEF08A");
-      hairGrad.addColorStop(0.74, "#FACC15");
-      hairGrad.addColorStop(1, "#CA8A04");
+      ctx.save();
+      const glowR = rx * 1.95;
+      const g = ctx.createRadialGradient(cx, cy - ry * 1.1, R * 0.15, cx, cy - ry * 0.95, glowR);
+      g.addColorStop(0, "rgba(255, 251, 235, 0.7)");
+      g.addColorStop(0.5, "rgba(250, 204, 21, 0.32)");
+      g.addColorStop(1, "rgba(250, 204, 21, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy - ry * 1.0, glowR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
-    traceGokuSilhouette();
-    ctx.fillStyle = hairGrad;
-    ctx.fill();
-
-    // Sombreamento facetado estilo Dragon Ball nas mechas traseiras (lado esquerdo sombreado)
-    ctx.save();
-    traceGokuSilhouette();
-    ctx.clip();
-
-    const leftShade = ctx.createLinearGradient(-rx * 1.35, -ry * 1.8, rx * 0.25, -ry * 0.3);
-    leftShade.addColorStop(0, "rgba(202, 138, 4, 0.42)");
-    leftShade.addColorStop(0.55, "rgba(234, 179, 8, 0.18)");
-    leftShade.addColorStop(1, "rgba(254, 240, 138, 0)");
-    ctx.fillStyle = leftShade;
-    ctx.fillRect(-rx * 1.5, -ry * 2.6, rx * 1.7, ry * 2.7);
-
-    // Linhas de faceta sutis separando as grandes mechas (como na imagem 4)
-    ctx.strokeStyle = isKiCharging ? "rgba(202, 138, 4, 0.35)" : "rgba(161, 98, 7, 0.32)";
-    ctx.lineWidth = Math.max(1, R * 0.042);
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(-rx * 0.32, -ry * 1.62);
-    ctx.quadraticCurveTo(-rx * 0.24, -ry * 1.25, -rx * 0.14, -ry * 0.92);
-    ctx.moveTo(rx * 0.68, -ry * 1.64);
-    ctx.quadraticCurveTo(rx * 0.48, -ry * 1.34, rx * 0.36, -ry * 1.02);
-    ctx.moveTo(-rx * 0.88, -ry * 1.22);
-    ctx.quadraticCurveTo(-rx * 0.72, -ry * 0.95, -rx * 0.58, -ry * 0.66);
-    ctx.moveTo(rx * 1.06, -ry * 0.88);
-    ctx.quadraticCurveTo(rx * 0.84, -ry * 0.78, rx * 0.66, -ry * 0.58);
-    ctx.stroke();
-
-    ctx.restore();
-    ctx.restore();
     return;
   }
 
@@ -1732,151 +1697,35 @@ function drawHeadAccessoryFront(
     }
 
     case "super-saiyan": {
-      // Camada frontal do cabelo Super Saiyajin do Goku (fiel à imagem 4!):
-      // Encaixe completo na linha da testa + 2 mechas internas em chamas + franjas clássicas do Goku!
+      // Cabelo Super Saiyajin do Goku usando o sprite transparente exato da imagem de referência!
+      const hairImg = getReadySsjHairImage();
+      if (!hairImg) break;
+
       const lift = isKiCharging
-        ? -R * (0.06 + Math.sin(t * 28) * 0.03)
-        : Math.sin(t * 2.4) * -R * 0.015;
+        ? -R * (0.055 + Math.sin(t * 28) * 0.025)
+        : Math.sin(t * 2.4) * -R * 0.012;
+      const hairW = rx * 3.54;
+      const hairH = hairW * SSJ_HAIR_ASPECT;
+      const drawX = cx - hairW * 0.485 + topParallaxX * 0.35;
+      const drawY = cy - hairH * 0.80 + topParallaxY * 0.3 + lift;
+
       ctx.save();
-      ctx.translate(cx, cy + topParallaxY * 0.35 + lift);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
 
-      const hi = isKiCharging ? "#FFFFFF" : "#FFFCE2";
-      const bright = isKiCharging ? "#FEF9C3" : "#FEF08A";
-      const mid = isKiCharging ? "#FDE047" : "#FACC15";
-      const deep = isKiCharging ? "#EAB308" : "#CA8A04";
-      const creaseColor = isKiCharging ? "rgba(202, 138, 4, 0.38)" : "rgba(161, 98, 7, 0.42)";
+      if (isKiCharging) {
+        ctx.shadowColor = "rgba(254, 240, 138, 0.95)";
+        ctx.shadowBlur = R * 0.62;
+      }
 
-      // 1. Base de raiz abraçando toda a parte superior da superelipse (zero espaço vazio!)
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(-rx * 1.15, -ry * 1.4);
-      ctx.lineTo(rx * 1.15, -ry * 1.4);
-      ctx.lineTo(rx * 1.15, -ry * 0.34);
-      ctx.quadraticCurveTo(0, -ry * 0.18, -rx * 1.15, -ry * 0.34);
-      ctx.closePath();
-      ctx.clip();
+      ctx.drawImage(hairImg, drawX, drawY, hairW, hairH);
 
-      traceSuperellipse(ctx, 0, -R * 0.02, rx * 1.04, ry * 1.05);
-      const capGrad = ctx.createLinearGradient(rx * 0.4, -ry * 1.05, -rx * 0.5, -ry * 0.25);
-      capGrad.addColorStop(0, bright);
-      capGrad.addColorStop(0.55, mid);
-      capGrad.addColorStop(1, deep);
-      ctx.fillStyle = capGrad;
-      ctx.fill();
-      ctx.restore();
-
-      // 2. Mechas frontais em chamas sobrepostas (igual às duas mechas centrais da imagem 4!)
-      const drawFacetedSpike = (
-        pathFn: () => void,
-        x0: number,
-        y0: number,
-        x1: number,
-        y1: number
-      ) => {
-        const g = ctx.createLinearGradient(x0, y0, x1, y1);
-        g.addColorStop(0, hi);
-        g.addColorStop(0.42, bright);
-        g.addColorStop(0.78, mid);
-        g.addColorStop(1, deep);
-        pathFn();
-        ctx.fillStyle = g;
-        ctx.fill();
-        ctx.strokeStyle = creaseColor;
-        ctx.lineWidth = Math.max(0.85, R * 0.032);
-        ctx.lineJoin = "round";
-        ctx.stroke();
-      };
-
-      // Mecha interna esquerda subindo em chama
-      drawFacetedSpike(
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(-rx * 0.72, -ry * 0.36);
-          ctx.quadraticCurveTo(-rx * 0.76, -ry * 1.02, -rx * 0.36 + topParallaxX * 0.6, -ry * 1.56);
-          ctx.quadraticCurveTo(-rx * 0.28, -ry * 1.08, -rx * 0.02, -ry * 0.88);
-          ctx.quadraticCurveTo(-rx * 0.2, -ry * 0.56, -rx * 0.36, -ry * 0.32);
-          ctx.closePath();
-        },
-        -rx * 0.1,
-        -ry * 1.5,
-        -rx * 0.72,
-        -ry * 0.32
-      );
-
-      // Mecha interna direita subindo em chama
-      drawFacetedSpike(
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(rx * 0.06, -ry * 0.56);
-          ctx.quadraticCurveTo(rx * 0.34, -ry * 1.02, rx * 0.58 + topParallaxX * 0.6, -ry * 1.38);
-          ctx.quadraticCurveTo(rx * 0.74, -ry * 0.92, rx * 0.78, -ry * 0.34);
-          ctx.quadraticCurveTo(rx * 0.42, -ry * 0.46, rx * 0.06, -ry * 0.56);
-          ctx.closePath();
-        },
-        rx * 0.65,
-        -ry * 1.35,
-        rx * 0.1,
-        -ry * 0.38
-      );
-
-      // 3. Franjas laterais nas têmporas (esquerda e direita)
-      drawFacetedSpike(
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(-rx * 1.03, -ry * 0.44);
-          ctx.quadraticCurveTo(-rx * 1.02, -ry * 0.12, -rx * 0.82, -ry * 0.02);
-          ctx.quadraticCurveTo(-rx * 0.78, -ry * 0.24, -rx * 0.62, -ry * 0.46);
-          ctx.closePath();
-        },
-        -rx * 0.65,
-        -ry * 0.46,
-        -rx * 1.02,
-        -ry * 0.02
-      );
-
-      drawFacetedSpike(
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(rx * 1.03, -ry * 0.44);
-          ctx.quadraticCurveTo(rx * 1.02, -ry * 0.12, rx * 0.82, -ry * 0.02);
-          ctx.quadraticCurveTo(rx * 0.78, -ry * 0.24, rx * 0.62, -ry * 0.46);
-          ctx.closePath();
-        },
-        rx * 0.98,
-        -ry * 0.44,
-        rx * 0.66,
-        -ry * 0.02
-      );
-
-      // 4. Franja frontal principal do Goku (larga, curvada para a esquerda sobre a testa — marca registrada da imagem 4!)
-      drawFacetedSpike(
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(-rx * 0.42, -ry * 0.54);
-          ctx.quadraticCurveTo(-rx * 0.44, -ry * 0.18, -rx * 0.24 + topParallaxX * 0.45, -ry * 0.02);
-          ctx.quadraticCurveTo(-rx * 0.04, -ry * 0.22, rx * 0.14, -ry * 0.56);
-          ctx.closePath();
-        },
-        rx * 0.12,
-        -ry * 0.54,
-        -rx * 0.36,
-        -ry * 0.02
-      );
-
-      // 5. Segunda franja frontal menor apontada à direita-centro (exatamente como na imagem 4!)
-      drawFacetedSpike(
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(rx * 0.08, -ry * 0.58);
-          ctx.quadraticCurveTo(rx * 0.2, -ry * 0.24, rx * 0.12 + topParallaxX * 0.45, -ry * 0.12);
-          ctx.quadraticCurveTo(rx * 0.34, -ry * 0.26, rx * 0.48, -ry * 0.52);
-          ctx.closePath();
-        },
-        rx * 0.46,
-        -ry * 0.54,
-        rx * 0.12,
-        -ry * 0.12
-      );
+      // Brilho dourado extra sutil durante o carregamento de Ki
+      if (isKiCharging) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.24 + Math.sin(t * 24) * 0.1;
+        ctx.drawImage(hairImg, drawX, drawY, hairW, hairH);
+      }
 
       ctx.restore();
       break;
