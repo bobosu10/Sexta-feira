@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.16.1`  
+> **Versão atual:** `0.16.2`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -115,7 +115,7 @@
 - [x] Criar primitivas **Liquid Glass** em React 19 + Tailwind CSS v4 inspiradas em `github.com/bilalgursen/liquid-glass` (refração WebGL2 / lente especular + física spring com fallback leve em CSS e suspensão em idle para preservar baixo consumo 24/7)
 - [x] Aplicar a estética Liquid Glass seletivamente nos botões e controles visualmente estratégicos da Ilha e do Hub (botão `Hub` da barra superior, `Letra` e `Chat` no Spotify, controles `Deny`/`Allow`/`Always` e Expandir `↗` na Central de IA, pílulas do seletor de IA no Chat, ações WhatsApp na Ilha e no Hub, e CTA principal do Início) preservando contraste e acessibilidade
 
-## Etapa 15 — Customização do Mascote Sexta-Feira (Estúdio Visual, Acessórios e Ki Super Saiyajin) (`v0.16.0` → `v0.16.1`)
+## Etapa 15 — Customização do Mascote Sexta-Feira (Estúdio Visual, Acessórios e Ki Super Saiyajin) (`v0.16.0` → `v0.16.2`)
 - [x] Adicionar botão **Customizar Sexta-Feira** na aba `Início` do Hub com transição cinematográfica de **rotação**: o conteúdo atual da aba `Início` rotaciona saindo para a esquerda enquanto o estúdio de customização entra rotacionando da direita (e transição reversa suave ao voltar)
 - [x] Construir o **palco interativo à esquerda** com a Sexta-Feira em destaque grande, executando **animações divertidas aleatórias** periodicamente (piscadinha, dançando, orgulhosa com estrelinhas, apaixonada com corações, acenando, bocejando, surpresa — inspiradas em `ref-06-mascote-acessorios-e-expressoes.jpg`) e reagindo imediatamente a cada troca de visual
 - [x] Construir o **catálogo de opções visuais à direita** organizado por categoria/slot (permitindo combinações compatíveis e persistência no SQLite sincronizada em tempo real com a Ilha Dinâmica):
@@ -124,6 +124,7 @@
   - **Pescoço / Fantasia:** Cachecol listrado e Fantasia de Abóbora (`pumpkin`)
 - [x] Implementar o **efeito especial de carregar o Ki (Dragon Ball)** (`ref-08-aura-ki-super-saiyajin.jpg`): quando equipada com o **Cabelo Super Saiyajin**, clicar na Sexta-Feira (na Ilha, no Início ou no Estúdio) tem chance aleatória de disparar aura dourada flamejante, linhas de energia subindo, tremor de poder, brilho intenso e expressão determinada
 - [x] Evoluir o motor visual do mascote e dos 11 acessórios para **2.5D Matemático em Canvas HiDPI** (superelipse `n=2.7`, projeção esférica `yaw/pitch`, sombras de contato, camadas frente/trás sem contornos planos 2D e `staticPreview` com 0% CPU no catálogo) (`v0.16.1`)
+- [x] Refinamento 2.5D: restaurar tamanho compacto original no modo repouso, encaixe exato na superelipse para touca/chapéus, coroa baixa aberta (`ref-11`), cabelo Goku Super Saiyajin fiel (`ref-10`), áudio real `ki-charge.mp3` e palco limpo sem rótulos de animação ou texto `Efeito Ki` (`v0.16.2`)
 
 ## Etapa 16 — Redesign Visual Premium das Abas Treinos, Agenda e Financeiro (`v0.17.0`)
 - [ ] Elevar o visual da aba **Treinos** (fichas, corrida, cronômetro e evolução) ao padrão estético atual do Sexta-Feira: superfícies soft sem bordas rígidas, ações principais em Liquid Glass, hierarquia tipográfica limpa e gráficos mais legíveis

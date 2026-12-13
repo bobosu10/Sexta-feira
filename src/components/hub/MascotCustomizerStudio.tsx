@@ -6,16 +6,12 @@ import {
   RotateCcw,
   Shuffle,
   Sparkles,
-  Zap,
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
-import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import {
   buildRandomMascotAppearance,
   countEquippedItems,
   DEFAULT_MASCOT_APPEARANCE,
-  FUN_ANIMATION_LABELS,
-  getEquippedLabels,
   MASCOT_CATALOG,
   MASCOT_SLOT_LABELS,
   RANDOM_STUDIO_ANIMATIONS,
@@ -51,7 +47,6 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
 
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [activeFunAnim, setActiveFunAnim] = useState<MascotFunAnimation>("greeting");
-  const [stageNote, setStageNote] = useState<string>("Pronta para testar novos visuais!");
   const [errorFeedback, setErrorFeedback] = useState<string | null>(null);
 
   const animTimerRef = useRef<number | null>(null);
@@ -59,13 +54,10 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
   const lastRandomIdxRef = useRef<number>(-1);
 
   const equippedCount = countEquippedItems(appearance);
-  const equippedLabels = getEquippedLabels(appearance);
-  const hasSuperSaiyan = appearance.head === "super-saiyan";
 
   const triggerTemporaryAnim = useCallback(
-    (anim: MascotFunAnimation, note: string, durationMs = 2200) => {
+    (anim: MascotFunAnimation, durationMs = 2200) => {
       setActiveFunAnim(anim);
-      setStageNote(note);
       if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
       animTimerRef.current = window.setTimeout(() => {
         setActiveFunAnim("none");
@@ -96,7 +88,7 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
       }
       lastRandomIdxRef.current = nextIdx;
       const chosen = RANDOM_STUDIO_ANIMATIONS[nextIdx];
-      triggerTemporaryAnim(chosen.id, `Sexta-Feira está: ${chosen.label}`, 2250);
+      triggerTemporaryAnim(chosen.id, 2250);
     };
 
     randomIntervalRef.current = window.setInterval(pickAndPlayRandom, 5200);
@@ -113,18 +105,14 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
       if (willEquip) {
         if (item.value === "super-saiyan") {
           soundEngine.play("ki", muted);
-          triggerTemporaryAnim(
-            "ki-charge",
-            "Super Saiyajin equipado! Clique na Sexta-Feira para ter chance de carregar o Ki!",
-            2350
-          );
+          triggerTemporaryAnim("ki-charge", 2850);
         } else {
           soundEngine.play("equip", muted);
-          triggerTemporaryAnim(item.reaction, `${item.label} equipado!`, 2100);
+          triggerTemporaryAnim(item.reaction, 2100);
         }
       } else {
         soundEngine.play("tick", muted);
-        triggerTemporaryAnim("wink", `${item.label} removido.`, 1500);
+        triggerTemporaryAnim("wink", 1500);
       }
     } catch (err) {
       setErrorFeedback(
@@ -140,10 +128,10 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
       await setAppearance(next);
       if (next.head === "super-saiyan") {
         soundEngine.play("ki", muted);
-        triggerTemporaryAnim("ki-charge", "Combinação lendária Super Saiyajin!", 2300);
+        triggerTemporaryAnim("ki-charge", 2850);
       } else {
         soundEngine.play("equip", muted);
-        triggerTemporaryAnim("dancing", "Visual aleatório aplicado!", 2100);
+        triggerTemporaryAnim("dancing", 2100);
       }
     } catch (err) {
       setErrorFeedback(
@@ -157,7 +145,7 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
     try {
       await resetAppearance();
       soundEngine.play("tick", muted);
-      triggerTemporaryAnim("greeting", "Visual clássico restaurado.", 1700);
+      triggerTemporaryAnim("greeting", 1700);
     } catch (err) {
       setErrorFeedback(
         err instanceof Error ? `Erro ao limpar visual: ${err.message}` : "Erro ao limpar visual."
@@ -173,16 +161,7 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
     lastRandomIdxRef.current = nextIdx;
     const chosen = RANDOM_STUDIO_ANIMATIONS[nextIdx];
     soundEngine.play("tick", muted);
-    triggerTemporaryAnim(chosen.id, `Animação: ${chosen.label}`, 2250);
-  };
-
-  const handleTriggerKiPreview = () => {
-    soundEngine.play("ki", muted);
-    triggerTemporaryAnim(
-      "ki-charge",
-      "AURA DE KI SUPER SAIYAJIN NO MÁXIMO!",
-      2450
-    );
+    triggerTemporaryAnim(chosen.id, 2250);
   };
 
   const filteredItems =
@@ -192,10 +171,10 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
 
   const stageGlowBg =
     activeFunAnim === "ki-charge"
-      ? "radial-gradient(circle at 50% 48%, rgba(250, 204, 21, 0.28) 0%, rgba(245, 158, 11, 0.12) 44%, transparent 72%)"
+      ? "radial-gradient(circle at 50% 52%, rgba(250, 204, 21, 0.28) 0%, rgba(245, 158, 11, 0.12) 44%, transparent 72%)"
       : appearance.costume === "pumpkin"
-        ? "radial-gradient(circle at 50% 48%, rgba(249, 115, 22, 0.22) 0%, rgba(139, 92, 246, 0.08) 46%, transparent 74%)"
-        : "radial-gradient(circle at 50% 48%, rgba(139, 92, 246, 0.22) 0%, rgba(99, 102, 241, 0.08) 46%, transparent 74%)";
+        ? "radial-gradient(circle at 50% 52%, rgba(249, 115, 22, 0.22) 0%, rgba(139, 92, 246, 0.08) 46%, transparent 74%)"
+        : "radial-gradient(circle at 50% 52%, rgba(139, 92, 246, 0.22) 0%, rgba(99, 102, 241, 0.08) 46%, transparent 74%)";
 
   return (
     <div
@@ -263,99 +242,41 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
         </div>
       )}
 
-      {/* Split principal: Palco grande à esquerda + Catálogo de acessórios à direita */}
+      {/* Split principal: Palco grande limpo à esquerda + Catálogo de acessórios à direita */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(310px,0.92fr)_1.28fr]">
-        {/* Esquerda: Palco interativo com a Sexta-Feira grande */}
+        {/* Esquerda: Palco interativo limpo com a Sexta-Feira grande */}
         <section
           data-testid="mascot-studio-stage"
-          className="relative flex flex-col items-center justify-between overflow-hidden rounded-3xl bg-[#13131C] p-6"
+          className="relative flex min-h-[390px] flex-col items-center justify-center overflow-hidden rounded-3xl bg-[#13131C] p-6"
         >
           <div
             className="pointer-events-none absolute inset-0 transition-opacity duration-300"
             style={{ background: stageGlowBg }}
           />
 
-          {/* Topo do palco: estado atual da animação */}
-          <div className="relative z-10 flex w-full items-center justify-between gap-2">
-            <span
-              data-testid="mascot-studio-activity-pill"
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition-colors duration-200 ${
-                activeFunAnim === "ki-charge"
-                  ? "bg-amber-400/20 text-amber-200"
-                  : "bg-white/[0.06] text-[#C8C8DC]"
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  activeFunAnim === "ki-charge"
-                    ? "animate-ping bg-amber-300"
-                    : "bg-violet-400"
-                }`}
-              />
-              {FUN_ANIMATION_LABELS[activeFunAnim]}
-            </span>
-
+          {/* Botão discreto no topo direito para disparar uma animação divertida manualmente */}
+          <div className="absolute right-4 top-4 z-10">
             <button
               type="button"
               onClick={handlePlayRandomFun}
               aria-label="Fazer animação divertida aleatória"
-              className="inline-flex h-7 items-center gap-1 rounded-full bg-white/[0.06] px-2.5 text-[11px] font-medium text-[#C8C8DC] transition-colors duration-150 hover:bg-white/[0.12] hover:text-white active:scale-95"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.06] px-3 text-[11.5px] font-medium text-[#C8C8DC] transition-colors duration-150 hover:bg-white/[0.12] hover:text-white active:scale-95"
             >
-              <Sparkles className="h-3 w-3 text-violet-300" />
+              <Sparkles className="h-3.5 w-3.5 text-violet-300" />
               <span>Animar</span>
             </button>
           </div>
 
-          {/* Palco central com espaço generoso para chapéus altos e aura de Ki */}
-          <div className="relative z-10 flex min-h-[268px] w-full flex-col items-center justify-center py-4">
+          {/* Palco central limpo com espaço generoso para chapéus altos e cabelo Super Saiyajin */}
+          <div className="relative z-10 flex w-full flex-1 items-center justify-center pt-6">
             <MascotRenderer
               state="idle"
-              size={188}
+              size={224}
               interactive
               trackPointer
               glowIntensity="intense"
               funAnimation={activeFunAnim}
-              onPet={() => {
-                setStageNote("Carinho recebido!");
-              }}
-              onKiCharge={() => {
-                setStageNote("PODER SUPER SAIYAJIN ATIVADO! Ki carregando!");
-              }}
             />
-          </div>
-
-          {/* Rodapé do palco: feedback, resumo de itens e botão de testar Ki */}
-          <div className="relative z-10 flex w-full flex-col gap-3">
-            <div className="rounded-2xl bg-[#1A1A26]/90 px-4 py-3 text-center">
-              <p className="text-[12.5px] font-medium text-[#ECECF6]">{stageNote}</p>
-              <p className="mt-1 text-[11.5px] text-[#8E8EA6]">
-                {equippedLabels.length > 0
-                  ? `Equipado: ${equippedLabels.join(" · ")}`
-                  : "Clique na Sexta-Feira para fazer carinho ou escolha acessórios ao lado."}
-              </p>
-            </div>
-
-            {hasSuperSaiyan && (
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-amber-500/12 px-4 py-2.5">
-                <div className="min-w-0">
-                  <p className="text-[12px] font-semibold text-amber-200">
-                    Modo Super Saiyajin ativo
-                  </p>
-                  <p className="text-[11px] text-amber-100/75">
-                    Clicar na Sexta-Feira tem chance de disparar o efeito de carregar o Ki!
-                  </p>
-                </div>
-
-                <LiquidGlassButton
-                  variant="amber"
-                  onClick={handleTriggerKiPreview}
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[11.5px] font-semibold"
-                >
-                  <Zap className="h-3.5 w-3.5" />
-                  <span>Carregar Ki</span>
-                </LiquidGlassButton>
-              </div>
-            )}
           </div>
         </section>
 
@@ -388,7 +309,7 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
             })}
           </div>
 
-          {/* Grade de itens com prévia viva da Sexta-Feira */}
+          {/* Grade de itens com prévia 2.5D estática */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {filteredItems.map((item) => {
               const isEquipped = appearance[item.slot] === item.value;
@@ -410,13 +331,6 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
                       : "bg-[#1A1A26] hover:bg-[#222231]"
                   }`}
                 >
-                  {/* Badge especial (ex.: Efeito Ki) */}
-                  {item.specialBadge && (
-                    <span className="absolute left-2.5 top-2.5 rounded-full bg-amber-400/20 px-2 py-0.5 text-[9.5px] font-semibold text-amber-200">
-                      {item.specialBadge}
-                    </span>
-                  )}
-
                   {/* Check de equipado */}
                   {isEquipped && (
                     <motion.span
@@ -430,10 +344,10 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
                   )}
 
                   {/* Prévia viva 2.5D estática (0% CPU nos cards do catálogo) */}
-                  <div className="flex h-[74px] w-full items-center justify-center pt-2">
+                  <div className="flex h-[82px] w-full items-center justify-center pt-3">
                     <MascotRenderer
                       state="idle"
-                      size={52}
+                      size={60}
                       staticPreview
                       appearanceOverride={previewAppearance}
                     />

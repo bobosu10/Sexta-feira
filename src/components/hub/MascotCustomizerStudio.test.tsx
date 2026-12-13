@@ -150,13 +150,17 @@ describe("Etapa 15 — Customização do Mascote Sexta-Feira e Efeito Ki Super S
     );
     expect(mockBroadcastSettings).toHaveBeenCalledWith({ mascotAppearanceUpdated: true });
 
+    // Palco limpo sem descrições de animação ("Observando", "Apaixonada", etc.) nem badge "Efeito Ki"
+    expect(within(stage).queryByTestId("mascot-studio-activity-pill")).not.toBeInTheDocument();
+    expect(within(studio).queryByText(/Efeito Ki/i)).not.toBeInTheDocument();
+
     // Testa filtro de categoria, botão Animar e botão Limpar
     await user.click(within(catalog).getByRole("button", { name: /Cabeça & Cabelo/i }));
     expect(within(catalog).getByTestId("mascot-option-head-witch-hat")).toBeInTheDocument();
     expect(within(catalog).queryByTestId("mascot-option-neck-scarf")).not.toBeInTheDocument();
 
     await user.click(within(stage).getByRole("button", { name: /Fazer animação divertida aleatória/i }));
-    expect(within(stage).getByTestId("mascot-studio-activity-pill").textContent).not.toBe("Observando");
+    expect(soundEngine.play).toHaveBeenCalledWith("tick", false);
 
     await user.click(within(studio).getByRole("button", { name: /Limpar/i }));
     await waitFor(() => {
@@ -176,10 +180,11 @@ describe("Etapa 15 — Customização do Mascote Sexta-Feira e Efeito Ki Super S
     const studio = await screen.findByTestId("mascot-customizer-studio");
     const stage = within(studio).getByTestId("mascot-studio-stage");
 
-    // Equipa cabelo Super Saiyajin
+    // Equipa cabelo Super Saiyajin (toca efeito sonoro real de Ki, sem texto "Efeito Ki" ou banner extra)
     await user.click(within(studio).getByTestId("mascot-option-head-super-saiyan"));
     expect(within(stage).getByTestId("mascot-accessory-super-saiyan")).toBeInTheDocument();
-    expect(within(stage).getByRole("button", { name: /Carregar Ki/i })).toBeInTheDocument();
+    expect(within(studio).queryByText(/Efeito Ki/i)).not.toBeInTheDocument();
+    expect(soundEngine.play).toHaveBeenCalledWith("ki", false);
 
     // Testa o trigger aleatório diretamente no MascotRenderer:
     // 1) Quando Math.random() < chance -> dispara efeito Ki Super Saiyajin

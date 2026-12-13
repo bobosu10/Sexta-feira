@@ -8,6 +8,23 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.16.2] - 2026-12-13
+
+### Corrigido e Aprimorado — Ajuste Fino 2.5D, Encaixe de Chapéus, Coroa Baixa, Cabelo Goku SSJ e Áudio Real de Ki
+- **Tamanho original restaurado no modo repouso da Ilha** (`src/components/mascot/mascot25DRenderer.ts`, `MinimalistPoroMascot.tsx`):
+  - Recalibrado raio base `R` (`0.172 × canvas`) e margem de canvas (`1.92×`), devolvendo a proporção compacta exata na pílula em repouso e ampliando a folga superior para o cabelo alto do Goku e chapéus.
+- **Encaixe exato na superelipse para toucas e chapéus** (`mascot25DRenderer.ts`):
+  - Bases dos chapéus ancoradas no centro real da cabeça (`cx = 0`) com copa recortada diretamente na superelipse (`1.045×` na Touca Azul e Chapéu de Natal), eliminando qualquer vazamento lateral da cabeça branca ao girar o rosto.
+- **Coroa redesenhada envolvendo a testa mais baixa** (`ref-11-coroa-2-5d-baixa.png`):
+  - Nova coroa aberta 2.5D de 5 picos recortados abraçando toda a largura da testa (`-rx*1.05` a `+rx*1.05`), expondo o topo branco da cabeça por dentro com pontas traseiras douradas e 4 joias coloridas na faixa.
+- **Cabelo Super Saiyajin do Goku refeito do zero** (`ref-10-goku-ssj-cabelo-gt.jpg`):
+  - Silhueta icônica com grande crista central-direita alta, mechas laterais anguladas, mechas internas em chamas com sombreamento facetado dourado, halo suave ao redor e franjas frontais clássicas do Goku abraçando 100% da linha da testa.
+- **Áudio real de carregar o Ki + Estúdio mais limpo** (`src/lib/soundEngine.ts`, `assets/efeitos-sonoros/estados/ki-charge.mp3`, `MascotCustomizerStudio.tsx`, `mascotCustomization.ts`):
+  - Integrado o áudio oficial `ki-charge.mp3` com fade-out suave de ~2,85s no `soundEngine.play("ki")`.
+  - Removidos o badge/textos `"Efeito Ki"`, o banner extra e as descrições de estado/animação (`Observando`, `Apaixonada`, etc.) no Estúdio, deixando o palco limpo e focado na Sexta-Feira.
+
+---
+
 ## [0.16.1] - 2026-12-12
 
 ### Aprimorado — Motor 2.5D Matemático do Mascote e Acessórios

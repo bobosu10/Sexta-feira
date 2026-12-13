@@ -520,22 +520,24 @@ function drawBody25D(
 
   if (appearance.head !== "none" && appearance.head !== "bow") {
     const shadowY =
-      appearance.head === "beanie" || appearance.head === "santa-hat"
-        ? cy - ry * 0.42
-        : appearance.head === "super-saiyan"
-          ? cy - ry * 0.55
-          : cy - ry * 0.62;
-    const headShadow = ctx.createLinearGradient(cx, shadowY - R * 0.22, cx, shadowY + R * 0.32);
+      appearance.head === "crown"
+        ? cy - ry * 0.24
+        : appearance.head === "beanie" || appearance.head === "santa-hat"
+          ? cy - ry * 0.32
+          : appearance.head === "super-saiyan"
+            ? cy - ry * 0.42
+            : cy - ry * 0.52;
+    const headShadow = ctx.createLinearGradient(cx, shadowY - R * 0.12, cx, shadowY + R * 0.28);
     headShadow.addColorStop(0, "rgba(18, 16, 32, 0.34)");
     headShadow.addColorStop(0.55, "rgba(18, 16, 32, 0.14)");
     headShadow.addColorStop(1, "rgba(18, 16, 32, 0)");
     ctx.fillStyle = headShadow;
     ctx.beginPath();
     ctx.ellipse(
-      cx + yaw * R * 0.16,
+      cx,
       shadowY + R * 0.08,
-      rx * 0.96,
-      R * 0.36,
+      rx * 1.04,
+      R * 0.28,
       0,
       0,
       Math.PI * 2
@@ -1136,7 +1138,7 @@ function drawScarf25D(
   ctx.restore();
 }
 
-/** Camada traseira de cabelo/coroa/chapéu desenhada ATRÁS do corpo para profundidade 3D real */
+/** Camada traseira de cabelo/coroa desenhada ATRÁS do corpo para profundidade 3D real */
 function drawHeadAccessoryBack(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -1151,67 +1153,125 @@ function drawHeadAccessoryBack(
   t: number
 ) {
   if (head === "super-saiyan") {
+    // Silhueta icônica completa do cabelo Super Saiyajin do Goku (referência imagem 4!)
     ctx.save();
-    const lift = isKiCharging ? -R * (0.08 + Math.sin(t * 28) * 0.03) : Math.sin(t * 2.5) * -R * 0.02;
-    ctx.translate(cx - yaw * R * 0.22, cy - ry * 0.38 + pitch * R * 0.06 + lift);
+    const lift = isKiCharging
+      ? -R * (0.06 + Math.sin(t * 28) * 0.03)
+      : Math.sin(t * 2.4) * -R * 0.015;
+    const tipShift = -yaw * R * 0.14;
+    ctx.translate(cx, cy + pitch * R * 0.04 + lift);
 
-    // Mechas traseiras amplas em dourado mais profundo (cria volume 3D atrás da cabeça!)
-    const backGrad = ctx.createLinearGradient(0, R * 0.4, 0, -R * 1.45);
-    backGrad.addColorStop(0, isKiCharging ? "#EAB308" : "#B45309");
-    backGrad.addColorStop(0.55, isKiCharging ? "#FDE047" : "#EAB308");
-    backGrad.addColorStop(1, "#FEF08A");
+    const traceGokuSilhouette = () => {
+      ctx.beginPath();
+      // Têmpora esquerda -> mecha baixa lateral esquerda
+      ctx.moveTo(-rx * 0.96, -ry * 0.05);
+      ctx.quadraticCurveTo(-rx * 1.24, -ry * 0.26, -rx * 1.44 + tipShift * 0.5, -ry * 0.58);
+      ctx.quadraticCurveTo(-rx * 1.18, -ry * 0.72, -rx * 1.04, -ry * 0.82);
+      // Mecha média-alta esquerda abrindo para fora
+      ctx.quadraticCurveTo(-rx * 1.28, -ry * 1.12, -rx * 1.34 + tipShift * 0.7, -ry * 1.54);
+      ctx.quadraticCurveTo(-rx * 1.0, -ry * 1.36, -rx * 0.88, -ry * 1.22);
+      // Grande mecha esquerda superior curvando para cima
+      ctx.quadraticCurveTo(-rx * 0.86, -ry * 1.72, -rx * 0.52 + tipShift * 0.9, -ry * 2.12);
+      ctx.quadraticCurveTo(-rx * 0.36, -ry * 1.82, -rx * 0.32, -ry * 1.62);
+      // Enorme crista central-direita principal do Goku (pico mais alto da imagem 4!)
+      ctx.quadraticCurveTo(-rx * 0.08, -ry * 2.02, rx * 0.22 + tipShift, -ry * 2.52);
+      ctx.quadraticCurveTo(rx * 0.52, -ry * 2.08, rx * 0.68, -ry * 1.64);
+      ctx.quadraticCurveTo(rx * 0.78, -ry * 1.78, rx * 0.86, -ry * 1.88);
+      ctx.quadraticCurveTo(rx * 0.88, -ry * 1.62, rx * 0.84, -ry * 1.44);
+      // Mecha superior-direita longa apontada para fora/cima
+      ctx.quadraticCurveTo(rx * 1.12, -ry * 1.62, rx * 1.36 + tipShift * 0.7, -ry * 1.56);
+      ctx.quadraticCurveTo(rx * 1.22, -ry * 1.12, rx * 1.06, -ry * 0.88);
+      // Mecha lateral-direita inferior enquadrando o rosto
+      ctx.quadraticCurveTo(rx * 1.26, -ry * 0.78, rx * 1.34 + tipShift * 0.5, -ry * 0.58);
+      ctx.quadraticCurveTo(rx * 1.14, -ry * 0.28, rx * 0.96, -ry * 0.05);
+      // Fecha atrás do topo do corpo
+      ctx.lineTo(rx * 0.8, ry * 0.12);
+      ctx.lineTo(-rx * 0.8, ry * 0.12);
+      ctx.closePath();
+    };
 
-    ctx.fillStyle = backGrad;
-    ctx.beginPath();
-    ctx.moveTo(-rx * 1.05, R * 0.18);
-    ctx.lineTo(-rx * 1.44, -R * 0.28);
-    ctx.lineTo(-rx * 0.98, -R * 0.34);
-    ctx.lineTo(-rx * 1.32, -R * 0.88);
-    ctx.lineTo(-rx * 0.68, -R * 0.64);
-    ctx.lineTo(-rx * 0.72, -R * 1.38);
-    ctx.lineTo(-rx * 0.18, -R * 0.92);
-    ctx.lineTo(rx * 0.12, -R * 1.56);
-    ctx.lineTo(rx * 0.42, -R * 0.94);
-    ctx.lineTo(rx * 0.92, -R * 1.32);
-    ctx.lineTo(rx * 0.82, -R * 0.64);
-    ctx.lineTo(rx * 1.36, -R * 0.82);
-    ctx.lineTo(rx * 1.02, -R * 0.32);
-    ctx.lineTo(rx * 1.42, -R * 0.22);
-    ctx.lineTo(rx * 1.04, R * 0.2);
-    ctx.closePath();
+    // Halo luminoso suave branco-dourado ao redor do cabelo (como na imagem 4!)
+    ctx.save();
+    traceGokuSilhouette();
+    ctx.strokeStyle = isKiCharging ? "rgba(255, 251, 235, 0.72)" : "rgba(254, 249, 195, 0.36)";
+    ctx.lineWidth = Math.max(2, R * (isKiCharging ? 0.18 : 0.11));
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.restore();
+
+    // Preenchimento principal luminoso (amarelo-creme no topo-direito -> dourado quente na base-esquerda)
+    const hairGrad = ctx.createLinearGradient(rx * 0.55, -ry * 2.45, -rx * 0.75, -ry * 0.15);
+    if (isKiCharging) {
+      hairGrad.addColorStop(0, "#FFFFFF");
+      hairGrad.addColorStop(0.35, "#FEF9C3");
+      hairGrad.addColorStop(0.72, "#FDE047");
+      hairGrad.addColorStop(1, "#EAB308");
+    } else {
+      hairGrad.addColorStop(0, "#FFFCE0");
+      hairGrad.addColorStop(0.38, "#FEF08A");
+      hairGrad.addColorStop(0.74, "#FACC15");
+      hairGrad.addColorStop(1, "#CA8A04");
+    }
+    traceGokuSilhouette();
+    ctx.fillStyle = hairGrad;
     ctx.fill();
+
+    // Sombreamento facetado estilo Dragon Ball nas mechas traseiras (lado esquerdo sombreado)
+    ctx.save();
+    traceGokuSilhouette();
+    ctx.clip();
+
+    const leftShade = ctx.createLinearGradient(-rx * 1.35, -ry * 1.8, rx * 0.25, -ry * 0.3);
+    leftShade.addColorStop(0, "rgba(202, 138, 4, 0.42)");
+    leftShade.addColorStop(0.55, "rgba(234, 179, 8, 0.18)");
+    leftShade.addColorStop(1, "rgba(254, 240, 138, 0)");
+    ctx.fillStyle = leftShade;
+    ctx.fillRect(-rx * 1.5, -ry * 2.6, rx * 1.7, ry * 2.7);
+
+    // Linhas de faceta sutis separando as grandes mechas (como na imagem 4)
+    ctx.strokeStyle = isKiCharging ? "rgba(202, 138, 4, 0.35)" : "rgba(161, 98, 7, 0.32)";
+    ctx.lineWidth = Math.max(1, R * 0.042);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-rx * 0.32, -ry * 1.62);
+    ctx.quadraticCurveTo(-rx * 0.24, -ry * 1.25, -rx * 0.14, -ry * 0.92);
+    ctx.moveTo(rx * 0.68, -ry * 1.64);
+    ctx.quadraticCurveTo(rx * 0.48, -ry * 1.34, rx * 0.36, -ry * 1.02);
+    ctx.moveTo(-rx * 0.88, -ry * 1.22);
+    ctx.quadraticCurveTo(-rx * 0.72, -ry * 0.95, -rx * 0.58, -ry * 0.66);
+    ctx.moveTo(rx * 1.06, -ry * 0.88);
+    ctx.quadraticCurveTo(rx * 0.84, -ry * 0.78, rx * 0.66, -ry * 0.58);
+    ctx.stroke();
+
+    ctx.restore();
     ctx.restore();
     return;
   }
 
   if (head === "crown") {
-    // Parede interna traseira da coroa (dourado escuro dando profundidade cilíndrica 3D!)
+    // Pontas traseiras da coroa aberta envolvendo a parte de trás da cabeça (igual à imagem 5!)
     ctx.save();
-    const ox = cx + yaw * R * 0.14;
-    const oy = cy - ry * 0.84 + pitch * R * 0.08;
-    const cw = rx * 0.72;
-    const ch = R * 0.56;
-    const innerGrad = ctx.createLinearGradient(ox - cw, oy - ch, ox + cw, oy + ch * 0.3);
-    innerGrad.addColorStop(0, "#713F12");
-    innerGrad.addColorStop(0.5, "#A16207");
-    innerGrad.addColorStop(1, "#78350F");
-    ctx.fillStyle = innerGrad;
+    const ox = cx;
+    const oy = cy;
+    const backGrad = ctx.createLinearGradient(ox - rx, oy - ry * 1.25, ox + rx, oy - ry * 0.2);
+    backGrad.addColorStop(0, "#92400E");
+    backGrad.addColorStop(0.5, "#CA8A04");
+    backGrad.addColorStop(1, "#78350F");
+    ctx.fillStyle = backGrad;
     ctx.beginPath();
-    ctx.ellipse(ox, oy + ch * 0.08, cw * 0.94, R * 0.16, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(ox - cw * 0.84, oy + ch * 0.06);
-    ctx.lineTo(ox - cw * 0.5, oy - ch * 0.62);
-    ctx.lineTo(ox, oy - ch * 0.22);
-    ctx.lineTo(ox + cw * 0.5, oy - ch * 0.62);
-    ctx.lineTo(ox + cw * 0.84, oy + ch * 0.06);
+    ctx.moveTo(ox - rx * 1.04, oy - ry * 0.32);
+    ctx.lineTo(ox - rx * 0.92, oy - ry * 0.98);
+    ctx.quadraticCurveTo(ox - rx * 0.62, oy - ry * 0.74, ox - rx * 0.36, oy - ry * 1.24);
+    ctx.quadraticCurveTo(ox, oy - ry * 0.86, ox + rx * 0.36, oy - ry * 1.24);
+    ctx.quadraticCurveTo(ox + rx * 0.62, oy - ry * 0.74, ox + rx * 0.92, oy - ry * 0.98);
+    ctx.lineTo(ox + rx * 1.04, oy - ry * 0.32);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
   }
 }
 
-/** Camada frontal volumétrica 2.5D de cada acessório de cabeça/cabelo (ZERO contornos 2D) */
+/** Camada frontal volumétrica 2.5D de cada acessório de cabeça/cabelo (encaixe exato na superelipse!) */
 function drawHeadAccessoryFront(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -1227,72 +1287,74 @@ function drawHeadAccessoryFront(
 ) {
   if (head === "none") return;
 
-  const px = cx + yaw * R * 0.22;
-  const py = cy + pitch * R * 0.1;
+  // Base ancorada no centro real da cabeça (cx = 0) para ZERO deslocamento lateral / zero falha de encaixe!
+  const topParallaxX = yaw * R * 0.14;
+  const topParallaxY = pitch * R * 0.08;
 
   ctx.save();
 
   switch (head) {
     case "beanie": {
-      // Touca Azul 2.5D volumétrica (igual à imagem 1!)
-      const brimY = py - ry * 0.44;
+      // Touca Azul abraçando exatamente a superelipse (impossível vazar cabeça branca nas laterais!)
+      const brimY = cy - ry * 0.34 + topParallaxY * 0.35;
+
+      // 1. Copa da touca recortada exatamente na silhueta da superelipse escalada (1.05x)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx - rx * 1.2, cy - ry * 1.5);
+      ctx.lineTo(cx + rx * 1.2, cy - ry * 1.5);
+      ctx.lineTo(cx + rx * 1.2, brimY);
+      ctx.quadraticCurveTo(cx, brimY + R * 0.18, cx - rx * 1.2, brimY);
+      ctx.closePath();
+      ctx.clip();
+
+      traceSuperellipse(ctx, cx, cy - R * 0.03, rx * 1.045, ry * 1.06);
       const domeGrad = ctx.createRadialGradient(
-        px + rx * 0.28,
-        brimY - R * 0.52,
+        cx + rx * 0.32 - topParallaxX * 0.5,
+        cy - ry * 0.85,
         R * 0.08,
-        px - rx * 0.15,
-        brimY - R * 0.15,
-        R * 1.15
+        cx - rx * 0.14,
+        cy - ry * 0.35,
+        R * 1.3
       );
       domeGrad.addColorStop(0, "#93C5FD");
-      domeGrad.addColorStop(0.35, "#3B82F6");
-      domeGrad.addColorStop(0.8, "#1D4ED8");
+      domeGrad.addColorStop(0.38, "#3B82F6");
+      domeGrad.addColorStop(0.78, "#1D4ED8");
       domeGrad.addColorStop(1, "#1E3A8A");
-
       ctx.fillStyle = domeGrad;
-      ctx.beginPath();
-      ctx.moveTo(px - rx * 0.94, brimY);
-      ctx.bezierCurveTo(
-        px - rx * 0.86,
-        brimY - R * 0.72,
-        px + rx * 0.86,
-        brimY - R * 0.72,
-        px + rx * 0.94,
-        brimY
-      );
-      ctx.closePath();
       ctx.fill();
+      ctx.restore();
 
-      // Barra grossa dobrada abraçando a curva 3D da testa
-      const cuffGrad = ctx.createLinearGradient(px - rx, brimY, px + rx, brimY + R * 0.28);
+      // 2. Barra dobrada gordinha abraçando 100% da largura da cabeça (-rx*1.06 até +rx*1.06)
+      const cuffGrad = ctx.createLinearGradient(cx - rx * 1.06, brimY, cx + rx * 1.06, brimY + R * 0.25);
       cuffGrad.addColorStop(0, "#1E3A8A");
-      cuffGrad.addColorStop(0.35, "#2563EB");
-      cuffGrad.addColorStop(0.68, "#60A5FA");
+      cuffGrad.addColorStop(0.32, "#2563EB");
+      cuffGrad.addColorStop(0.66, "#60A5FA");
       cuffGrad.addColorStop(1, "#1D4ED8");
       ctx.fillStyle = cuffGrad;
       ctx.beginPath();
-      ctx.moveTo(px - rx * 1.0, brimY - R * 0.02);
-      ctx.quadraticCurveTo(px, brimY + R * 0.18, px + rx * 1.0, brimY - R * 0.02);
-      ctx.quadraticCurveTo(px + rx * 1.02, brimY + R * 0.16, px + rx * 0.95, brimY + R * 0.22);
-      ctx.quadraticCurveTo(px, brimY + R * 0.4, px - rx * 0.95, brimY + R * 0.22);
-      ctx.quadraticCurveTo(px - rx * 1.02, brimY + R * 0.16, px - rx * 1.0, brimY - R * 0.02);
+      ctx.moveTo(cx - rx * 1.05, brimY - R * 0.02);
+      ctx.quadraticCurveTo(cx, brimY + R * 0.18, cx + rx * 1.05, brimY - R * 0.02);
+      ctx.quadraticCurveTo(cx + rx * 1.08, brimY + R * 0.14, cx + rx * 1.01, brimY + R * 0.2);
+      ctx.quadraticCurveTo(cx, brimY + R * 0.38, cx - rx * 1.01, brimY + R * 0.2);
+      ctx.quadraticCurveTo(cx - rx * 1.08, brimY + R * 0.14, cx - rx * 1.05, brimY - R * 0.02);
       ctx.closePath();
       ctx.fill();
 
-      // Brilho macio no topo da barra
+      // Realce sutil superior da barra
       ctx.strokeStyle = "rgba(219, 234, 254, 0.38)";
-      ctx.lineWidth = Math.max(1.2, R * 0.045);
+      ctx.lineWidth = Math.max(1, R * 0.042);
       ctx.beginPath();
-      ctx.moveTo(px - rx * 0.88, brimY + R * 0.02);
-      ctx.quadraticCurveTo(px, brimY + R * 0.2, px + rx * 0.88, brimY + R * 0.02);
+      ctx.moveTo(cx - rx * 0.94, brimY + R * 0.02);
+      ctx.quadraticCurveTo(cx, brimY + R * 0.2, cx + rx * 0.94, brimY + R * 0.02);
       ctx.stroke();
 
-      // Pompom branco 3D no topo com sombra de contato
-      const pomX = px - yaw * R * 0.08;
-      const pomY = brimY - R * 0.62;
-      ctx.fillStyle = "rgba(30, 58, 138, 0.35)";
+      // 3. Pompom branco fofo assentado no topo da copa
+      const pomX = cx + topParallaxX * 0.4;
+      const pomY = cy - ry * 1.08 + topParallaxY * 0.25;
+      ctx.fillStyle = "rgba(30, 58, 138, 0.32)";
       ctx.beginPath();
-      ctx.ellipse(pomX, pomY + R * 0.12, R * 0.2, R * 0.07, 0, 0, Math.PI * 2);
+      ctx.ellipse(pomX, pomY + R * 0.13, R * 0.21, R * 0.065, 0, 0, Math.PI * 2);
       ctx.fill();
 
       const pomGrad = ctx.createRadialGradient(
@@ -1314,17 +1376,17 @@ function drawHeadAccessoryFront(
     }
 
     case "santa-hat": {
-      // Chapéu de Natal 2.5D volumétrico (igual à imagem 1!)
-      const brimY = py - ry * 0.42;
+      // Chapéu de Natal 2.5D encaixando perfeitamente em toda a largura da cabeça!
+      const brimY = cy - ry * 0.35 + topParallaxY * 0.3;
 
-      // Corpo de veludo vermelho caindo para a direita
+      // Base vermelha que abraça os ombros da superelipse + cauda caindo à direita
       const redGrad = ctx.createRadialGradient(
-        px + rx * 0.18,
+        cx + rx * 0.16,
         brimY - R * 0.56,
         R * 0.08,
-        px - rx * 0.1,
-        brimY - R * 0.1,
-        R * 1.25
+        cx - rx * 0.12,
+        brimY - R * 0.08,
+        R * 1.35
       );
       redGrad.addColorStop(0, "#FCA5A5");
       redGrad.addColorStop(0.28, "#EF4444");
@@ -1333,34 +1395,34 @@ function drawHeadAccessoryFront(
 
       ctx.fillStyle = redGrad;
       ctx.beginPath();
-      ctx.moveTo(px - rx * 0.92, brimY + R * 0.04);
+      ctx.moveTo(cx - rx * 1.03, brimY + R * 0.06);
       ctx.bezierCurveTo(
-        px - rx * 0.72,
-        brimY - R * 0.88,
-        px + rx * 0.52,
-        brimY - R * 0.94,
-        px + rx * 0.95,
-        brimY - R * 0.26
+        cx - rx * 0.96,
+        brimY - R * 0.82,
+        cx + rx * 0.55 + topParallaxX,
+        brimY - R * 0.96,
+        cx + rx * 1.0 + topParallaxX * 0.5,
+        brimY - R * 0.24
       );
       ctx.quadraticCurveTo(
-        px + rx * 1.18,
-        brimY - R * 0.02,
-        px + rx * 1.12,
-        brimY + R * 0.16
+        cx + rx * 1.24 + topParallaxX * 0.5,
+        brimY + R * 0.02,
+        cx + rx * 1.18 + topParallaxX * 0.5,
+        brimY + R * 0.18
       );
       ctx.quadraticCurveTo(
-        px + rx * 0.92,
-        brimY + R * 0.08,
-        px + rx * 0.76,
-        brimY + R * 0.02
+        cx + rx * 0.96,
+        brimY + R * 0.1,
+        cx + rx * 0.86,
+        brimY + R * 0.04
       );
-      ctx.quadraticCurveTo(px, brimY + R * 0.14, px - rx * 0.92, brimY + R * 0.04);
+      ctx.quadraticCurveTo(cx, brimY + R * 0.18, cx - rx * 1.03, brimY + R * 0.06);
       ctx.closePath();
       ctx.fill();
 
       // Pompom branco 3D na ponta direita
-      const pomX = px + rx * 1.12;
-      const pomY = brimY + R * 0.16;
+      const pomX = cx + rx * 1.18 + topParallaxX * 0.5;
+      const pomY = brimY + R * 0.18;
       const pomGrad = ctx.createRadialGradient(
         pomX + R * 0.05,
         pomY - R * 0.06,
@@ -1377,13 +1439,13 @@ function drawHeadAccessoryFront(
       ctx.arc(pomX, pomY, R * 0.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Borda fofa de pelúcia branca composta por esferas suaves sobrepostas
-      const puffs = 7;
+      // Borda fofa de pelúcia branca cobrindo 100% de -rx*1.02 até +rx*1.02
+      const puffs = 8;
       for (let i = 0; i < puffs; i++) {
         const frac = i / (puffs - 1) - 0.5;
-        const bx = px + frac * rx * 1.9;
-        const by = brimY + R * 0.06 + (1 - Math.abs(frac) * 2) * R * 0.1;
-        const pr = R * (0.21 - Math.abs(frac) * 0.04);
+        const bx = cx + frac * rx * 2.02;
+        const by = brimY + R * 0.05 + (1 - Math.abs(frac) * 2) * R * 0.11;
+        const pr = R * (0.215 - Math.abs(frac) * 0.035);
         const pg = ctx.createRadialGradient(
           bx + pr * 0.28,
           by - pr * 0.35,
@@ -1404,17 +1466,17 @@ function drawHeadAccessoryFront(
     }
 
     case "witch-hat": {
-      // Chapéu de Bruxa 2.5D volumétrico (igual à imagem 1!)
-      const brimY = py - ry * 0.64;
+      // Chapéu de Bruxa 2.5D assentado firme sobre a cabeça (sem flutuar nem escorregar)
+      const brimY = cy - ry * 0.55 + topParallaxY * 0.25;
 
-      // Aba larga 3D com gradiente de profundidade
+      // Aba larga 3D ancorada exatamente em cx
       const brimGrad = ctx.createRadialGradient(
-        px + rx * 0.3,
+        cx + rx * 0.32,
         brimY - R * 0.08,
         R * 0.1,
-        px,
-        brimY + R * 0.05,
-        rx * 1.45
+        cx,
+        brimY + R * 0.04,
+        rx * 1.5
       );
       brimGrad.addColorStop(0, "#A78BFA");
       brimGrad.addColorStop(0.45, "#6D28D9");
@@ -1423,21 +1485,21 @@ function drawHeadAccessoryFront(
 
       ctx.fillStyle = brimGrad;
       ctx.beginPath();
-      ctx.ellipse(px, brimY + R * 0.04, rx * 1.42, R * 0.26, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, brimY + R * 0.04, rx * 1.46, R * 0.27, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Realce fino na borda frontal da aba
+      // Realce suave na borda frontal da aba
       ctx.strokeStyle = "rgba(221, 214, 254, 0.32)";
       ctx.lineWidth = Math.max(1, R * 0.035);
       ctx.beginPath();
-      ctx.ellipse(px, brimY + R * 0.04, rx * 1.38, R * 0.24, 0, 0.15, Math.PI - 0.15);
+      ctx.ellipse(cx, brimY + R * 0.04, rx * 1.42, R * 0.25, 0, 0.14, Math.PI - 0.14);
       ctx.stroke();
 
-      // Cone curvado pontudo 3D
+      // Cone curvado pontudo 3D (base firme em ±rx*0.76, ponta com leve parallax)
       const coneGrad = ctx.createLinearGradient(
-        px - rx * 0.7,
-        brimY - R * 0.8,
-        px + rx * 0.7,
+        cx - rx * 0.74,
+        brimY - R * 0.85,
+        cx + rx * 0.74,
         brimY + R * 0.1
       );
       coneGrad.addColorStop(0, "#4C1D95");
@@ -1447,51 +1509,51 @@ function drawHeadAccessoryFront(
 
       ctx.fillStyle = coneGrad;
       ctx.beginPath();
-      ctx.moveTo(px - rx * 0.68, brimY + R * 0.02);
+      ctx.moveTo(cx - rx * 0.75, brimY + R * 0.03);
       ctx.bezierCurveTo(
-        px - rx * 0.55,
-        brimY - R * 0.58,
-        px - rx * 0.18,
-        brimY - R * 1.02,
-        px + rx * 0.24,
-        brimY - R * 1.06
+        cx - rx * 0.6,
+        brimY - R * 0.6,
+        cx - rx * 0.18 + topParallaxX,
+        brimY - R * 1.06,
+        cx + rx * 0.24 + topParallaxX * 1.2,
+        brimY - R * 1.12
       );
       ctx.bezierCurveTo(
-        px + rx * 0.42,
-        brimY - R * 1.08,
-        px + rx * 0.18,
-        brimY - R * 0.76,
-        px + rx * 0.32,
-        brimY - R * 0.58
+        cx + rx * 0.42 + topParallaxX * 1.2,
+        brimY - R * 1.14,
+        cx + rx * 0.2 + topParallaxX,
+        brimY - R * 0.8,
+        cx + rx * 0.36 + topParallaxX * 0.6,
+        brimY - R * 0.6
       );
-      ctx.lineTo(px + rx * 0.68, brimY + R * 0.02);
-      ctx.quadraticCurveTo(px, brimY + R * 0.18, px - rx * 0.68, brimY + R * 0.02);
+      ctx.lineTo(cx + rx * 0.75, brimY + R * 0.03);
+      ctx.quadraticCurveTo(cx, brimY + R * 0.2, cx - rx * 0.75, brimY + R * 0.03);
       ctx.closePath();
       ctx.fill();
 
       // Faixa laranja 3D
-      const bandGrad = ctx.createLinearGradient(px - rx * 0.65, brimY, px + rx * 0.65, brimY);
+      const bandGrad = ctx.createLinearGradient(cx - rx * 0.7, brimY, cx + rx * 0.7, brimY);
       bandGrad.addColorStop(0, "#C2410C");
       bandGrad.addColorStop(0.5, "#FB923C");
       bandGrad.addColorStop(1, "#EA580C");
       ctx.fillStyle = bandGrad;
       ctx.beginPath();
-      ctx.moveTo(px - rx * 0.62, brimY - R * 0.14);
-      ctx.quadraticCurveTo(px, brimY + R * 0.02, px + rx * 0.62, brimY - R * 0.14);
-      ctx.lineTo(px + rx * 0.67, brimY + R * 0.02);
-      ctx.quadraticCurveTo(px, brimY + R * 0.18, px - rx * 0.67, brimY + R * 0.02);
+      ctx.moveTo(cx - rx * 0.68, brimY - R * 0.14);
+      ctx.quadraticCurveTo(cx, brimY + R * 0.03, cx + rx * 0.68, brimY - R * 0.14);
+      ctx.lineTo(cx + rx * 0.74, brimY + R * 0.03);
+      ctx.quadraticCurveTo(cx, brimY + R * 0.2, cx - rx * 0.74, brimY + R * 0.03);
       ctx.closePath();
       ctx.fill();
 
-      // Fivela dourada 3D com brilho
-      const bx = px + yaw * R * 0.16;
-      const by = brimY - R * 0.04;
+      // Fivela dourada 3D
+      const bx = cx + topParallaxX * 0.85;
+      const by = brimY - R * 0.03;
       const buckleGrad = ctx.createLinearGradient(bx - R * 0.16, by - R * 0.12, bx + R * 0.16, by + R * 0.12);
       buckleGrad.addColorStop(0, "#FEF08A");
       buckleGrad.addColorStop(0.5, "#FACC15");
       buckleGrad.addColorStop(1, "#B45309");
       ctx.strokeStyle = buckleGrad;
-      ctx.lineWidth = Math.max(1.8, R * 0.07);
+      ctx.lineWidth = Math.max(1.8, R * 0.072);
       ctx.beginPath();
       ctx.roundRect(bx - R * 0.16, by - R * 0.09, R * 0.32, R * 0.21, R * 0.04);
       ctx.stroke();
@@ -1499,91 +1561,74 @@ function drawHeadAccessoryFront(
     }
 
     case "crown": {
-      // Coroa Real metálica 2.5D (parede frontal + joias com brilho especular!)
-      const baseY = py - ry * 0.72;
-      const cw = rx * 0.74;
-      const ch = R * 0.62;
+      // Coroa aberta 2.5D baixa envolvendo toda a testa (fiel à imagem 5!)
+      const bandY = cy - ry * 0.26 + topParallaxY * 0.2;
+      const cw = rx * 1.055;
 
-      const goldGrad = ctx.createLinearGradient(px - cw, baseY - ch, px + cw, baseY + R * 0.15);
+      const goldGrad = ctx.createLinearGradient(cx - cw, bandY - R * 0.65, cx + cw, bandY + R * 0.18);
       goldGrad.addColorStop(0, "#B45309");
-      goldGrad.addColorStop(0.26, "#FACC15");
-      goldGrad.addColorStop(0.52, "#FEF9C3");
-      goldGrad.addColorStop(0.74, "#EAB308");
+      goldGrad.addColorStop(0.22, "#F59E0B");
+      goldGrad.addColorStop(0.5, "#FEF08A");
+      goldGrad.addColorStop(0.76, "#EAB308");
       goldGrad.addColorStop(1, "#92400E");
 
+      // Faixa frontal recortada em 5 picos suaves expondo o topo branco da cabeça por dentro!
       ctx.fillStyle = goldGrad;
       ctx.beginPath();
-      ctx.moveTo(px - cw * 0.9, baseY + R * 0.02);
-      ctx.lineTo(px - cw * 1.0, baseY - ch * 0.72);
-      ctx.lineTo(px - cw * 0.42, baseY - ch * 0.34);
-      ctx.lineTo(px, baseY - ch * 0.96);
-      ctx.lineTo(px + cw * 0.42, baseY - ch * 0.34);
-      ctx.lineTo(px + cw * 1.0, baseY - ch * 0.72);
-      ctx.lineTo(px + cw * 0.9, baseY + R * 0.02);
-      ctx.quadraticCurveTo(px, baseY + R * 0.2, px - cw * 0.9, baseY + R * 0.02);
+      // Contorno inferior abraçando suavemente a testa
+      ctx.moveTo(cx - cw, bandY - R * 0.06);
+      ctx.quadraticCurveTo(cx, bandY + R * 0.16, cx + cw, bandY - R * 0.06);
+      // Lado direito subindo para o pico lateral direito
+      ctx.lineTo(cx + cw * 0.94, bandY - R * 0.52);
+      // Vale direito -> pico centro-direito
+      ctx.quadraticCurveTo(cx + cw * 0.68, bandY - R * 0.1, cx + cw * 0.38, bandY - R * 0.44);
+      // Vale central -> pico centro-esquerdo (como na imagem 5!)
+      ctx.quadraticCurveTo(cx, bandY - R * 0.04, cx - cw * 0.38, bandY - R * 0.44);
+      // Vale esquerdo -> pico lateral esquerdo
+      ctx.quadraticCurveTo(cx - cw * 0.68, bandY - R * 0.1, cx - cw * 0.94, bandY - R * 0.52);
       ctx.closePath();
       ctx.fill();
 
-      // Base metálica levemente iluminada
+      // Brilho metálico suave acompanhando a borda superior recortada
       ctx.strokeStyle = "rgba(255, 251, 235, 0.55)";
-      ctx.lineWidth = Math.max(1, R * 0.038);
+      ctx.lineWidth = Math.max(0.9, R * 0.032);
       ctx.beginPath();
-      ctx.moveTo(px - cw * 0.85, baseY + R * 0.0);
-      ctx.quadraticCurveTo(px, baseY + R * 0.16, px + cw * 0.85, baseY + R * 0.0);
+      ctx.moveTo(cx - cw * 0.96, bandY - R * 0.06);
+      ctx.quadraticCurveTo(cx, bandY + R * 0.14, cx + cw * 0.96, bandY - R * 0.06);
       ctx.stroke();
 
-      // Esferas douradas nas 3 pontas
-      const tips = [
-        { x: px - cw * 1.0, y: baseY - ch * 0.74, r: R * 0.085 },
-        { x: px, y: baseY - ch * 0.98, r: R * 0.105 },
-        { x: px + cw * 1.0, y: baseY - ch * 0.74, r: R * 0.085 },
-      ];
-      for (const tip of tips) {
-        const tg = ctx.createRadialGradient(
-          tip.x + tip.r * 0.3,
-          tip.y - tip.r * 0.35,
-          tip.r * 0.1,
-          tip.x,
-          tip.y,
-          tip.r * 1.2
-        );
-        tg.addColorStop(0, "#FFFBEB");
-        tg.addColorStop(0.55, "#FACC15");
-        tg.addColorStop(1, "#A16207");
-        ctx.fillStyle = tg;
-        ctx.beginPath();
-        ctx.arc(tip.x, tip.y, tip.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Joias 3D brilhantes
+      // 4 joias coloridas pequenas embutidas na faixa (verde, rosa, laranja-vermelho, prata/azul) como na imagem 5!
       const gems = [
-        { x: px, y: baseY - ch * 0.24, r: R * 0.095, c1: "#FCA5A5", c2: "#EF4444", c3: "#991B1B" },
-        { x: px - cw * 0.45, y: baseY - ch * 0.12, r: R * 0.072, c1: "#93C5FD", c2: "#3B82F6", c3: "#1E40AF" },
-        { x: px + cw * 0.45, y: baseY - ch * 0.12, r: R * 0.072, c1: "#6EE7B7", c2: "#10B981", c3: "#065F46" },
+        { off: -0.84, yOff: -0.05, r: R * 0.072, c1: "#86EFAC", c2: "#22C55E", c3: "#15803D" },
+        { off: -0.34, yOff: 0.01, r: R * 0.082, c1: "#F9A8D4", c2: "#EC4899", c3: "#9D174D" },
+        { off: 0.34, yOff: 0.01, r: R * 0.082, c1: "#FDBA74", c2: "#F97316", c3: "#C2410C" },
+        { off: 0.84, yOff: -0.05, r: R * 0.072, c1: "#E0F2FE", c2: "#38BDF8", c3: "#0369A1" },
       ];
       for (const g of gems) {
-        const gg = ctx.createRadialGradient(g.x + g.r * 0.25, g.y - g.r * 0.3, g.r * 0.1, g.x, g.y, g.r);
+        const gx = cx + g.off * cw + topParallaxX * 0.45;
+        const gy = bandY + g.yOff * R;
+        const sx = Math.max(0.45, Math.cos(g.off * 0.95));
+        const gg = ctx.createRadialGradient(gx + g.r * 0.25, gy - g.r * 0.28, g.r * 0.1, gx, gy, g.r);
         gg.addColorStop(0, g.c1);
         gg.addColorStop(0.55, g.c2);
         gg.addColorStop(1, g.c3);
         ctx.fillStyle = gg;
         ctx.beginPath();
-        ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+        ctx.ellipse(gx, gy, g.r * sx, g.r, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       break;
     }
 
     case "party-hat": {
-      // Chapéu de Festa 2.5D volumétrico (igual à imagem 1!)
-      const baseY = py - ry * 0.76;
-      const hw = rx * 0.42;
+      // Chapéu de Festa 2.5D assentado firme na curva superior da cabeça
+      const baseY = cy - ry * 0.86 + topParallaxY * 0.25;
+      const hw = rx * 0.44;
       const hh = R * 1.02;
 
       ctx.save();
-      ctx.translate(px, baseY);
-      ctx.rotate(-0.08 + yaw * 0.18);
+      ctx.translate(cx, baseY);
+      ctx.rotate(-0.06 + yaw * 0.14);
 
       const coneGrad = ctx.createLinearGradient(-hw, -hh * 0.5, hw, 0);
       coneGrad.addColorStop(0, "#9D174D");
@@ -1593,20 +1638,19 @@ function drawHeadAccessoryFront(
 
       ctx.fillStyle = coneGrad;
       ctx.beginPath();
-      ctx.moveTo(-hw, R * 0.04);
+      ctx.moveTo(-hw, R * 0.08);
       ctx.lineTo(0, -hh);
-      ctx.lineTo(hw, R * 0.04);
-      ctx.quadraticCurveTo(0, R * 0.2, -hw, R * 0.04);
+      ctx.lineTo(hw, R * 0.08);
+      ctx.quadraticCurveTo(0, R * 0.22, -hw, R * 0.08);
       ctx.closePath();
       ctx.fill();
 
-      // Bolinhas coloridas suaves
       const dots = [
         { x: -hw * 0.22, y: -hh * 0.26, r: R * 0.075, c: "#4ADE80" },
         { x: hw * 0.26, y: -hh * 0.42, r: R * 0.07, c: "#38BDF8" },
         { x: -hw * 0.04, y: -hh * 0.66, r: R * 0.065, c: "#FEF08A" },
         { x: hw * 0.34, y: -hh * 0.12, r: R * 0.065, c: "#FEF08A" },
-        { x: -hw * 0.45, y: -hh * 0.06, r: R * 0.06, c: "#FFFFFF" },
+        { x: -hw * 0.45, y: -hh * 0.04, r: R * 0.06, c: "#FFFFFF" },
       ];
       for (const d of dots) {
         ctx.fillStyle = d.c;
@@ -1615,7 +1659,6 @@ function drawHeadAccessoryFront(
         ctx.fill();
       }
 
-      // Pompom amarelo 3D no topo
       const pg = ctx.createRadialGradient(R * 0.04, -hh - R * 0.06, R * 0.02, 0, -hh, R * 0.18);
       pg.addColorStop(0, "#FEF9C3");
       pg.addColorStop(0.55, "#FACC15");
@@ -1630,12 +1673,12 @@ function drawHeadAccessoryFront(
     }
 
     case "bow": {
-      // Lacinho rosa 2.5D macio no topo direito (igual à imagem 1!)
-      const bx = px + rx * 0.42;
-      const by = py - ry * 0.68;
+      // Lacinho rosa 2.5D macio no topo direito
+      const bx = cx + rx * 0.44 + topParallaxX * 0.5;
+      const by = cy - ry * 0.72 + topParallaxY * 0.3;
       ctx.save();
       ctx.translate(bx, by);
-      ctx.rotate(0.28 + yaw * 0.15);
+      ctx.rotate(0.26 + yaw * 0.12);
 
       const drawLoop = (dir: number) => {
         const lg = ctx.createRadialGradient(
@@ -1689,166 +1732,151 @@ function drawHeadAccessoryFront(
     }
 
     case "super-saiyan": {
-      // Cabelo Super Saiyajin (Goku) esculpido em 2.5D volumétrico (sem contornos planos!)
+      // Camada frontal do cabelo Super Saiyajin do Goku (fiel à imagem 4!):
+      // Encaixe completo na linha da testa + 2 mechas internas em chamas + franjas clássicas do Goku!
       const lift = isKiCharging
-        ? -R * (0.08 + Math.sin(t * 28) * 0.035)
-        : Math.sin(t * 2.5) * -R * 0.02;
+        ? -R * (0.06 + Math.sin(t * 28) * 0.03)
+        : Math.sin(t * 2.4) * -R * 0.015;
       ctx.save();
-      ctx.translate(px, py - ry * 0.42 + lift);
+      ctx.translate(cx, cy + topParallaxY * 0.35 + lift);
 
-      // Helper para desenhar cada mecha com volume 3D próprio (luz topo-direita + sombra base)
-      const drawGoldenLock = (
-        points: Array<[number, number]>,
-        highlight: string,
-        mid: string,
-        shadow: string
+      const hi = isKiCharging ? "#FFFFFF" : "#FFFCE2";
+      const bright = isKiCharging ? "#FEF9C3" : "#FEF08A";
+      const mid = isKiCharging ? "#FDE047" : "#FACC15";
+      const deep = isKiCharging ? "#EAB308" : "#CA8A04";
+      const creaseColor = isKiCharging ? "rgba(202, 138, 4, 0.38)" : "rgba(161, 98, 7, 0.42)";
+
+      // 1. Base de raiz abraçando toda a parte superior da superelipse (zero espaço vazio!)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-rx * 1.15, -ry * 1.4);
+      ctx.lineTo(rx * 1.15, -ry * 1.4);
+      ctx.lineTo(rx * 1.15, -ry * 0.34);
+      ctx.quadraticCurveTo(0, -ry * 0.18, -rx * 1.15, -ry * 0.34);
+      ctx.closePath();
+      ctx.clip();
+
+      traceSuperellipse(ctx, 0, -R * 0.02, rx * 1.04, ry * 1.05);
+      const capGrad = ctx.createLinearGradient(rx * 0.4, -ry * 1.05, -rx * 0.5, -ry * 0.25);
+      capGrad.addColorStop(0, bright);
+      capGrad.addColorStop(0.55, mid);
+      capGrad.addColorStop(1, deep);
+      ctx.fillStyle = capGrad;
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Mechas frontais em chamas sobrepostas (igual às duas mechas centrais da imagem 4!)
+      const drawFacetedSpike = (
+        pathFn: () => void,
+        x0: number,
+        y0: number,
+        x1: number,
+        y1: number
       ) => {
-        let minY = Infinity;
-        let maxY = -Infinity;
-        for (const [, y] of points) {
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
-        const g = ctx.createLinearGradient(R * 0.25, minY, -R * 0.25, maxY);
-        g.addColorStop(0, highlight);
-        g.addColorStop(0.5, mid);
-        g.addColorStop(1, shadow);
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, hi);
+        g.addColorStop(0.42, bright);
+        g.addColorStop(0.78, mid);
+        g.addColorStop(1, deep);
+        pathFn();
         ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(points[0][0], points[0][1]);
-        for (let i = 1; i < points.length; i += 2) {
-          const cp = points[i];
-          const end = points[i + 1] ?? cp;
-          ctx.quadraticCurveTo(cp[0], cp[1], end[0], end[1]);
-        }
-        ctx.closePath();
         ctx.fill();
+        ctx.strokeStyle = creaseColor;
+        ctx.lineWidth = Math.max(0.85, R * 0.032);
+        ctx.lineJoin = "round";
+        ctx.stroke();
       };
 
-      const hi = isKiCharging ? "#FFFFFF" : "#FFFBEB";
-      const bright = isKiCharging ? "#FEF08A" : "#FDE047";
-      const rich = isKiCharging ? "#FACC15" : "#EAB308";
-      const deep = isKiCharging ? "#CA8A04" : "#A16207";
-
-      // Mecha esquerda sweeping
-      drawGoldenLock(
-        [
-          [-rx * 0.88, R * 0.14],
-          [-rx * 1.12, -R * 0.34],
-          [-rx * 0.92, -R * 0.72],
-          [-rx * 0.52, -R * 0.46],
-          [-rx * 0.4, -R * 0.08],
-          [-rx * 0.68, R * 0.1],
-          [-rx * 0.88, R * 0.14],
-        ],
-        bright,
-        rich,
-        deep
+      // Mecha interna esquerda subindo em chama
+      drawFacetedSpike(
+        () => {
+          ctx.beginPath();
+          ctx.moveTo(-rx * 0.72, -ry * 0.36);
+          ctx.quadraticCurveTo(-rx * 0.76, -ry * 1.02, -rx * 0.36 + topParallaxX * 0.6, -ry * 1.56);
+          ctx.quadraticCurveTo(-rx * 0.28, -ry * 1.08, -rx * 0.02, -ry * 0.88);
+          ctx.quadraticCurveTo(-rx * 0.2, -ry * 0.56, -rx * 0.36, -ry * 0.32);
+          ctx.closePath();
+        },
+        -rx * 0.1,
+        -ry * 1.5,
+        -rx * 0.72,
+        -ry * 0.32
       );
 
-      // Mecha direita sweeping
-      drawGoldenLock(
-        [
-          [rx * 0.88, R * 0.14],
-          [rx * 1.14, -R * 0.3],
-          [rx * 0.98, -R * 0.68],
-          [rx * 0.56, -R * 0.42],
-          [rx * 0.42, -R * 0.08],
-          [rx * 0.68, R * 0.1],
-          [rx * 0.88, R * 0.14],
-        ],
-        hi,
-        bright,
-        rich
+      // Mecha interna direita subindo em chama
+      drawFacetedSpike(
+        () => {
+          ctx.beginPath();
+          ctx.moveTo(rx * 0.06, -ry * 0.56);
+          ctx.quadraticCurveTo(rx * 0.34, -ry * 1.02, rx * 0.58 + topParallaxX * 0.6, -ry * 1.38);
+          ctx.quadraticCurveTo(rx * 0.74, -ry * 0.92, rx * 0.78, -ry * 0.34);
+          ctx.quadraticCurveTo(rx * 0.42, -ry * 0.46, rx * 0.06, -ry * 0.56);
+          ctx.closePath();
+        },
+        rx * 0.65,
+        -ry * 1.35,
+        rx * 0.1,
+        -ry * 0.38
       );
 
-      // Grande mecha central-esquerda inclinada para cima
-      drawGoldenLock(
-        [
-          [-rx * 0.56, -R * 0.06],
-          [-rx * 0.58, -R * 0.74],
-          [-rx * 0.24, -R * 1.18],
-          [rx * 0.06, -R * 0.68],
-          [rx * 0.04, -R * 0.1],
-          [-rx * 0.26, R * 0.02],
-          [-rx * 0.56, -R * 0.06],
-        ],
-        hi,
-        bright,
-        deep
+      // 3. Franjas laterais nas têmporas (esquerda e direita)
+      drawFacetedSpike(
+        () => {
+          ctx.beginPath();
+          ctx.moveTo(-rx * 1.03, -ry * 0.44);
+          ctx.quadraticCurveTo(-rx * 1.02, -ry * 0.12, -rx * 0.82, -ry * 0.02);
+          ctx.quadraticCurveTo(-rx * 0.78, -ry * 0.24, -rx * 0.62, -ry * 0.46);
+          ctx.closePath();
+        },
+        -rx * 0.65,
+        -ry * 0.46,
+        -rx * 1.02,
+        -ry * 0.02
       );
 
-      // Grande mecha principal central-direita (assinatura do Goku!)
-      drawGoldenLock(
-        [
-          [-rx * 0.08, -R * 0.08],
-          [rx * 0.02, -R * 0.82],
-          [rx * 0.48, -R * 1.24],
-          [rx * 0.58, -R * 0.58],
-          [rx * 0.48, -R * 0.08],
-          [rx * 0.18, R * 0.04],
-          [-rx * 0.08, -R * 0.08],
-        ],
-        hi,
-        bright,
-        rich
+      drawFacetedSpike(
+        () => {
+          ctx.beginPath();
+          ctx.moveTo(rx * 1.03, -ry * 0.44);
+          ctx.quadraticCurveTo(rx * 1.02, -ry * 0.12, rx * 0.82, -ry * 0.02);
+          ctx.quadraticCurveTo(rx * 0.78, -ry * 0.24, rx * 0.62, -ry * 0.46);
+          ctx.closePath();
+        },
+        rx * 0.98,
+        -ry * 0.44,
+        rx * 0.66,
+        -ry * 0.02
       );
 
-      // Mecha secundária alta direita
-      drawGoldenLock(
-        [
-          [rx * 0.34, -R * 0.1],
-          [rx * 0.62, -R * 0.62],
-          [rx * 0.94, -R * 0.92],
-          [rx * 0.88, -R * 0.36],
-          [rx * 0.72, R * 0.02],
-          [rx * 0.52, 0],
-          [rx * 0.34, -R * 0.1],
-        ],
-        hi,
-        bright,
-        deep
+      // 4. Franja frontal principal do Goku (larga, curvada para a esquerda sobre a testa — marca registrada da imagem 4!)
+      drawFacetedSpike(
+        () => {
+          ctx.beginPath();
+          ctx.moveTo(-rx * 0.42, -ry * 0.54);
+          ctx.quadraticCurveTo(-rx * 0.44, -ry * 0.18, -rx * 0.24 + topParallaxX * 0.45, -ry * 0.02);
+          ctx.quadraticCurveTo(-rx * 0.04, -ry * 0.22, rx * 0.14, -ry * 0.56);
+          ctx.closePath();
+        },
+        rx * 0.12,
+        -ry * 0.54,
+        -rx * 0.36,
+        -ry * 0.02
       );
 
-      // Franja frontal icônica caindo levemente sobre a testa
-      drawGoldenLock(
-        [
-          [-rx * 0.58, -R * 0.16],
-          [-rx * 0.46, R * 0.14],
-          [-rx * 0.28, R * 0.32],
-          [-rx * 0.14, R * 0.06],
-          [-rx * 0.04, -R * 0.16],
-          [-rx * 0.32, -R * 0.24],
-          [-rx * 0.58, -R * 0.16],
-        ],
-        hi,
-        bright,
-        deep
+      // 5. Segunda franja frontal menor apontada à direita-centro (exatamente como na imagem 4!)
+      drawFacetedSpike(
+        () => {
+          ctx.beginPath();
+          ctx.moveTo(rx * 0.08, -ry * 0.58);
+          ctx.quadraticCurveTo(rx * 0.2, -ry * 0.24, rx * 0.12 + topParallaxX * 0.45, -ry * 0.12);
+          ctx.quadraticCurveTo(rx * 0.34, -ry * 0.26, rx * 0.48, -ry * 0.52);
+          ctx.closePath();
+        },
+        rx * 0.46,
+        -ry * 0.54,
+        rx * 0.12,
+        -ry * 0.12
       );
-
-      drawGoldenLock(
-        [
-          [rx * 0.02, -R * 0.18],
-          [rx * 0.16, R * 0.12],
-          [rx * 0.28, R * 0.26],
-          [rx * 0.36, R * 0.04],
-          [rx * 0.52, -R * 0.14],
-          [rx * 0.28, -R * 0.24],
-          [rx * 0.02, -R * 0.18],
-        ],
-        hi,
-        bright,
-        rich
-      );
-
-      // Brilho especular central suave unificando o topo
-      const gloss = ctx.createRadialGradient(rx * 0.14, -R * 0.55, R * 0.04, rx * 0.1, -R * 0.45, R * 0.65);
-      gloss.addColorStop(0, "rgba(255, 255, 255, 0.55)");
-      gloss.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.fillStyle = gloss;
-      ctx.beginPath();
-      ctx.arc(rx * 0.14, -R * 0.55, R * 0.65, 0, Math.PI * 2);
-      ctx.fill();
 
       ctx.restore();
       break;
@@ -2152,9 +2180,10 @@ export function renderMascot25DFrame(
 
   const t = frame.timeSec;
   const cx = width * 0.5;
-  const cy = height * 0.56;
-  // Raio base R proporcional ao tamanho do palco (superelipse 2*1.14 R × 2*0.88 R)
-  const R = Math.min(width, height) * 0.245;
+  const cy = height * 0.6;
+  // Raio base R calibrado para preservar o tamanho compacto exato no modo repouso
+  // e oferecer folga vertical ampla para o cabelo do Goku Super Saiyajin e chapéus altos
+  const R = Math.min(width, height) * 0.172;
   const rx = 1.14 * R;
   const ry = 0.88 * R;
 

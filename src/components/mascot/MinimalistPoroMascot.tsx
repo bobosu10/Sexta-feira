@@ -235,7 +235,7 @@ export function MinimalistPoroMascot({
       if (kiTimerRef.current) window.clearTimeout(kiTimerRef.current);
       kiTimerRef.current = window.setTimeout(() => {
         setIsKiCharging(false);
-      }, 2400);
+      }, 2850);
       return;
     }
 
@@ -286,8 +286,8 @@ export function MinimalistPoroMascot({
     musicVibing,
   };
 
-  // Tamanho lógico do canvas com margem generosa (1.72x) para chapéus altos e aura Ki sem corte
-  const canvasLogicalSize = Math.max(48, Math.round(size * 1.72));
+  // Tamanho lógico do canvas com margem generosa (1.92x) para cabelo alto do Goku e aura Ki sem corte
+  const canvasLogicalSize = Math.max(52, Math.round(size * 1.92));
 
   // Motor de renderização 2.5D HiDPI (estático nos thumbnails ou 60fps suave no mascote vivo)
   useEffect(() => {

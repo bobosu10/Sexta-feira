@@ -1,7 +1,12 @@
+import kiChargeAudioUrl from "../../assets/efeitos-sonoros/estados/ki-charge.mp3";
+
 type SoundCue = "open" | "close" | "tick" | "send" | "success" | "alert" | "pet" | "equip" | "ki";
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
+  private activeKiAudio: HTMLAudioElement | null = null;
+  private kiStopTimer: number | null = null;
+  private kiFadeTimer: number | null = null;
 
   private getContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
@@ -48,6 +53,68 @@ class SoundEngine {
     osc.stop(now + durationSec + 0.02);
   }
 
+  private stopKiAudio() {
+    if (this.kiStopTimer) {
+      window.clearTimeout(this.kiStopTimer);
+      this.kiStopTimer = null;
+    }
+    if (this.kiFadeTimer) {
+      window.clearInterval(this.kiFadeTimer);
+      this.kiFadeTimer = null;
+    }
+    if (this.activeKiAudio) {
+      try {
+        this.activeKiAudio.pause();
+        this.activeKiAudio.currentTime = 0;
+      } catch {
+        // Ignora caso o elemento de audio ja esteja inativo
+      }
+      this.activeKiAudio = null;
+    }
+  }
+
+  private playKiAudioFile() {
+    if (typeof window === "undefined" || typeof Audio === "undefined") {
+      this.playTone(130, 390, 0.42, 0.034, "sawtooth", 0);
+      this.playTone(220, 680, 0.46, 0.028, "triangle", 0.08);
+      return;
+    }
+
+    this.stopKiAudio();
+
+    try {
+      const audio = new Audio(kiChargeAudioUrl);
+      const peakVolume = 0.55;
+      audio.volume = peakVolume;
+      audio.currentTime = 0;
+      this.activeKiAudio = audio;
+
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        void playPromise.catch(() => {
+          // Fallback suave caso autoplay/audio falhe no ambiente
+          this.playTone(130, 390, 0.42, 0.034, "sawtooth", 0);
+        });
+      }
+
+      // Fade-out suave acompanhando a duração da aura de Ki (~2,85s)
+      this.kiStopTimer = window.setTimeout(() => {
+        const startVol = audio.volume;
+        const steps = 10;
+        let step = 0;
+        this.kiFadeTimer = window.setInterval(() => {
+          step += 1;
+          audio.volume = Math.max(0, startVol * (1 - step / steps));
+          if (step >= steps) {
+            this.stopKiAudio();
+          }
+        }, 45);
+      }, 2400);
+    } catch {
+      this.playTone(130, 390, 0.42, 0.034, "sawtooth", 0);
+    }
+  }
+
   public play(cue: SoundCue, muted: boolean) {
     if (muted) return;
 
@@ -83,11 +150,7 @@ class SoundEngine {
         this.playTone(880, 1174.66, 0.11, 0.022, "sine", 0.055);
         break;
       case "ki":
-        // Efeito energético crescente de carregar o Ki Super Saiyajin
-        this.playTone(130, 390, 0.42, 0.034, "sawtooth", 0);
-        this.playTone(220, 680, 0.46, 0.028, "triangle", 0.08);
-        this.playTone(440, 1180, 0.34, 0.024, "sine", 0.24);
-        this.playTone(880, 1320, 0.22, 0.022, "triangle", 0.44);
+        this.playKiAudioFile();
         break;
     }
   }

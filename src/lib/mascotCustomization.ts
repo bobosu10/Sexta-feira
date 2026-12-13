@@ -67,10 +67,9 @@ export const MASCOT_CATALOG: ReadonlyArray<MascotCatalogItem> = [
     slot: "head",
     value: "super-saiyan",
     label: "Super Saiyajin",
-    subtitle: "Cabelo lendário dourado · chance de carregar o Ki ao clicar",
+    subtitle: "Cabelo lendário dourado",
     accentHex: "#FACC15",
     reaction: "ki-charge",
-    specialBadge: "Efeito Ki",
   },
   {
     id: "head:crown",
