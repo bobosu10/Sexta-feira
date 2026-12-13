@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.16.4] - 2026-12-13
+
+### Aprimorado — Cabelo Super Saiyajin Esculpido em 2.5D Volumétrico (Zero PNG 2D)
+- **Redesenho procedural 2.5D do cabelo Super Saiyajin baseado exatamente na silhueta de referência** (`src/components/mascot/mascot25DRenderer.ts`, `MinimalistPoroMascot.tsx`):
+  - Substituído o recorte PNG 2D plano por **11 mechas esculpidas em 2.5D volumétrico *soft-clay*** distribuídas em 3 planos de profundidade com paralaxe esférica real ao mover o mouse: asas traseiras (`L1`, `R1` contínua sem falha), coroa unificada com as 4 grandes mechas principais (`S1`–`S4`) e as 5 franjas frontais clássicas do Goku (`B1a`, `B1b`, `B2`, `B3`, `B4`).
+  - Zero contornos pretos 2D: volume obtido com gradientes dourados orientados à luz estúdio, brilhos especulares sedosos ao longo de cada mecha e sombras macias projetadas entre mechas sobrepostas e sobre a testa da Sexta-Feira.
+  - Removido o arquivo `assets/imagens/mascote/super-saiyan-hair.png` (~248 KB economizados no bundle, renderização instantânea em 100% dos frames).
+
+---
+
 ## [0.16.3] - 2026-12-13
 
 ### Aprimorado — Cabelo Super Saiyajin Exato em Sprite PNG Transparente

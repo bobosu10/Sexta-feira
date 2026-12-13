@@ -1,50 +1,298 @@
-import superSaiyanHairUrl from "../../../assets/imagens/mascote/super-saiyan-hair.png";
 import type {
   MascotAppearance,
   MascotFunAnimation,
 } from "@/lib/mascotCustomization";
 import type { MascotState, MascotStateMeta } from "@/stores/assistantStore";
 
-const SSJ_HAIR_ASPECT = 451 / 512;
-let cachedSsjHairImg: HTMLImageElement | null = null;
-const ssjHairLoadListeners = new Set<() => void>();
+const SSJ_HAIR_ASPECT = 0.881;
 
-/** Carrega em cache o sprite transparente exato do cabelo Super Saiyajin do Goku */
-export function ensureSuperSaiyanHairLoaded(onLoaded?: () => void): () => void {
-  if (typeof Image === "undefined") {
-    return () => {};
-  }
-  if (!cachedSsjHairImg) {
-    const img = new Image();
-    img.onload = () => {
-      ssjHairLoadListeners.forEach((cb) => cb());
-      ssjHairLoadListeners.clear();
-    };
-    img.src = superSaiyanHairUrl;
-    cachedSsjHairImg = img;
-  }
-  if (onLoaded) {
-    if (cachedSsjHairImg.complete && cachedSsjHairImg.naturalWidth > 0) {
-      onLoaded();
-      return () => {};
-    }
-    ssjHairLoadListeners.add(onLoaded);
-    return () => {
-      ssjHairLoadListeners.delete(onLoaded);
-    };
-  }
-  return () => {};
+interface SsjBezierSegment {
+  c1u: number;
+  c1v: number;
+  c2u: number;
+  c2v: number;
+  eu: number;
+  ev: number;
 }
 
-function getReadySsjHairImage(): HTMLImageElement | null {
-  if (typeof Image === "undefined") return null;
-  if (!cachedSsjHairImg) {
-    ensureSuperSaiyanHairLoaded();
+interface SsjVolumetricLockSpec {
+  startU: number;
+  startV: number;
+  segments: ReadonlyArray<SsjBezierSegment>;
+  grad: [number, number, number, number];
+  ridge: [number, number, number, number, number, number];
+  palette: "bright" | "mid" | "warm";
+  castShadow?: boolean;
+}
+
+const SSJ_BACK_LOCKS: ReadonlyArray<SsjVolumetricLockSpec> = [
+  // L1: Asa inferior esquerda varrendo para fora
+  {
+    startU: 0.38,
+    startV: 0.44,
+    segments: [
+      { c1u: 0.18, c1v: 0.46, c2u: 0.06, c2v: 0.6, eu: 0.01, ev: 0.78 },
+      { c1u: 0.12, c1v: 0.69, c2u: 0.24, c2v: 0.67, eu: 0.36, ev: 0.65 },
+      { c1u: 0.4, c1v: 0.58, c2u: 0.4, c2v: 0.5, eu: 0.38, ev: 0.44 },
+    ],
+    grad: [0.28, 0.46, 0.03, 0.78],
+    ridge: [0.28, 0.51, 0.16, 0.57, 0.05, 0.72],
+    palette: "mid",
+  },
+  // R1: Asa lateral direita + farpa inferior (100% contínua, sem falha!)
+  {
+    startU: 0.68,
+    startV: 0.48,
+    segments: [
+      { c1u: 0.82, c1v: 0.54, c2u: 0.92, c2v: 0.52, eu: 0.99, ev: 0.48 },
+      { c1u: 0.93, c1v: 0.63, c2u: 0.87, c2v: 0.72, eu: 0.8, ev: 0.78 },
+      { c1u: 0.84, c1v: 0.77, c2u: 0.87, c2v: 0.77, eu: 0.89, ev: 0.78 },
+      { c1u: 0.84, c1v: 0.85, c2u: 0.78, c2v: 0.89, eu: 0.7, ev: 0.91 },
+      { c1u: 0.72, c1v: 0.82, c2u: 0.73, c2v: 0.73, eu: 0.68, ev: 0.66 },
+      { c1u: 0.66, c1v: 0.6, c2u: 0.66, c2v: 0.53, eu: 0.68, ev: 0.48 },
+    ],
+    grad: [0.96, 0.49, 0.68, 0.89],
+    ridge: [0.94, 0.52, 0.84, 0.59, 0.74, 0.66],
+    palette: "bright",
+  },
+];
+
+const SSJ_CROWN_LOCKS: ReadonlyArray<SsjVolumetricLockSpec> = [
+  // S2: Mecha alta centro-esquerda
+  {
+    startU: 0.34,
+    startV: 0.56,
+    segments: [
+      { c1u: 0.34, c1v: 0.3, c2u: 0.46, c2v: 0.12, eu: 0.63, ev: 0.01 },
+      { c1u: 0.59, c1v: 0.18, c2u: 0.58, c2v: 0.36, eu: 0.58, ev: 0.56 },
+      { c1u: 0.5, c1v: 0.6, c2u: 0.42, c2v: 0.6, eu: 0.34, ev: 0.56 },
+    ],
+    grad: [0.62, 0.02, 0.34, 0.55],
+    ridge: [0.59, 0.08, 0.5, 0.26, 0.46, 0.48],
+    palette: "bright",
+  },
+  // S3: Grande crista principal centro-direita
+  {
+    startU: 0.46,
+    startV: 0.58,
+    segments: [
+      { c1u: 0.52, c1v: 0.32, c2u: 0.64, c2v: 0.14, eu: 0.8, ev: 0.0 },
+      { c1u: 0.79, c1v: 0.2, c2u: 0.76, c2v: 0.38, eu: 0.68, ev: 0.56 },
+      { c1u: 0.6, c1v: 0.61, c2u: 0.52, c2v: 0.61, eu: 0.46, ev: 0.58 },
+    ],
+    grad: [0.78, 0.02, 0.48, 0.56],
+    ridge: [0.76, 0.08, 0.67, 0.28, 0.59, 0.5],
+    palette: "bright",
+    castShadow: true,
+  },
+  // S1: Mecha alta esquerda curvada em chama
+  {
+    startU: 0.25,
+    startV: 0.63,
+    segments: [
+      { c1u: 0.15, c1v: 0.42, c2u: 0.2, c2v: 0.2, eu: 0.35, ev: 0.04 },
+      { c1u: 0.35, c1v: 0.23, c2u: 0.4, c2v: 0.39, eu: 0.49, ev: 0.55 },
+      { c1u: 0.4, c1v: 0.63, c2u: 0.32, c2v: 0.65, eu: 0.25, ev: 0.63 },
+    ],
+    grad: [0.36, 0.06, 0.2, 0.6],
+    ridge: [0.34, 0.12, 0.31, 0.32, 0.38, 0.5],
+    palette: "mid",
+    castShadow: true,
+  },
+  // S4: Mecha longa direita varrendo para o alto
+  {
+    startU: 0.56,
+    startV: 0.57,
+    segments: [
+      { c1u: 0.66, c1v: 0.38, c2u: 0.8, c2v: 0.29, eu: 0.91, ev: 0.18 },
+      { c1u: 0.9, c1v: 0.36, c2u: 0.84, c2v: 0.53, eu: 0.71, ev: 0.67 },
+      { c1u: 0.64, c1v: 0.67, c2u: 0.59, c2v: 0.63, eu: 0.56, ev: 0.57 },
+    ],
+    grad: [0.9, 0.2, 0.57, 0.64],
+    ridge: [0.87, 0.24, 0.78, 0.4, 0.67, 0.56],
+    palette: "bright",
+    castShadow: true,
+  },
+];
+
+const SSJ_BANG_LOCKS: ReadonlyArray<SsjVolumetricLockSpec> = [
+  // B1b: Sub-mecha interna esquerda
+  {
+    startU: 0.36,
+    startV: 0.6,
+    segments: [
+      { c1u: 0.28, c1v: 0.68, c2u: 0.25, c2v: 0.82, eu: 0.27, ev: 0.95 },
+      { c1u: 0.32, c1v: 0.84, c2u: 0.36, c2v: 0.74, eu: 0.41, ev: 0.63 },
+      { c1u: 0.4, c1v: 0.6, c2u: 0.38, c2v: 0.59, eu: 0.36, ev: 0.6 },
+    ],
+    grad: [0.38, 0.6, 0.26, 0.94],
+    ridge: [0.34, 0.68, 0.31, 0.78, 0.28, 0.88],
+    palette: "warm",
+    castShadow: true,
+  },
+  // B1a: Mecha lateral externa esquerda emoldurando o rosto
+  {
+    startU: 0.37,
+    startV: 0.55,
+    segments: [
+      { c1u: 0.24, c1v: 0.59, c2u: 0.15, c2v: 0.76, eu: 0.2, ev: 0.98 },
+      { c1u: 0.26, c1v: 0.84, c2u: 0.32, c2v: 0.7, eu: 0.41, ev: 0.6 },
+      { c1u: 0.4, c1v: 0.56, c2u: 0.39, c2v: 0.55, eu: 0.37, ev: 0.55 },
+    ],
+    grad: [0.36, 0.56, 0.18, 0.96],
+    ridge: [0.33, 0.6, 0.25, 0.72, 0.21, 0.88],
+    palette: "mid",
+    castShadow: true,
+  },
+  // B4: Mecha lateral direita enquadrando a têmpora
+  {
+    startU: 0.61,
+    startV: 0.51,
+    segments: [
+      { c1u: 0.73, c1v: 0.54, c2u: 0.82, c2v: 0.66, eu: 0.72, ev: 0.83 },
+      { c1u: 0.7, c1v: 0.84, c2u: 0.69, c2v: 0.84, eu: 0.67, ev: 0.83 },
+      { c1u: 0.71, c1v: 0.72, c2u: 0.68, c2v: 0.63, eu: 0.59, ev: 0.59 },
+      { c1u: 0.58, c1v: 0.55, c2u: 0.59, c2v: 0.52, eu: 0.61, ev: 0.51 },
+    ],
+    grad: [0.74, 0.54, 0.64, 0.82],
+    ridge: [0.72, 0.58, 0.74, 0.67, 0.71, 0.76],
+    palette: "bright",
+    castShadow: true,
+  },
+  // B2: Franja principal esquerda do Goku
+  {
+    startU: 0.51,
+    startV: 0.58,
+    segments: [
+      { c1u: 0.48, c1v: 0.46, c2u: 0.38, c2v: 0.46, eu: 0.33, ev: 0.58 },
+      { c1u: 0.28, c1v: 0.69, c2u: 0.28, c2v: 0.83, eu: 0.32, ev: 0.93 },
+      { c1u: 0.37, c1v: 0.77, c2u: 0.42, c2v: 0.65, eu: 0.5, ev: 0.63 },
+      { c1u: 0.52, c1v: 0.61, c2u: 0.52, c2v: 0.59, eu: 0.51, ev: 0.58 },
+    ],
+    grad: [0.47, 0.49, 0.3, 0.9],
+    ridge: [0.44, 0.52, 0.36, 0.62, 0.33, 0.8],
+    palette: "bright",
+    castShadow: true,
+  },
+  // B3: Franja curva centro-direita do Goku
+  {
+    startU: 0.51,
+    startV: 0.58,
+    segments: [
+      { c1u: 0.56, c1v: 0.48, c2u: 0.65, c2v: 0.5, eu: 0.69, ev: 0.6 },
+      { c1u: 0.72, c1v: 0.69, c2u: 0.68, c2v: 0.79, eu: 0.61, ev: 0.83 },
+      { c1u: 0.62, c1v: 0.73, c2u: 0.6, c2v: 0.65, eu: 0.52, ev: 0.63 },
+      { c1u: 0.51, c1v: 0.61, c2u: 0.51, c2v: 0.59, eu: 0.51, ev: 0.58 },
+    ],
+    grad: [0.65, 0.52, 0.53, 0.81],
+    ridge: [0.61, 0.54, 0.66, 0.64, 0.64, 0.75],
+    palette: "bright",
+    castShadow: true,
+  },
+];
+
+/** Desenha uma mecha 2.5D volumétrica soft-clay sem contornos planos */
+function drawSsjVolumetricLock(
+  ctx: CanvasRenderingContext2D,
+  ox: number,
+  oy: number,
+  w: number,
+  h: number,
+  spec: SsjVolumetricLockSpec,
+  isKiCharging: boolean
+) {
+  const trace = () => {
+    ctx.beginPath();
+    ctx.moveTo(ox + spec.startU * w, oy + spec.startV * h);
+    for (const s of spec.segments) {
+      ctx.bezierCurveTo(
+        ox + s.c1u * w,
+        oy + s.c1v * h,
+        ox + s.c2u * w,
+        oy + s.c2v * h,
+        ox + s.eu * w,
+        oy + s.ev * h
+      );
+    }
+    ctx.closePath();
+  };
+
+  // 1. Sombra projetada macia sob a mecha sobreposta
+  if (spec.castShadow) {
+    ctx.save();
+    ctx.translate(-w * 0.013, h * 0.022);
+    trace();
+    ctx.fillStyle = isKiCharging ? "rgba(180, 110, 6, 0.24)" : "rgba(102, 50, 4, 0.25)";
+    ctx.fill();
+    ctx.restore();
   }
-  if (cachedSsjHairImg && cachedSsjHairImg.complete && cachedSsjHairImg.naturalWidth > 0) {
-    return cachedSsjHairImg;
+
+  // 2. Gradiente volumétrico 3D (luz topo-direita -> dourado -> sombra quente base-esquerda)
+  const [gu0, gv0, gu1, gv1] = spec.grad;
+  const lg = ctx.createLinearGradient(ox + gu0 * w, oy + gv0 * h, ox + gu1 * w, oy + gv1 * h);
+  if (isKiCharging) {
+    if (spec.palette === "bright") {
+      lg.addColorStop(0, "#FFFFFF");
+      lg.addColorStop(0.48, "#FEF9C3");
+      lg.addColorStop(1, "#EAB308");
+    } else if (spec.palette === "mid") {
+      lg.addColorStop(0, "#FEF9C3");
+      lg.addColorStop(0.5, "#FDE047");
+      lg.addColorStop(1, "#CA8A04");
+    } else {
+      lg.addColorStop(0, "#FDE047");
+      lg.addColorStop(0.52, "#FACC15");
+      lg.addColorStop(1, "#B45309");
+    }
+  } else {
+    if (spec.palette === "bright") {
+      lg.addColorStop(0, "#FFF9C0");
+      lg.addColorStop(0.48, "#FEE458");
+      lg.addColorStop(1, "#D4860C");
+    } else if (spec.palette === "mid") {
+      lg.addColorStop(0, "#FEF08A");
+      lg.addColorStop(0.5, "#F5BE14");
+      lg.addColorStop(1, "#A25A08");
+    } else {
+      lg.addColorStop(0, "#F5BE14");
+      lg.addColorStop(0.52, "#D4860C");
+      lg.addColorStop(1, "#9A5206");
+    }
   }
-  return null;
+
+  trace();
+  ctx.fillStyle = lg;
+  ctx.fill();
+
+  // 3. Brilho especular sedoso ao longo da espinha da mecha + sombra suave interna (clip)
+  ctx.save();
+  trace();
+  ctx.clip();
+
+  const [ru0, rv0, ru1, rv1, ru2, rv2] = spec.ridge;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = isKiCharging ? "rgba(255, 255, 255, 0.56)" : "rgba(255, 253, 226, 0.42)";
+  ctx.lineWidth = Math.max(1.8, w * 0.044);
+  ctx.beginPath();
+  ctx.moveTo(ox + ru0 * w, oy + rv0 * h);
+  ctx.quadraticCurveTo(ox + ru1 * w, oy + rv1 * h, ox + ru2 * w, oy + rv2 * h);
+  ctx.stroke();
+
+  ctx.strokeStyle = isKiCharging ? "rgba(255, 255, 255, 0.5)" : "rgba(255, 255, 245, 0.34)";
+  ctx.lineWidth = Math.max(0.9, w * 0.017);
+  ctx.beginPath();
+  ctx.moveTo(ox + ru0 * w, oy + rv0 * h);
+  ctx.quadraticCurveTo(ox + ru1 * w, oy + rv1 * h, ox + ru2 * w, oy + rv2 * h);
+  ctx.stroke();
+
+  // Profundidade suave na borda sombreada inferior-esquerda (volume soft-clay sem contorno escuro!)
+  ctx.translate(w * 0.013, -h * 0.011);
+  trace();
+  ctx.strokeStyle = isKiCharging ? "rgba(180, 108, 6, 0.16)" : "rgba(138, 72, 6, 0.2)";
+  ctx.lineWidth = Math.max(1.2, w * 0.022);
+  ctx.stroke();
+
+  ctx.restore();
 }
 
 export interface Mascot25DFrameState {
@@ -1190,26 +1438,38 @@ function drawHeadAccessoryBack(
   ry: number,
   R: number,
   head: MascotAppearance["head"],
-  _yaw: number,
-  _pitch: number,
+  yaw: number,
+  pitch: number,
   isKiCharging: boolean,
-  _t: number
+  t: number
 ) {
   if (head === "super-saiyan") {
-    // Halo luminoso suave atrás do cabelo quando carregando o Ki Super Saiyajin
+    // Asas laterais traseiras 2.5D com leve contra-paralaxe para profundidade real atrás da cabeça!
+    ctx.save();
+    const lift = isKiCharging
+      ? -R * (0.055 + Math.sin(t * 28) * 0.025)
+      : Math.sin(t * 2.4) * -R * 0.012;
+    const hairW = rx * 3.55;
+    const hairH = hairW * SSJ_HAIR_ASPECT;
+    const ox = cx - hairW * 0.485 - yaw * R * 0.12;
+    const oy = cy - hairH * 0.8 + pitch * R * 0.05 + lift;
+
     if (isKiCharging) {
-      ctx.save();
       const glowR = rx * 1.95;
       const g = ctx.createRadialGradient(cx, cy - ry * 1.1, R * 0.15, cx, cy - ry * 0.95, glowR);
-      g.addColorStop(0, "rgba(255, 251, 235, 0.7)");
-      g.addColorStop(0.5, "rgba(250, 204, 21, 0.32)");
+      g.addColorStop(0, "rgba(255, 251, 235, 0.72)");
+      g.addColorStop(0.5, "rgba(250, 204, 21, 0.34)");
       g.addColorStop(1, "rgba(250, 204, 21, 0)");
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(cx, cy - ry * 1.0, glowR, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
     }
+
+    for (const lock of SSJ_BACK_LOCKS) {
+      drawSsjVolumetricLock(ctx, ox, oy, hairW, hairH, lock, isKiCharging);
+    }
+    ctx.restore();
     return;
   }
 
@@ -1697,34 +1957,67 @@ function drawHeadAccessoryFront(
     }
 
     case "super-saiyan": {
-      // Cabelo Super Saiyajin do Goku usando o sprite transparente exato da imagem de referência!
-      const hairImg = getReadySsjHairImage();
-      if (!hairImg) break;
-
+      // Cabelo Super Saiyajin do Goku esculpido em 2.5D volumétrico soft-clay (sem contornos planos,
+      // baseado exatamente na silhueta da imagem de referência com paralaxe 3D entre camadas!)
       const lift = isKiCharging
         ? -R * (0.055 + Math.sin(t * 28) * 0.025)
         : Math.sin(t * 2.4) * -R * 0.012;
-      const hairW = rx * 3.54;
+      const hairW = rx * 3.55;
       const hairH = hairW * SSJ_HAIR_ASPECT;
-      const drawX = cx - hairW * 0.485 + topParallaxX * 0.35;
-      const drawY = cy - hairH * 0.80 + topParallaxY * 0.3 + lift;
+      const crownOx = cx - hairW * 0.485 + topParallaxX * 0.32;
+      const crownOy = cy - hairH * 0.8 + topParallaxY * 0.3 + lift;
+      const bangOx = cx - hairW * 0.485 + topParallaxX * 0.72;
+      const bangOy = cy - hairH * 0.8 + topParallaxY * 0.42 + lift;
 
       ctx.save();
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
 
-      if (isKiCharging) {
-        ctx.shadowColor = "rgba(254, 240, 138, 0.95)";
-        ctx.shadowBlur = R * 0.62;
+      // 1. Base unificada dourada atrás das mechas (elimina qualquer fresta entre a 2ª/3ª mecha e testa)
+      const capGrad = ctx.createLinearGradient(
+        crownOx + hairW * 0.66,
+        crownOy + hairH * 0.34,
+        crownOx + hairW * 0.22,
+        crownOy + hairH * 0.68
+      );
+      capGrad.addColorStop(0, isKiCharging ? "#FEF9C3" : "#FEE458");
+      capGrad.addColorStop(1, isKiCharging ? "#EAB308" : "#D4860C");
+      ctx.fillStyle = capGrad;
+      ctx.beginPath();
+      ctx.moveTo(crownOx + hairW * 0.21, crownOy + hairH * 0.65);
+      ctx.bezierCurveTo(
+        crownOx + hairW * 0.25,
+        crownOy + hairH * 0.4,
+        crownOx + hairW * 0.42,
+        crownOy + hairH * 0.34,
+        crownOx + hairW * 0.56,
+        crownOy + hairH * 0.36
+      );
+      ctx.bezierCurveTo(
+        crownOx + hairW * 0.68,
+        crownOy + hairH * 0.38,
+        crownOx + hairW * 0.77,
+        crownOy + hairH * 0.48,
+        crownOx + hairW * 0.77,
+        crownOy + hairH * 0.65
+      );
+      ctx.bezierCurveTo(
+        crownOx + hairW * 0.62,
+        crownOy + hairH * 0.67,
+        crownOx + hairW * 0.36,
+        crownOy + hairH * 0.69,
+        crownOx + hairW * 0.21,
+        crownOy + hairH * 0.65
+      );
+      ctx.closePath();
+      ctx.fill();
+
+      // 2. As 4 grandes mechas principais da coroa (S2, S3, S1, S4)
+      for (const lock of SSJ_CROWN_LOCKS) {
+        drawSsjVolumetricLock(ctx, crownOx, crownOy, hairW, hairH, lock, isKiCharging);
       }
 
-      ctx.drawImage(hairImg, drawX, drawY, hairW, hairH);
-
-      // Brilho dourado extra sutil durante o carregamento de Ki
-      if (isKiCharging) {
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.24 + Math.sin(t * 24) * 0.1;
-        ctx.drawImage(hairImg, drawX, drawY, hairW, hairH);
+      // 3. As 5 mechas frontais/franjas clássicas do Goku (paralaxe levemente à frente!)
+      for (const lock of SSJ_BANG_LOCKS) {
+        drawSsjVolumetricLock(ctx, bangOx, bangOy, hairW, hairH, lock, isKiCharging);
       }
 
       ctx.restore();
