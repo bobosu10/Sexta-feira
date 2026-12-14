@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.17.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.17.0` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Etapa 16 — Redesign Visual Premium das Abas Treinos, Agenda e Financeiro + Mascotes Temáticos (`v0.17.0`)** — superfícies soft sem bordas rígidas, Liquid Glass seletivo, pílulas segmentadas e gráficos Recharts refinados em `Treinos`, `Agenda` e `Financeiro`, além da **Sexta-Feira com headset** na aba Música (`showHeadset` + `musicVibing`) e **Sexta-Feira com bandana esportiva 2.5D** na aba Treinos (`workoutHeadband`); validado via `pnpm verify` (66 testes Vitest + build + 11 testes Rust).
-- **Próximo passo exato:** **Etapa 17 — Financeiro Avançado: Conexão Bancária e Metas Pessoais (`v0.18.0`)** — módulo completo de Metas Pessoais (ícone/capa, valor alvo, acumulado, prazo, cálculo mensal automático e histórico de aportes no SQLite), Conexão Bancária (Open Finance Brasil configurável + importação local OFX/CSV com deduplicação e categorização automática) e integração com a Inteligência Híbrida.
-- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.17.0`) quando autorizado pelo usuário.
+- **Versão:** `0.17.1`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.17.1` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Atualização do Roadmap por Complexidade (`v0.17.1`)** após a **Etapa 16 (`v0.17.0`)** — adicionadas as etapas de **Briefing Proativo ao Iniciar ("Resumo para Começar o Dia")** e **Conexão com E-mail (Gmail/Outlook/IMAP)** e reordenadas todas as etapas pendentes (17–23) do mais fácil ao mais difícil.
+- **Próximo passo exato:** **Etapa 17 — Briefing Proativo ao Iniciar o App ("Resumo para Começar o Dia") (`v0.18.0`)** — exibir a Sexta-Feira ao iniciar perguntando se você quer o resumo do dia (clima, agenda, treinos, finanças/metas e WhatsApp não lido, com encaixe pronto para E-mail), com botões Liquid Glass (`Quero o resumo` / `Agora não`), TTS opcional e toggle nas Configurações.
+- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.17.1`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
@@ -21,7 +21,7 @@
 - Chamadas WinRT SMTC e listener TCP OAuth no Rust devem rodar em `tauri::async_runtime::spawn_blocking` para nunca bloquear a thread de UI do WebView2.
 
 ## Mapa de Arquivos Principais
-- `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` — Regras, rotina de testes e SemVer.
+- `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` — Regras, rotina de testes, roadmap (Etapas 0–23) e SemVer.
 - `src-tauri/src/lib.rs` / `src-tauri/src/spotify.rs` / `src-tauri/capabilities/default.json` — Ilha + `click-through`, `open_hub_window` async, Tray, SQLite v1–v5 (13 tabelas), Windows SMTC + callback OAuth PKCE + protocolo `whatsapp://` e 11 testes unitários Rust.
 - `src/lib/` — `database.ts`, `tauriBridge.ts`, `voiceEngine.ts`, `mascotCustomization.ts`, `workoutsDb.ts`, `agendaDb.ts`, `financeDb.ts`, `src/lib/spotify/` (`spotifyAuth`, `spotifyApi`, `spotifyService`, `lyricsService`, `.test.ts`), `src/lib/whatsapp/` (`gowaClient`, `whatsappDb`, `whatsappService`, `.test.ts`) e `src/lib/ai/` (`aiConfig`, `localTools`, `noAiEngine`, `cloudAiEngine`, `assistantOrchestrator`, `aiEngines.test.ts`).
 - `src/stores/` & `src/hooks/` — `assistantStore`, `mascotCustomizationStore`, `aiActivityStore`, `workoutTimerStore`, `agendaAlertStore`, `spotifyStore`, `whatsappStore`, `useWorkoutTimerTick`, `useAgendaAlertWatcher`, `useSpotifyPoller`, `useInterpolatedTrackProgress`.

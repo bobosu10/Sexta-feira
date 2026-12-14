@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.17.0`  
+> **Versão atual:** `0.17.1`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -132,32 +132,42 @@
 - [x] Elevar o visual da aba **Agenda** (visões Mensal, Semanal e Diária, cartões de compromisso e rotinas) com layout mais respirável, contrastes refinados, ações em Liquid Glass e micro-interações fluidas
 - [x] Elevar o visual da aba **Financeiro** (visão geral, fluxo de caixa, orçamento e carteira) com cards modernos, métricas em destaque, ações em Liquid Glass e gráficos integrados ao tema escuro soft do Hub
 
-## Etapa 17 — Financeiro Avançado: Conexão Bancária e Metas Pessoais (`v0.18.0`)
-- [ ] Implementar módulo completo de **Metas Pessoais** (Casa, Carro, Viagem, Reserva de Emergência, Estudos, personalizada): ícone/capa, valor alvo, valor acumulado, prazo desejado, cálculo automático de quanto guardar por mês, histórico de aportes e barra de progresso visual persistidos no SQLite
-- [ ] Implementar **Conexão Bancária no Financeiro**:
-  - Integração segura com **Open Finance Brasil** (via conector configurável Pluggy/Belvo com credenciais mantidas apenas localmente no PC) para sincronizar saldos, contas correntes, faturas e lançamentos
-  - Importação local rápida de extratos bancários (**OFX / CSV** — Nubank, Inter, Itaú, Bradesco, BB, etc.) com deduplicação inteligente e categorização automática, funcionando 100% offline-first mesmo sem API externa
-- [ ] Integrar consultas de metas e saldos sincronizados à Inteligência Híbrida (Modo Sem IA + IA na Nuvem) + testes automatizados (`pnpm verify`)
+## Etapa 17 — Briefing Proativo ao Iniciar o App ("Resumo para Começar o Dia") (`v0.18.0`) · *Complexidade: Baixa*
+- [ ] Ao iniciar o app (logo após a intro da Ilha Dinâmica), exibir a Sexta-Feira perguntando de forma amigável se você quer um **resumo de informações para começar o dia** com botões rápidos em Liquid Glass (`Quero o resumo` / `Agora não`)
+- [ ] Criar motor local `dailyBriefingService.ts` reunindo em segundos: **clima do dia** (Open-Meteo), **compromissos e tarefas de hoje** (Agenda), **treino sugerido / última atividade** (Treinos), **resumo financeiro/metas** (Financeiro), **mensagens não lidas** (WhatsApp) e espaço pronto para **e-mails importantes** (plugado automaticamente na Etapa 19)
+- [ ] Permitir gerar o resumo tanto no **Modo Sem IA** (instantâneo e gratuito) quanto refinado pelo **Modo Com IA**, com leitura opcional por voz (TTS) e opção nas Configurações para ativar/desativar a pergunta automática ao iniciar + testes automatizados (`pnpm verify`)
 
-## Etapa 18 — Integração Real e Testes ao Vivo das IAs (`v0.19.0`)
-- [ ] Validar e ativar de verdade as chamadas reais dos provedores de IA (Google Gemini, OpenAI, Anthropic Claude e compatíveis OpenAI como Groq/DeepSeek) com teste de conexão em 1 clique e diagnóstico claro de erro/chave/cota
-- [ ] Testar *tool calling* real ponta a ponta em todos os módulos do app (criar/consultar Treinos, Agenda, Financeiro/Metas, controlar Spotify e enviar WhatsApp com o fluxo `Deny`/`Allow`/`Always`)
+## Etapa 18 — Integração Real e Testes ao Vivo das IAs (`v0.19.0`) · *Complexidade: Baixa–Média*
+- [ ] Validar e ativar de verdade as chamadas reais dos provedores de IA (Google Gemini, OpenAI, Anthropic Claude e compatíveis OpenAI como Groq/DeepSeek) com botão de **teste de conexão em 1 clique** e diagnóstico claro de erro/chave/cota
+- [ ] Testar *tool calling* real ponta a ponta em todos os módulos do app (criar/consultar Treinos, Agenda, Financeiro, controlar Spotify, gerar Briefing do dia e enviar WhatsApp com o fluxo `Deny`/`Allow`/`Always`)
 - [ ] Validar níveis reais de pensamento (*thinking/reasoning*) por provedor/modelo, persistência do histórico de conversas no SQLite e fallback transparente para o Modo Sem IA quando offline ou sem chave
 - [ ] Testar entrada de voz real (microfone + transcrição Gemini/OpenAI/Whisper local) integrada às respostas ao vivo das IAs e cobrir fluxos com testes automatizados (`pnpm verify`)
 
-## Etapa 19 — Auditoria e Blindagem de Segurança do Código e Dados (`v0.20.0`)
-- [ ] **Cofre seguro de segredos no Windows (DPAPI / Credential Manager):** proteger chaves de API de IA, tokens OAuth do Spotify, credenciais Open Finance/bancárias e tokens do GOWA via criptografia nativa do Windows no backend Rust, removendo armazenamento em texto simples e sanitizando segredos em logs/erros
+## Etapa 19 — Conexão com E-mail (Gmail, Outlook & IMAP) (`v0.20.0`) · *Complexidade: Média*
+- [ ] Implementar camada de conexão com E-mail suportando **Gmail / Outlook** (OAuth 2.0 PKCE reutilizando callback local efêmero no Rust) e **IMAP/SMTP com Senha de App** para qualquer provedor (iCloud, Yahoo, domínio próprio), com cache/índice offline-first no SQLite
+- [ ] Adicionar nova aba dedicada **E-mail** no Hub (caixa de entrada filtrada por não lidos/importantes, prévia rápida, marcar como lido e resposta rápida) e atalho/contador na Ilha Dinâmica
+- [ ] Integrar automaticamente os **e-mails não lidos e prioritários** ao **Briefing de Início do Dia** (Etapa 17) e à Inteligência Híbrida (resumir caixa de entrada, buscar e-mail específico e rascunho/envio protegido por `Deny`/`Allow`/`Always`) + testes automatizados (`pnpm verify`)
+
+## Etapa 20 — Financeiro Avançado: Conexão Bancária e Metas Pessoais (`v0.21.0`) · *Complexidade: Média–Alta*
+- [ ] Implementar módulo completo de **Metas Pessoais** (Casa, Carro, Viagem, Reserva de Emergência, Estudos, personalizada): ícone/capa, valor alvo, valor acumulado, prazo desejado, cálculo automático de quanto guardar por mês, histórico de aportes e barra de progresso visual persistidos no SQLite
+- [ ] Implementar **Conexão Bancária no Financeiro**:
+  - Importação local rápida de extratos bancários (**OFX / CSV** — Nubank, Inter, Itaú, Bradesco, BB, etc.) com deduplicação inteligente e categorização automática, funcionando 100% offline-first mesmo sem API externa
+  - Integração segura com **Open Finance Brasil** (via conector configurável Pluggy/Belvo com credenciais mantidas apenas localmente no PC) para sincronizar saldos, contas correntes, faturas e lançamentos
+- [ ] Integrar consultas de metas e saldos sincronizados à Inteligência Híbrida (Modo Sem IA + IA na Nuvem) e ao Briefing Matinal + testes automatizados (`pnpm verify`)
+
+## Etapa 21 — Auditoria e Blindagem de Segurança do Código e Dados (`v0.22.0`) · *Complexidade: Alta*
+- [ ] **Cofre seguro de segredos no Windows (DPAPI / Credential Manager):** proteger todas as chaves e tokens (chaves de API de IA, tokens OAuth do Spotify, tokens/senhas de E-mail, credenciais Open Finance/bancárias e tokens do GOWA) via criptografia nativa do Windows no backend Rust, removendo armazenamento em texto simples e sanitizando segredos em logs/erros
 - [ ] **Hardening Tauri v2, CSP e comandos Rust (IPC):** auditar `src-tauri/capabilities/default.json` pelo princípio do menor privilégio, aplicar Content Security Policy (`csp`) restritiva em `tauri.conf.json`, reforçar validação de protocolos/origens (`https://`, `whatsapp://`, loopback `127.0.0.1`) e blindar comandos contra *command injection* e *path traversal*
-- [ ] **Segurança de SQLite, parsers e entradas externas:** revisar todas as queries SQL (100% parametrizadas), endurecer validação de imports bancários (OFX/CSV), backups e payloads de APIs externas (prevenção de XSS, SSRF e injection) e reforçar travas de permissão (`Deny`/`Allow`/`Always`) em ações sensíveis da IA
+- [ ] **Segurança de SQLite, parsers e entradas externas:** revisar todas as queries SQL (100% parametrizadas), endurecer validação de imports bancários (OFX/CSV), e-mails HTML/texto, backups e payloads de APIs externas (prevenção de XSS, SSRF e injection) e reforçar travas de permissão (`Deny`/`Allow`/`Always`) em ações sensíveis da IA
 - [ ] **Auditoria de dependências e testes de segurança:** rodar auditoria no frontend (`pnpm audit`) e backend Rust (`cargo audit`), verificar que nenhum segredo/dado pessoal vaza no build ou repositório e adicionar testes automatizados de regressão de segurança (`pnpm verify`)
 
-## Etapa 20 — Revisão Geral de Ideias, UX e Melhorias do Projeto (`v0.21.0`)
-- [ ] Revisão ponta a ponta de todas as telas (Ilha Dinâmica, Central de IA, Chat, Spotify, WhatsApp, Estúdio do Mascote, Treinos, Agenda e Financeiro) identificando oportunidades de melhoria de usabilidade, fluidez e detalhes visuais
+## Etapa 22 — Revisão Geral de Ideias, UX e Melhorias Ponta a Ponta (`v0.23.0`) · *Complexidade: Alta (Transversal)*
+- [ ] Revisão ponta a ponta de todas as telas (Ilha Dinâmica, Briefing Matinal, Central de IA, Chat, Spotify, WhatsApp, E-mail, Estúdio do Mascote, Treinos, Agenda e Financeiro) identificando oportunidades de melhoria de usabilidade, fluidez e detalhes visuais
 - [ ] Brainstorming e triagem de novas ideias, atalhos inteligentes e automações proativas da Sexta-Feira com base no uso real do dia a dia
 - [ ] Implementar o pacote priorizado de melhorias e ajustes finais de qualidade antes do empacotamento da `v1.0.0`
 
-## Etapa 21 — Otimização 24/7, Polimento e Release Final (`v1.0.0`)
+## Etapa 23 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`) · *Complexidade: Muito Alta (Empacotamento)*
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações e shaders quando inativo
-- [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, gerenciamento de permissões `Always`, backup/restauração do SQLite, chaves de API seguras)
+- [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, briefing automático ao iniciar, gerenciamento de permissões `Always`, backup/restauração do SQLite e cofre de credenciais)
 - [ ] Embutir o binário `gowa.exe` como sidecar do Tauri (`externalBin`) no instalador Windows para pareamento imediato do WhatsApp via QR Code sem downloads extras
 - [ ] Gerar instalador otimizado para Windows (`.exe` / `.msi`) e lançar release `v1.0.0`

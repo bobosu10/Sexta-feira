@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.17.1] - 2026-12-13
+
+### Planejamento e Documentação
+- **Novas etapas adicionadas ao roadmap** (`ETAPAS.md`, `CONTEXTO.md`):
+  - **Etapa 17 — Briefing Proativo ao Iniciar o App ("Resumo para Começar o Dia")**: saudação automática da Sexta-Feira ao abrir perguntando se você quer o resumo do dia (clima, agenda, treinos, finanças, WhatsApp e e-mails importantes).
+  - **Etapa 19 — Conexão com E-mail (Gmail, Outlook & IMAP)**: leitura/triagem segura de e-mails não lidos e prioritários integrada ao Briefing Matinal e à Inteligência Híbrida.
+- **Reordenação completa das etapas pendentes (Etapas 17–23) do mais fácil ao mais difícil** considerando complexidade técnica, dependências externas e segurança antes do release `v1.0.0`.
+
+---
+
 ## [0.17.0] - 2026-12-13
 
 ### Adicionado — Etapa 16: Redesign Visual Premium (Treinos, Agenda e Financeiro) + Mascotes Temáticos
