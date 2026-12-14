@@ -9,6 +9,12 @@ export interface NoAiResponse {
   reply: string;
   actionTab?: HubTabId;
   executedTools: string[];
+  /** Indica se o comando foi reconhecido (false apenas na mensagem genérica de ajuda) */
+  matched?: boolean;
+}
+
+function stripAccents(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
 /**
@@ -134,6 +140,7 @@ export async function runNoAiCommand(
 ): Promise<NoAiResponse> {
   const text = input.trim();
   const lower = text.toLowerCase();
+  const normalized = stripAccents(lower);
 
   // 1. Atalhos de abertura do Hub
   if (/^(?:abrir\s+)?treinos?$/i.test(lower) || lower.includes("abrir treinos")) {
@@ -170,17 +177,18 @@ export async function runNoAiCommand(
   }
 
   // 1.5 Comandos de música / Spotify (funciona com Windows SMTC sem login e Spotify Web API)
-  if (
-    lower.includes("o que está tocando") ||
-    lower.includes("o que esta tocando") ||
-    lower.includes("qual música") ||
-    lower.includes("qual musica") ||
-    lower.includes("música atual") ||
-    lower.includes("musica atual") ||
-    lower.includes("tocando agora")
-  ) {
+  const asksNowPlaying =
+    /(?:o\s+que|que)\s+(?:esta|ta)\s+tocando/.test(normalized) ||
+    /(?:esta|ta)\s+tocando\s+(?:o\s+que|qual|agora|no\s+spotify)/.test(normalized) ||
+    /(?:qual|que)\s+(?:e\s+)?(?:a\s+|o\s+)?(?:musica|faixa|som)\b/.test(normalized) ||
+    /(?:nome|titulo)\s+(?:da\s+|dessa\s+|desta\s+)?(?:musica|faixa)/.test(normalized) ||
+    /(?:quem\s+(?:canta|toca)|qual\s+(?:o\s+)?(?:artista|cantor|banda))/.test(normalized) ||
+    normalized.includes("musica atual") ||
+    normalized.includes("tocando agora");
+
+  if (asksNowPlaying) {
     const res = await executeLocalTool("control_spotify", { action: "status" });
-    return { reply: res.summary, executedTools: ["control_spotify"] };
+    return { reply: res.summary, executedTools: ["control_spotify"], matched: true };
   }
 
   if (
@@ -426,7 +434,8 @@ export async function runNoAiCommand(
 
   return {
     reply:
-      'Modo Sem IA: tente "tocar <música>", "pausar música", "próxima música", "clima", "que horas são", "15% de 240", "timer 60s", "resumo do dia" ou "gastei 45 almoço".',
+      'Modo Sem IA: tente "qual música está tocando", "tocar <música>", "pausar música", "próxima música", "clima", "que horas são", "15% de 240", "timer 60s", "resumo do dia" ou "gastei 45 almoço".',
     executedTools: [],
+    matched: false,
   };
 }

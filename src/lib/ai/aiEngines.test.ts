@@ -456,6 +456,28 @@ describe("Inteligência Híbrida — Modo Sem IA (Alexa) + IA na Nuvem com Tool 
     expect(statusRes.reply).toContain("Time");
     expect(statusRes.reply).toContain("Pink Floyd");
 
+    // Variações naturais em português (com e sem acento / artigo)
+    for (const phrase of [
+      "qual a musica que esta tocando?",
+      "que música tá tocando agora",
+      "qual é a música",
+      "qual o nome da música?",
+    ]) {
+      const variantRes = await runNoAiCommand(phrase);
+      expect(variantRes.executedTools).toContain("control_spotify");
+      expect(variantRes.reply).toContain("Time");
+    }
+
+    // No modo Cloud AI sem chave, pergunta livre informa claramente sobre a chave de API
+    const freeQuestionRes = await runAssistantQuery("me explique física quântica", {
+      ...DEFAULT_AI_CONFIG,
+      assistantMode: "cloud-ai",
+      provider: "gemini",
+      apiKey: "",
+    });
+    expect(freeQuestionRes.fallbackUsed).toBe(true);
+    expect(freeQuestionRes.reply).toMatch(/Chave de API do Gemini não configurada/i);
+
     const pauseRes = await runNoAiCommand("pausar música");
     expect(pauseRes.executedTools).toContain("control_spotify");
     expect(mockControlSpotifySmtc).toHaveBeenCalledWith("pause");

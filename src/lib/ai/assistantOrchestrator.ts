@@ -32,18 +32,24 @@ async function executeFallbackNoAi(
   onPhase?.("thinking", "Alternando para o Modo Sem IA (local)...");
   const res = await runNoAiCommand(prompt, { weatherCity: config.weatherCity });
   onPhase?.("typing", "Compondo resposta local...");
-  useAiActivityStore.getState().finishTask(res.reply, false);
+
+  const finalReply =
+    res.matched === false
+      ? `${reason} Comandos locais disponíveis: "qual música está tocando", "clima", "resumo do dia", "timer 60s" ou "gastei 45 almoço".`
+      : res.reply;
+
+  useAiActivityStore.getState().finishTask(finalReply, false);
 
   await appendAiChatMessage({
     role: "assistant",
-    content: res.reply,
+    content: finalReply,
     provider: "no-ai-fallback",
     model: "local",
     executedTools: res.executedTools,
   }).catch(() => undefined);
 
   return {
-    reply: res.reply,
+    reply: finalReply,
     actionTab: res.actionTab,
     executedTools: res.executedTools,
     modeUsed: "no-ai",

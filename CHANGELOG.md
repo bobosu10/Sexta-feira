@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.19.1] - 2026-12-14
+
+### Corrigido
+- **Reconhecimento natural de perguntas sobre a música atual (`src/lib/ai/noAiEngine.ts`):**
+  - Normalizada acentuação e ampliado o reconhecimento para variações naturais em português (`"qual a musica que esta tocando"`, `"que música tá tocando"`, `"qual é a música"`, `"qual o nome da música"`, `"quem canta"`, `"está tocando o quê"`, etc.), retornando imediatamente a música atual via Windows SMTC / Spotify Web API.
+- **Mensagem clara no fallback da IA na Nuvem (`src/lib/ai/assistantOrchestrator.ts`):**
+  - Quando em modo **IA Nuvem** sem chave configurada (ou offline) e a pergunta não corresponde a um comando local, a resposta agora explica claramente o motivo (ex.: falta configurar a chave de API do provedor em Hub → Configurações) em vez de exibir a ajuda genérica do Modo Sem IA.
+
+---
+
 ## [0.19.0] - 2026-12-13
 
 ### Adicionado — Etapa 18: Integração Real e Testes ao Vivo das IAs
