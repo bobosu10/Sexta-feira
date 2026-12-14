@@ -3,10 +3,19 @@ import { AnimatePresence, motion } from "motion/react";
 import { RefreshCw } from "lucide-react";
 import {
   DEFAULT_AI_CONFIG,
+  EMPTY_PROVIDER_API_KEYS,
+  getProviderApiKey,
   loadAiConfig,
   saveAiConfig,
   type AiConfig,
 } from "@/lib/ai/aiConfig";
+import {
+  connectOpenRouterWithPkce,
+  detectApiKeyProvider,
+  detectLocalAiServers,
+  FREE_KEY_PORTALS,
+  type LocalAiServerInfo,
+} from "@/lib/ai/aiExpressConnect";
 import { clearAiChatHistory, countAiChatMessages } from "@/lib/ai/aiHistoryDb";
 import { testAiConnection, type AiConnectionTestResult } from "@/lib/ai/cloudAiEngine";
 import { MORNING_BRIEFING_SETTING_KEY } from "@/lib/dailyBriefingService";
@@ -24,6 +33,7 @@ import {
   onHubClosing,
   onHubNavigate,
   onSettingsUpdated,
+  openExternalUrl,
   sendDesktopNotification,
   setAutostartEnabled,
   type HubTabId,
@@ -70,6 +80,9 @@ export function HubApp({ initialTab }: HubAppProps) {
   const [aiTesting, setAiTesting] = useState(false);
   const [aiTestResult, setAiTestResult] = useState<AiConnectionTestResult | null>(null);
   const [aiHistoryCount, setAiHistoryCount] = useState(0);
+  const [openRouterBusy, setOpenRouterBusy] = useState(false);
+  const [detectingLocalAi, setDetectingLocalAi] = useState(false);
+  const [localAiServers, setLocalAiServers] = useState<LocalAiServerInfo[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [clockText, setClockText] = useState("");
 
@@ -207,14 +220,41 @@ export function HubApp({ initialTab }: HubAppProps) {
   };
 
   const handleUpdateAiConfig = (partial: Partial<AiConfig>) => {
-    setAiConfig((prev) => ({ ...prev, ...partial }));
+    setAiConfig((prev) => {
+      const nextProvider = partial.provider ?? prev.provider;
+      const baseKeys = { ...EMPTY_PROVIDER_API_KEYS, ...(prev.apiKeys ?? {}) };
+      if (prev.apiKey && !baseKeys[prev.provider]) {
+        baseKeys[prev.provider] = prev.apiKey;
+      }
+      if (partial.apiKeys) {
+        Object.assign(baseKeys, partial.apiKeys);
+      }
+      if (partial.apiKey !== undefined) {
+        baseKeys[nextProvider] = partial.apiKey;
+      }
+      const nextApiKey =
+        partial.apiKey !== undefined ? partial.apiKey : baseKeys[nextProvider] ?? "";
+
+      return {
+        ...prev,
+        ...partial,
+        provider: nextProvider,
+        apiKey: nextApiKey,
+        apiKeys: baseKeys,
+      };
+    });
     setAiSaveFeedback(null);
     setAiTestResult(null);
   };
 
   const handleSaveAiConfig = async () => {
     try {
-      await saveAiConfig({ ...aiConfig, assistantMode });
+      const mergedKeys = {
+        ...EMPTY_PROVIDER_API_KEYS,
+        ...(aiConfig.apiKeys ?? {}),
+        [aiConfig.provider]: aiConfig.apiKey,
+      };
+      await saveAiConfig({ ...aiConfig, assistantMode, apiKeys: mergedKeys });
       await broadcastSettings({ assistantMode, aiConfigUpdated: true });
       setAiSaveFeedback("Configurações de Inteligência salvas e sincronizadas com a Ilha.");
       soundEngine.play("success", muted);
@@ -223,6 +263,191 @@ export function HubApp({ initialTab }: HubAppProps) {
         err instanceof Error ? `Erro ao salvar: ${err.message}` : "Erro ao salvar configurações."
       );
     }
+  };
+
+  const handleConnectOpenRouter = async () => {
+    setOpenRouterBusy(true);
+    setAiTestResult(null);
+    setAiSaveFeedback("Abrindo OpenRouter no navegador... autorize para conectar em 1 clique.");
+    soundEngine.play("open", muted);
+    try {
+      const res = await connectOpenRouterWithPkce();
+      const mergedKeys = {
+        ...EMPTY_PROVIDER_API_KEYS,
+        ...(aiConfig.apiKeys ?? {}),
+        custom: res.apiKey,
+      };
+      const nextCfg: AiConfig = {
+        ...aiConfig,
+        assistantMode: "cloud-ai",
+        provider: "custom",
+        customBaseUrl: res.baseUrl,
+        model: res.defaultModel,
+        apiKey: res.apiKey,
+        apiKeys: mergedKeys,
+      };
+      setAssistantMode("cloud-ai");
+      setAiConfig(nextCfg);
+      await saveAiConfig(nextCfg);
+      await broadcastSettings({ assistantMode: "cloud-ai", aiConfigUpdated: true });
+      setAiSaveFeedback(
+        `OpenRouter conectado em 1 clique (${res.defaultModel})! Pronto para conversar na Ilha.`
+      );
+      soundEngine.play("success", muted);
+    } catch (err) {
+      setAiTestResult({
+        ok: false,
+        providerLabel: "OpenRouter",
+        model: "openrouter/free",
+        latencyMs: 0,
+        errorKind: "unknown",
+        message: err instanceof Error ? err.message : "Não foi possível conectar ao OpenRouter.",
+      });
+      setAiSaveFeedback(null);
+      soundEngine.play("alert", muted);
+    } finally {
+      setOpenRouterBusy(false);
+    }
+  };
+
+  const handleDetectLocalAi = async () => {
+    setDetectingLocalAi(true);
+    setAiTestResult(null);
+    soundEngine.play("tick", muted);
+    try {
+      const servers = await detectLocalAiServers();
+      setLocalAiServers(servers);
+      if (servers.length === 0) {
+        setAiTestResult({
+          ok: false,
+          providerLabel: "IA Local",
+          model: "Ollama / LM Studio",
+          latencyMs: 0,
+          errorKind: "network",
+          message:
+            "Nenhum servidor local encontrado em 127.0.0.1:11434 (Ollama) ou 127.0.0.1:1234 (LM Studio).",
+        });
+      } else {
+        setAiSaveFeedback(
+          `Detectado: ${servers.map((s) => `${s.label} (${s.models.length} modelos)`).join(" · ")}. Clique em um modelo abaixo para ativar.`
+        );
+        soundEngine.play("success", muted);
+      }
+    } finally {
+      setDetectingLocalAi(false);
+    }
+  };
+
+  const handleSelectLocalAiModel = async (server: LocalAiServerInfo, model: string) => {
+    const mergedKeys = {
+      ...EMPTY_PROVIDER_API_KEYS,
+      ...(aiConfig.apiKeys ?? {}),
+      custom: "",
+    };
+    const nextCfg: AiConfig = {
+      ...aiConfig,
+      assistantMode: "cloud-ai",
+      provider: "custom",
+      customBaseUrl: server.baseUrl,
+      model,
+      apiKey: "",
+      apiKeys: mergedKeys,
+    };
+    setAssistantMode("cloud-ai");
+    setAiConfig(nextCfg);
+    await saveAiConfig(nextCfg);
+    await broadcastSettings({ assistantMode: "cloud-ai", aiConfigUpdated: true });
+    setAiSaveFeedback(`${server.label} ativado com o modelo "${model}" (100% grátis e local).`);
+    soundEngine.play("success", muted);
+  };
+
+  const handlePasteAndConnectKey = async () => {
+    setAiTestResult(null);
+    setAiSaveFeedback(null);
+    try {
+      const clipboardText = (await navigator.clipboard?.readText?.())?.trim() ?? "";
+      if (!clipboardText) {
+        setAiTestResult({
+          ok: false,
+          providerLabel: "Área de transferência",
+          model: aiConfig.model,
+          latencyMs: 0,
+          errorKind: "missing_key",
+          message: "Copie uma chave de API (Gemini, Groq, OpenRouter, OpenAI ou Claude) primeiro.",
+        });
+        return;
+      }
+
+      const detected = detectApiKeyProvider(clipboardText);
+      if (!detected) {
+        setAiTestResult({
+          ok: false,
+          providerLabel: "Auto-detecção",
+          model: aiConfig.model,
+          latencyMs: 0,
+          errorKind: "bad_request",
+          message:
+            "Texto copiado não parece ser uma chave válida (AIza..., gsk_..., sk-or-..., sk-ant-... ou sk-...).",
+        });
+        return;
+      }
+
+      const mergedKeys = {
+        ...EMPTY_PROVIDER_API_KEYS,
+        ...(aiConfig.apiKeys ?? {}),
+        [detected.provider]: clipboardText,
+      };
+      const nextCfg: AiConfig = {
+        ...aiConfig,
+        assistantMode: "cloud-ai",
+        provider: detected.provider,
+        model: detected.model,
+        customBaseUrl: detected.customBaseUrl ?? aiConfig.customBaseUrl,
+        apiKey: clipboardText,
+        apiKeys: mergedKeys,
+      };
+
+      setAssistantMode("cloud-ai");
+      setAiConfig(nextCfg);
+      await saveAiConfig(nextCfg);
+      await broadcastSettings({ assistantMode: "cloud-ai", aiConfigUpdated: true });
+
+      setAiTesting(true);
+      const testRes = await testAiConnection(nextCfg);
+      setAiTestResult(testRes);
+      if (testRes.ok) {
+        setAiSaveFeedback(`Chave ${detected.label} detectada, salva e conectada!`);
+      }
+      soundEngine.play(testRes.ok ? "success" : "alert", muted);
+    } catch (err) {
+      setAiTestResult({
+        ok: false,
+        providerLabel: "Área de transferência",
+        model: getProviderApiKey(aiConfig, aiConfig.provider) ? aiConfig.model : "",
+        latencyMs: 0,
+        errorKind: "unknown",
+        message:
+          err instanceof Error
+            ? `Não foi possível ler a área de transferência: ${err.message}`
+            : "Não foi possível ler a área de transferência.",
+      });
+    } finally {
+      setAiTesting(false);
+    }
+  };
+
+  const handleOpenFreeKeyPortal = (portal: keyof typeof FREE_KEY_PORTALS) => {
+    soundEngine.play("open", muted);
+    void openExternalUrl(FREE_KEY_PORTALS[portal]).catch((err) => {
+      setAiTestResult({
+        ok: false,
+        providerLabel: portal,
+        model: aiConfig.model,
+        latencyMs: 0,
+        errorKind: "unknown",
+        message: err instanceof Error ? err.message : "Não foi possível abrir o navegador.",
+      });
+    });
   };
 
   const handleTestAiConnection = async () => {
@@ -354,6 +579,9 @@ export function HubApp({ initialTab }: HubAppProps) {
                   aiTesting={aiTesting}
                   aiTestResult={aiTestResult}
                   aiHistoryCount={aiHistoryCount}
+                  openRouterBusy={openRouterBusy}
+                  detectingLocalAi={detectingLocalAi}
+                  localAiServers={localAiServers}
                   notificationFeedback={notificationFeedback}
                   onToggleAutostart={() => void handleToggleAutostart()}
                   onToggleMuted={() => void handleToggleMuted()}
@@ -362,6 +590,11 @@ export function HubApp({ initialTab }: HubAppProps) {
                   onUpdateAiConfig={handleUpdateAiConfig}
                   onSaveAiConfig={() => void handleSaveAiConfig()}
                   onTestAiConnection={() => void handleTestAiConnection()}
+                  onConnectOpenRouter={() => void handleConnectOpenRouter()}
+                  onDetectLocalAi={() => void handleDetectLocalAi()}
+                  onSelectLocalAiModel={(server, model) => void handleSelectLocalAiModel(server, model)}
+                  onPasteAndConnectKey={() => void handlePasteAndConnectKey()}
+                  onOpenFreeKeyPortal={handleOpenFreeKeyPortal}
                   onClearAiHistory={() => void handleClearAiHistory()}
                   onTestNotification={() => void handleTestNotification()}
                 />

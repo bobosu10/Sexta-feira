@@ -56,6 +56,8 @@ vi.mock("@/lib/tauriBridge", () => ({
   installGowaGateway: vi.fn().mockResolvedValue({ started: false, installed: false, message: "" }),
   cancelSpotifyOAuth: vi.fn().mockResolvedValue(undefined),
   listenSpotifyOAuthCallback: vi.fn(),
+  cancelOpenRouterOAuth: vi.fn().mockResolvedValue(undefined),
+  listenOpenRouterOAuthCallback: vi.fn(),
   openExternalUrl: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -154,7 +156,18 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
       expect(screen.getByText(/Notificação enviada/i)).toBeInTheDocument();
     });
 
-    // 4. Selecionar modo IA na Nuvem, provedor OpenAI, pensamento Alto e salvar
+    // 4. Selecionar modo IA na Nuvem, validar Conexão Expressa, provedor OpenAI, pensamento Alto e salvar
+    expect(screen.getByTestId("ai-express-connect-card")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Conectar OpenRouter \(1 clique\)/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Colar chave e conectar/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Detectar Ollama \/ LM Studio/i })
+    ).toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: /IA na Nuvem/i }));
     expect(mockSetSetting).toHaveBeenCalledWith("assistantMode", "cloud-ai");
     expect(mockBroadcastSettings).toHaveBeenCalledWith({ assistantMode: "cloud-ai" });

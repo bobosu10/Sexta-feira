@@ -1150,6 +1150,7 @@ pub fn run() {
             spotify::spotify_audio_set_mute,
             spotify::spotify_oauth_listen,
             spotify::spotify_oauth_cancel,
+            spotify::openrouter_oauth_listen,
             spotify::open_external_url,
             start_gowa_gateway,
             install_gowa_gateway

@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.19.1`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.19.1` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Correção de Reconhecimento Natural de Música e Mensagem de Fallback (`v0.19.1`)** após Etapa 18 (`v0.19.0`) — normalização de acentos e variações naturais de `"qual a música está tocando"` em `noAiEngine.ts` + mensagem clara de chave/conexão no fallback de `assistantOrchestrator.ts`; validado via `pnpm verify` (72 testes Vitest + build + 11 testes Rust).
+- **Versão:** `0.19.2`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.19.2` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Conexão Expressa às IAs (`v0.19.2`)** — OpenRouter OAuth PKCE em 1 clique (`openrouter_oauth_listen` no Rust + `openrouter/free`), detecção automática de Ollama/LM Studio locais, chaves individuais salvas por provedor (`ai_api_key_*`), botão **Colar chave e conectar** com auto-detecção de prefixo, links diretos Gemini/Groq grátis e atalho **Conectar IA (1 clique)** na Ilha; validado via `pnpm verify` (75 testes Vitest + build + 11 testes Rust).
 - **Próximo passo exato:** **Etapa 19 — Conexão com E-mail (Gmail, Outlook & IMAP) (`v0.20.0`)** — camada de conexão segura com Gmail/Outlook (OAuth 2.0 PKCE reutilizando callback local no Rust) e IMAP/SMTP (Senha de App), aba dedicada de E-mail no Hub + atalho/contador na Ilha, e plug-in automático de e-mails não lidos/prioritários no Briefing de Início do Dia e na Inteligência Híbrida.
-- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.19.1`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.19.2`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

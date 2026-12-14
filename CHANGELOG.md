@@ -8,6 +8,19 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.19.2] - 2026-12-14
+
+### Adicionado — Conexão Expressa às IAs (OpenRouter 1-Clique, IA Local e Auto-Detecção de Chave)
+- **Login em 1 clique via OpenRouter OAuth 2.0 PKCE (`src-tauri/src/spotify.rs`, `src-tauri/src/lib.rs`, `src/lib/ai/aiExpressConnect.ts`):**
+  - Novo comando Rust `openrouter_oauth_listen` (porta local `127.0.0.1:43822` em `spawn_blocking`) permitindo autorizar via Google/GitHub no navegador sem copiar nem colar nada, já ativando o roteador gratuito `openrouter/free`.
+- **Detecção automática de Ollama e LM Studio locais (`detectLocalAiServers`):**
+  - Procura servidores locais em `127.0.0.1:11434` (Ollama) e `127.0.0.1:1234` (LM Studio), lista os modelos instalados no PC e conecta em 1 clique (zero chave e 100% offline).
+- **Chave salva separadamente por provedor + botão "Colar chave e conectar" (`aiConfig.ts`, `HubApp.tsx`, `HubViews.tsx`, `DynamicIsland.tsx`):**
+  - Cada provedor (`gemini`, `openai`, `anthropic`, `custom`) mantém sua própria chave no SQLite sem sobrescrever as demais ao trocar nos 4 mini-mascotes.
+  - Botão **Colar chave e conectar** detecta automaticamente o provedor pelo prefixo (`AIza...`, `gsk_...`, `sk-or-...`, `sk-ant-...`, `sk-...`), configura, salva e testa a conexão automaticamente, acompanhado de links diretos para criar chave gratuita do Gemini e Groq e botão rápido **Conectar IA (1 clique)** na Ilha Dinâmica.
+
+---
+
 ## [0.19.1] - 2026-12-14
 
 ### Corrigido

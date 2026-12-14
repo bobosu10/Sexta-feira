@@ -800,13 +800,25 @@ export function DynamicIsland() {
     const nextModel = model ?? AI_PROVIDER_PRESETS[provider].defaultModel;
     const writeVersion = ++aiConfigVersionRef.current;
     const modeChanged = assistantMode !== "cloud-ai";
-    setAiConfig((prev) => ({ ...prev, provider, model: nextModel, assistantMode: "cloud-ai" }));
+    const nextKey = aiConfig.apiKeys?.[provider] ?? (aiConfig.provider === provider ? aiConfig.apiKey : "");
+    setAiConfig((prev) => ({
+      ...prev,
+      provider,
+      model: nextModel,
+      apiKey: prev.apiKeys?.[provider] ?? (prev.provider === provider ? prev.apiKey : ""),
+      assistantMode: "cloud-ai",
+    }));
     if (modeChanged) {
       setAssistantMode("cloud-ai");
     }
     soundEngine.play("tick", muted);
     // Persiste no SQLite ANTES de emitir broadcastSettings para evitar sobrescrita por leitura atrasada
-    void saveAiConfig({ provider, model: nextModel, assistantMode: "cloud-ai" }).then(() => {
+    void saveAiConfig({
+      provider,
+      model: nextModel,
+      apiKey: nextKey,
+      assistantMode: "cloud-ai",
+    }).then(() => {
       if (aiConfigVersionRef.current !== writeVersion) return;
       void broadcastSettings(
         modeChanged ? { assistantMode: "cloud-ai", aiConfigUpdated: true } : { aiConfigUpdated: true }
@@ -1902,6 +1914,15 @@ export function DynamicIsland() {
                             className="island-scroll max-h-[168px] min-w-0 flex-1 overflow-y-auto pr-1"
                           >
                             <p className="whitespace-pre-line break-words">{lastReply.text}</p>
+                            {/Chave de API|Configure sua chave/i.test(lastReply.text) && (
+                              <button
+                                type="button"
+                                onClick={() => handleQuickTab("configuracoes")}
+                                className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-violet-500/25 px-3 py-1 text-[11px] font-semibold text-violet-100 transition-colors hover:bg-violet-500/38"
+                              >
+                                <span>Conectar IA (1 clique)</span>
+                              </button>
+                            )}
                           </div>
                           <div className="flex shrink-0 items-center gap-1">
                             <button

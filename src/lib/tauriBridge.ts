@@ -382,6 +382,23 @@ export async function cancelSpotifyOAuth(): Promise<void> {
   }
 }
 
+export async function listenOpenRouterOAuthCallback(
+  port: number,
+  timeoutSecs = 180
+): Promise<SpotifyOAuthCallbackResult> {
+  if (!isTauriRuntime()) {
+    throw new Error("Login em 1 clique via OpenRouter disponível ao executar via pnpm tauri dev.");
+  }
+  return await invoke<SpotifyOAuthCallbackResult>("openrouter_oauth_listen", {
+    port,
+    timeoutSecs,
+  });
+}
+
+export async function cancelOpenRouterOAuth(): Promise<void> {
+  await cancelSpotifyOAuth();
+}
+
 export async function openExternalUrl(url: string): Promise<void> {
   if (!isTauriRuntime()) {
     window.open(url, "_blank", "noopener,noreferrer");

@@ -4,12 +4,17 @@ import type { AssistantMode } from "@/stores/assistantStore";
 export type AiProviderId = "gemini" | "openai" | "anthropic" | "custom";
 export type ThinkingLevel = "off" | "low" | "medium" | "high";
 
+export type AiProviderApiKeys = Record<AiProviderId, string>;
+
 export interface AiConfig {
   assistantMode: AssistantMode;
   provider: AiProviderId;
   model: string;
   thinkingLevel: ThinkingLevel;
+  /** Chave ativa do provedor atual (mantida em sincronia com apiKeys[provider]) */
   apiKey: string;
+  /** Chaves individuais salvas por provedor (evita perder a chave ao trocar entre Gemini, OpenAI, Claude e Custom) */
+  apiKeys?: AiProviderApiKeys;
   customBaseUrl: string;
   weatherCity: string;
   voiceOutputEnabled: boolean;
@@ -68,12 +73,13 @@ export const AI_PROVIDER_PRESETS: Record<AiProviderId, ProviderPreset> = {
   },
   custom: {
     id: "custom",
-    label: "OpenAI-Compatível (Ollama / Groq / OpenRouter)",
+    label: "OpenAI-Compatível (OpenRouter / Ollama / Groq)",
     shortLabel: "Custom",
-    defaultModel: "llama-3.3-70b-versatile",
-    apiKeyPlaceholder: "Opcional para Ollama local",
+    defaultModel: "openrouter/free",
+    apiKeyPlaceholder: "sk-or-... / gsk_... (opcional para Ollama local)",
     requiresKey: false,
     models: [
+      { id: "openrouter/free", label: "OpenRouter Auto (Grátis)" },
       { id: "llama-3.3-70b-versatile", label: "Llama 3.3 70B" },
       { id: "qwen2.5:14b", label: "Qwen 2.5 14B (Local)" },
     ],
@@ -81,6 +87,13 @@ export const AI_PROVIDER_PRESETS: Record<AiProviderId, ProviderPreset> = {
 };
 
 export const AI_PROVIDER_ORDER: AiProviderId[] = ["gemini", "openai", "anthropic", "custom"];
+
+export const EMPTY_PROVIDER_API_KEYS: AiProviderApiKeys = {
+  gemini: "",
+  openai: "",
+  anthropic: "",
+  custom: "",
+};
 
 export const THINKING_LEVEL_META: Record<
   ThinkingLevel,
@@ -100,6 +113,7 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
   model: "gemini-2.5-flash",
   thinkingLevel: "medium",
   apiKey: "",
+  apiKeys: { ...EMPTY_PROVIDER_API_KEYS },
   customBaseUrl: "http://localhost:11434/v1",
   weatherCity: "São Paulo",
   voiceOutputEnabled: false,
@@ -119,13 +133,27 @@ export function normalizeThinkingLevel(raw: string): ThinkingLevel {
   return "medium";
 }
 
+export function getProviderApiKey(config: AiConfig, provider: AiProviderId): string {
+  const mapped = config.apiKeys?.[provider];
+  if (typeof mapped === "string" && mapped.length > 0) return mapped;
+  return config.provider === provider ? config.apiKey : "";
+}
+
+function providerKeySettingName(provider: AiProviderId): string {
+  return `ai_api_key_${provider}`;
+}
+
 export async function loadAiConfig(): Promise<AiConfig> {
   const [
     assistantMode,
     providerRaw,
     model,
     thinkingRaw,
-    apiKey,
+    legacyApiKey,
+    geminiKey,
+    openaiKey,
+    anthropicKey,
+    customKey,
     customBaseUrl,
     weatherCity,
     voiceOutput,
@@ -135,18 +163,35 @@ export async function loadAiConfig(): Promise<AiConfig> {
     getSetting("ai_model", DEFAULT_AI_CONFIG.model),
     getSetting("ai_thinking_level", DEFAULT_AI_CONFIG.thinkingLevel),
     getSetting("ai_api_key", ""),
+    getSetting(providerKeySettingName("gemini"), ""),
+    getSetting(providerKeySettingName("openai"), ""),
+    getSetting(providerKeySettingName("anthropic"), ""),
+    getSetting(providerKeySettingName("custom"), ""),
     getSetting("ai_custom_base_url", DEFAULT_AI_CONFIG.customBaseUrl),
     getSetting("weather_city", DEFAULT_AI_CONFIG.weatherCity),
     getSetting("voice_output_enabled", "false"),
   ]);
 
   const provider = normalizeProvider(providerRaw);
+  const apiKeys: AiProviderApiKeys = {
+    gemini: geminiKey,
+    openai: openaiKey,
+    anthropic: anthropicKey,
+    custom: customKey,
+  };
+
+  // Migração transparente de chave legada (`ai_api_key`) para o provedor ativo
+  if (!apiKeys[provider] && legacyApiKey) {
+    apiKeys[provider] = legacyApiKey;
+  }
+
   return {
     assistantMode: assistantMode === "cloud-ai" ? "cloud-ai" : "no-ai",
     provider,
     model: model || AI_PROVIDER_PRESETS[provider].defaultModel,
     thinkingLevel: normalizeThinkingLevel(thinkingRaw),
-    apiKey,
+    apiKey: apiKeys[provider],
+    apiKeys,
     customBaseUrl: customBaseUrl || DEFAULT_AI_CONFIG.customBaseUrl,
     weatherCity: weatherCity || DEFAULT_AI_CONFIG.weatherCity,
     voiceOutputEnabled: voiceOutput === "true",
@@ -167,8 +212,18 @@ export async function saveAiConfig(partial: Partial<AiConfig>): Promise<void> {
   if (partial.thinkingLevel !== undefined) {
     writes.push(setSetting("ai_thinking_level", partial.thinkingLevel));
   }
+  if (partial.apiKeys !== undefined) {
+    for (const pid of AI_PROVIDER_ORDER) {
+      if (typeof partial.apiKeys[pid] === "string") {
+        writes.push(setSetting(providerKeySettingName(pid), partial.apiKeys[pid]));
+      }
+    }
+  }
   if (partial.apiKey !== undefined) {
     writes.push(setSetting("ai_api_key", partial.apiKey));
+    if (partial.provider !== undefined) {
+      writes.push(setSetting(providerKeySettingName(partial.provider), partial.apiKey));
+    }
   }
   if (partial.customBaseUrl !== undefined) {
     writes.push(setSetting("ai_custom_base_url", partial.customBaseUrl));

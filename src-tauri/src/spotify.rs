@@ -202,7 +202,7 @@ pub fn parse_oauth_callback_request(
     }
 
     let returned_state = state.unwrap_or_default();
-    if returned_state != expected_state {
+    if !expected_state.is_empty() && returned_state != expected_state {
         return Err("Falha de validação de segurança (state OAuth divergente).".into());
     }
 
@@ -882,6 +882,92 @@ pub async fn spotify_oauth_listen(
                 }
                 Err(e) => {
                     return Err(format!("Erro ao receber callback do Spotify: {e}"));
+                }
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("Erro interno no servidor OAuth local: {e}"))?
+}
+
+#[tauri::command]
+pub async fn openrouter_oauth_listen(
+    cancel_state: State<'_, SpotifyOAuthCancelState>,
+    port: u16,
+    timeout_secs: Option<u64>,
+) -> Result<OAuthCallbackResult, String> {
+    let cancel_flag = Arc::clone(&cancel_state.0);
+    cancel_flag.store(false, Ordering::SeqCst);
+    let max_wait = Duration::from_secs(timeout_secs.unwrap_or(180).clamp(15, 300));
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let listener = TcpListener::bind(("127.0.0.1", port)).map_err(|e| {
+            format!("Não foi possível abrir a porta local 127.0.0.1:{port} para o login do OpenRouter ({e}).")
+        })?;
+        listener
+            .set_nonblocking(true)
+            .map_err(|e| format!("Erro ao configurar listener OAuth: {e}"))?;
+
+        let started = Instant::now();
+
+        loop {
+            if cancel_flag.load(Ordering::SeqCst) {
+                return Err("Login do OpenRouter cancelado pelo usuário.".into());
+            }
+            if started.elapsed() >= max_wait {
+                return Err(
+                    "Tempo limite esgotado aguardando confirmação do OpenRouter no navegador."
+                        .into(),
+                );
+            }
+
+            match listener.accept() {
+                Ok((mut stream, _)) => {
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+                    let mut buf = [0u8; 4096];
+                    let bytes_read = stream.read(&mut buf).unwrap_or(0);
+                    let request = String::from_utf8_lossy(&buf[..bytes_read]).into_owned();
+
+                    let first_line = request.lines().next().unwrap_or("");
+                    if first_line.contains("/favicon.ico") {
+                        let _ = stream.write_all(
+                            b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                        );
+                        let _ = stream.flush();
+                        continue;
+                    }
+
+                    let parsed = parse_oauth_callback_request(&request, "");
+                    let (status_line, title, body) = match &parsed {
+                        Ok(_) => (
+                            "HTTP/1.1 200 OK",
+                            "OpenRouter conectado à Sexta-Feira!",
+                            "Autenticação concluída com sucesso. Você já pode fechar esta aba e voltar para a Sexta-Feira.",
+                        ),
+                        Err(err) => (
+                            "HTTP/1.1 400 Bad Request",
+                            "Não foi possível concluir a conexão",
+                            err.as_str(),
+                        ),
+                    };
+
+                    let html = format!(
+                        r#"<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Sexta-Feira · OpenRouter</title><style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090D;color:#F4F4F8;font-family:system-ui,-apple-system,sans-serif}}.card{{max-width:420px;padding:28px 30px;border-radius:20px;background:#12121B;border:1px solid rgba(139,92,246,.42);box-shadow:0 20px 50px rgba(0,0,0,.5);text-align:center}}h1{{font-size:18px;margin:0 0 10px;color:#A78BFA}}p{{font-size:14px;line-height:1.5;margin:0;color:#C8C8D8}}</style></head><body><div class="card"><h1>{title}</h1><p>{body}</p></div></body></html>"#
+                    );
+                    let response = format!(
+                        "{status_line}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}",
+                        html.len()
+                    );
+                    let _ = stream.write_all(response.as_bytes());
+                    let _ = stream.flush();
+
+                    return parsed;
+                }
+                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                Err(e) => {
+                    return Err(format!("Erro ao receber callback do OpenRouter: {e}"));
                 }
             }
         }

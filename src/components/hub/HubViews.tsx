@@ -5,14 +5,17 @@ import {
   Brain,
   Calendar as CalendarIcon,
   CheckCircle2,
+  ClipboardPaste,
   CloudSun,
   Cpu,
   Database,
   Dumbbell,
+  ExternalLink,
   Eye,
   EyeOff,
   Keyboard,
   KeyRound,
+  Laptop,
   Loader2,
   PlugZap,
   Power,
@@ -38,6 +41,7 @@ import {
   type AiProviderId,
 } from "@/lib/ai/aiConfig";
 import type { AiConnectionTestResult } from "@/lib/ai/cloudAiEngine";
+import type { FREE_KEY_PORTALS, LocalAiServerInfo } from "@/lib/ai/aiExpressConnect";
 import type { DashboardCounts } from "@/lib/database";
 import { soundEngine } from "@/lib/soundEngine";
 import type { HubTabId } from "@/lib/tauriBridge";
@@ -278,6 +282,9 @@ interface ConfiguracoesViewProps {
   aiTesting: boolean;
   aiTestResult: AiConnectionTestResult | null;
   aiHistoryCount: number;
+  openRouterBusy: boolean;
+  detectingLocalAi: boolean;
+  localAiServers: LocalAiServerInfo[];
   notificationFeedback: string | null;
   onToggleAutostart: () => void;
   onToggleMuted: () => void;
@@ -286,6 +293,11 @@ interface ConfiguracoesViewProps {
   onUpdateAiConfig: (partial: Partial<AiConfig>) => void;
   onSaveAiConfig: () => void;
   onTestAiConnection: () => void;
+  onConnectOpenRouter: () => void;
+  onDetectLocalAi: () => void;
+  onSelectLocalAiModel: (server: LocalAiServerInfo, model: string) => void;
+  onPasteAndConnectKey: () => void;
+  onOpenFreeKeyPortal: (portal: keyof typeof FREE_KEY_PORTALS) => void;
   onClearAiHistory: () => void;
   onTestNotification: () => void;
 }
@@ -310,6 +322,9 @@ export function ConfiguracoesView({
   aiTesting,
   aiTestResult,
   aiHistoryCount,
+  openRouterBusy,
+  detectingLocalAi,
+  localAiServers,
   notificationFeedback,
   onToggleAutostart,
   onToggleMuted,
@@ -318,6 +333,11 @@ export function ConfiguracoesView({
   onUpdateAiConfig,
   onSaveAiConfig,
   onTestAiConnection,
+  onConnectOpenRouter,
+  onDetectLocalAi,
+  onSelectLocalAiModel,
+  onPasteAndConnectKey,
+  onOpenFreeKeyPortal,
   onClearAiHistory,
   onTestNotification,
 }: ConfiguracoesViewProps) {
@@ -510,6 +530,104 @@ export function ConfiguracoesView({
               </p>
             </div>
           </button>
+        </div>
+
+        {/* Conexão Expressa (OpenRouter 1-clique, Ollama/LM Studio local, Colar e conectar) */}
+        <div
+          data-testid="ai-express-connect-card"
+          className="flex flex-col gap-3 rounded-2xl bg-[#161622] p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-[13px] font-semibold text-[#F4F4F8]">
+                Conexão Expressa (sem complicação)
+              </p>
+              <p className="text-[11.5px] text-[#8E8EA6]">
+                Entre em 1 clique pelo OpenRouter (modelos grátis), detecte IA local no PC ou cole
+                sua chave para detectar o provedor automaticamente.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onOpenFreeKeyPortal("gemini")}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-[#D4D4E4] transition-colors hover:bg-white/[0.12]"
+              >
+                <ExternalLink className="h-3 w-3 text-violet-300" />
+                <span>Chave grátis Gemini</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenFreeKeyPortal("groq")}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-[#D4D4E4] transition-colors hover:bg-white/[0.12]"
+              >
+                <ExternalLink className="h-3 w-3 text-emerald-300" />
+                <span>Chave grátis Groq</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <LiquidGlassButton
+              variant="accent"
+              disabled={openRouterBusy}
+              onClick={onConnectOpenRouter}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[12px] font-semibold"
+            >
+              {openRouterBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {openRouterBusy ? "Aguardando navegador..." : "Conectar OpenRouter (1 clique)"}
+              </span>
+            </LiquidGlassButton>
+
+            <LiquidGlassButton
+              variant="emerald"
+              disabled={aiTesting}
+              onClick={onPasteAndConnectKey}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[12px] font-medium"
+            >
+              <ClipboardPaste className="h-3.5 w-3.5" />
+              <span>Colar chave e conectar</span>
+            </LiquidGlassButton>
+
+            <LiquidGlassButton
+              variant="clear"
+              disabled={detectingLocalAi}
+              onClick={onDetectLocalAi}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium"
+            >
+              {detectingLocalAi ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Laptop className="h-3.5 w-3.5 text-sky-300" />
+              )}
+              <span>{detectingLocalAi ? "Procurando..." : "Detectar Ollama / LM Studio"}</span>
+            </LiquidGlassButton>
+          </div>
+
+          {localAiServers.length > 0 && (
+            <div className="flex flex-col gap-2 rounded-xl bg-[#101018] p-3">
+              {localAiServers.map((srv) => (
+                <div key={srv.id} className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11.5px] font-semibold text-sky-300">{srv.label}:</span>
+                  {srv.models.slice(0, 6).map((m) => (
+                    <button
+                      key={`${srv.id}-${m}`}
+                      type="button"
+                      onClick={() => onSelectLocalAiModel(srv, m)}
+                      className="cursor-pointer rounded-full bg-sky-500/14 px-2.5 py-1 text-[11px] font-medium text-sky-200 transition-colors hover:bg-sky-500/26"
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Configuracoes de Provedor, Modelo, Pensamento, Clima e Voz */}
