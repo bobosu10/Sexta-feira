@@ -91,6 +91,8 @@ describe("SpotifyView — controles nativos, OAuth PKCE, playlists, busca e disp
 
     expect(screen.getByText("Lose Yourself")).toBeInTheDocument();
     expect(screen.getByText(/Windows SMTC/i)).toBeInTheDocument();
+    expect(screen.getByTestId("spotify-mascot-stage")).toBeInTheDocument();
+    expect(screen.getByTestId("mascot-music-headset")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Pausar música/i }));
     expect(mockRunControl).toHaveBeenCalledWith("pause");

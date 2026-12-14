@@ -7,6 +7,7 @@ import {
   Trash2,
   TrendingUp,
 } from "lucide-react";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import {
   addGoalContribution,
   applyInvestmentContribution,
@@ -39,7 +40,7 @@ interface PortfolioTabProps {
 export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProps) {
   const muted = useAssistantStore((s) => s.muted);
 
-  // Formulario de novo ativo
+  // Formulário de novo ativo
   const [assetClass, setAssetClass] = useState<AssetClass>("renda_fixa");
   const [symbol, setSymbol] = useState("");
   const [name, setName] = useState("");
@@ -47,12 +48,12 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
   const [avgPrice, setAvgPrice] = useState("");
   const [currentPrice, setCurrentPrice] = useState("");
 
-  // Aporte rapido em ativo existente (recalcula preco medio)
+  // Aporte rápido em ativo existente (recalcula preço médio)
   const [contribId, setContribId] = useState<string | null>(null);
   const [contribQty, setContribQty] = useState("");
   const [contribPrice, setContribPrice] = useState("");
 
-  // Formulario de metas patrimoniais
+  // Formulário de metas patrimoniais
   const [goalTitle, setGoalTitle] = useState("");
   const [goalTarget, setGoalTarget] = useState("");
   const [goalCurrent, setGoalCurrent] = useState("0");
@@ -216,74 +217,86 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
   return (
     <div className="flex flex-col gap-5">
       {/* KPIs da Carteira */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/[0.07] bg-[#111119] p-4">
-          <div className="flex items-center justify-between text-[#8E8EA6]">
-            <span className="text-[12px]">Valor atual da carteira</span>
-            <PiggyBank className="h-4 w-4 text-sky-400" />
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-3xl bg-[#15151E] p-5">
+          <div className="flex items-center justify-between text-[#9292AA]">
+            <span className="text-[12.5px] font-medium">Valor atual da carteira</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300">
+              <PiggyBank className="h-4 w-4" />
+            </span>
           </div>
-          <p className="tabular-nums mt-2 text-2xl font-semibold text-[#F4F4F8]">
+          <p className="tabular-nums mt-3 text-2xl font-semibold tracking-[-0.03em] text-[#F4F4F8]">
             {formatBRL(portfolio.totalValue)}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#787890]">
+          <p className="mt-1 text-[11.5px] text-[#7E7E96]">
             {investments.length} {investments.length === 1 ? "ativo" : "ativos"} em custódia
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.07] bg-[#111119] p-4">
-          <div className="flex items-center justify-between text-[#8E8EA6]">
-            <span className="text-[12px]">Custo total (preço médio)</span>
-            <TrendingUp className="h-4 w-4 text-violet-400" />
+        <div className="rounded-3xl bg-[#15151E] p-5">
+          <div className="flex items-center justify-between text-[#9292AA]">
+            <span className="text-[12.5px] font-medium">Custo total (preço médio)</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
+              <TrendingUp className="h-4 w-4" />
+            </span>
           </div>
-          <p className="tabular-nums mt-2 text-2xl font-semibold text-[#D8D8E6]">
+          <p className="tabular-nums mt-3 text-2xl font-semibold tracking-[-0.03em] text-[#DFDFE9]">
             {formatBRL(portfolio.totalCost)}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#787890]">Capital efetivamente aplicado</p>
+          <p className="mt-1 text-[11.5px] text-[#7E7E96]">Capital efetivamente aplicado</p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.07] bg-[#111119] p-4">
-          <div className="flex items-center justify-between text-[#8E8EA6]">
-            <span className="text-[12px]">Rentabilidade acumulada</span>
-            <Target className="h-4 w-4 text-emerald-400" />
+        <div className="rounded-3xl bg-[#15151E] p-5">
+          <div className="flex items-center justify-between text-[#9292AA]">
+            <span className="text-[12.5px] font-medium">Rentabilidade acumulada</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
+              <Target className="h-4 w-4" />
+            </span>
           </div>
-          <p
-            className={`tabular-nums mt-2 text-2xl font-semibold ${
-              portfolio.profitLoss >= 0 ? "text-emerald-300" : "text-rose-300"
-            }`}
-          >
-            {portfolio.profitLoss >= 0 ? "+" : ""}
-            {formatBRL(portfolio.profitLoss)}
-          </p>
-          <p
-            className={`tabular-nums mt-0.5 text-[11.5px] font-medium ${
-              portfolio.profitLossPct >= 0 ? "text-emerald-400" : "text-rose-400"
-            }`}
-          >
-            {formatPercent(portfolio.profitLossPct)}
-          </p>
+          <div className="mt-3 flex flex-wrap items-baseline gap-2.5">
+            <p
+              className={`tabular-nums text-2xl font-semibold tracking-[-0.03em] ${
+                portfolio.profitLoss >= 0 ? "text-emerald-300" : "text-rose-300"
+              }`}
+            >
+              {portfolio.profitLoss >= 0 ? "+" : ""}
+              {formatBRL(portfolio.profitLoss)}
+            </p>
+            <span
+              className={`tabular-nums rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
+                portfolio.profitLossPct >= 0
+                  ? "bg-emerald-500/16 text-emerald-300"
+                  : "bg-rose-500/16 text-rose-300"
+              }`}
+            >
+              {formatPercent(portfolio.profitLossPct)}
+            </span>
+          </div>
         </div>
       </section>
 
       {feedback && (
         <div
           role="status"
-          className={`rounded-xl border px-3.5 py-2 text-[12.5px] ${
+          className={`rounded-2xl px-4 py-2.5 text-[12.5px] ${
             feedback.kind === "ok"
-              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
-              : "border-rose-500/35 bg-rose-500/10 text-rose-200"
+              ? "bg-emerald-500/12 text-emerald-200"
+              : "bg-rose-500/12 text-rose-200"
           }`}
         >
           {feedback.text}
         </div>
       )}
 
-      {/* Carteira: Formulario + Lista */}
+      {/* Carteira: Formulário + Lista */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <form
           onSubmit={(e) => void handleAddInvestment(e)}
-          className="flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-[#111119] p-5 lg:col-span-5"
+          className="flex flex-col gap-3.5 rounded-3xl bg-[#15151E] p-6 lg:col-span-5"
         >
-          <h3 className="text-[14.5px] font-semibold text-[#F4F4F8]">Adicionar Ativo à Carteira</h3>
+          <h3 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
+            Adicionar Ativo à Carteira
+          </h3>
 
           <div className="flex flex-wrap gap-1.5">
             {ASSET_CLASS_ORDER.map((cls) => {
@@ -297,10 +310,10 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
                     setAssetClass(cls);
                     soundEngine.play("tick", muted);
                   }}
-                  className={`rounded-lg border px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                  className={`cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-medium transition-all ${
                     active
                       ? meta.badgeClass
-                      : "border-white/[0.07] bg-[#0B0B12] text-[#8E8EA6] hover:text-[#E4E4F0]"
+                      : "bg-[#1E1E29] text-[#8E8EA6] hover:bg-[#262635] hover:text-[#E4E4F0]"
                   }`}
                 >
                   {meta.label}
@@ -309,20 +322,20 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
             })}
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <input
               type="text"
               value={symbol}
               onChange={(e) => setSymbol(e.target.value)}
               placeholder="Código (ex.: PETR4, BTC)"
-              className="rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3 py-2 text-[12.5px] uppercase text-[#F4F4F8] placeholder-[#606076] outline-none focus:border-sky-400/50"
+              className="rounded-2xl bg-[#1E1E29] px-3.5 py-2.5 text-[12.5px] uppercase text-[#F4F4F8] placeholder-[#68687F] outline-none focus:ring-2 focus:ring-sky-400/40"
             />
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Nome (ex.: Petrobras)"
-              className="rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3 py-2 text-[12.5px] text-[#F4F4F8] placeholder-[#606076] outline-none focus:border-sky-400/50"
+              className="rounded-2xl bg-[#1E1E29] px-3.5 py-2.5 text-[12.5px] text-[#F4F4F8] placeholder-[#68687F] outline-none focus:ring-2 focus:ring-sky-400/40"
             />
           </div>
 
@@ -336,7 +349,7 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
                 aria-label="Quantidade do ativo"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="tabular-nums rounded-xl border border-white/[0.08] bg-[#0A0A10] px-2.5 py-2 text-[12.5px] text-[#F4F4F8] outline-none"
+                className="tabular-nums rounded-2xl bg-[#1E1E29] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-emerald-400/40"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -349,7 +362,7 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
                 value={avgPrice}
                 onChange={(e) => setAvgPrice(e.target.value)}
                 placeholder="R$"
-                className="tabular-nums rounded-xl border border-white/[0.08] bg-[#0A0A10] px-2.5 py-2 text-[12.5px] text-[#F4F4F8] outline-none"
+                className="tabular-nums rounded-2xl bg-[#1E1E29] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-emerald-400/40"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -362,28 +375,29 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
                 value={currentPrice}
                 onChange={(e) => setCurrentPrice(e.target.value)}
                 placeholder="R$"
-                className="tabular-nums rounded-xl border border-white/[0.08] bg-[#0A0A10] px-2.5 py-2 text-[12.5px] text-[#F4F4F8] outline-none"
+                className="tabular-nums rounded-2xl bg-[#1E1E29] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-emerald-400/40"
               />
             </label>
           </div>
 
-          <button
+          <LiquidGlassButton
             type="submit"
+            variant="emerald"
             disabled={busy}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-[12.5px] font-semibold text-[#06130E] transition-opacity hover:opacity-90 active:scale-95 disabled:opacity-50"
+            className="mt-1 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full px-4 text-[12.5px] font-semibold"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Adicionar ativo</span>
-          </button>
+          </LiquidGlassButton>
         </form>
 
-        {/* Posicoes na carteira */}
-        <section className="flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-[#111119] p-5 lg:col-span-7">
-          <h3 className="text-[14.5px] font-semibold text-[#F4F4F8]">
+        {/* Posições na carteira */}
+        <section className="flex flex-col gap-4 rounded-3xl bg-[#15151E] p-6 lg:col-span-7">
+          <h3 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
             Posições na Carteira ({investments.length})
           </h3>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5">
             {investments.map((inv) => {
               const meta = ASSET_CLASS_META[inv.assetClass];
               const metrics = calculatePositionMetrics(inv);
@@ -392,20 +406,22 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
               return (
                 <div
                   key={inv.id}
-                  className="flex flex-col gap-2.5 rounded-xl border border-white/[0.06] bg-[#0B0B12] p-3.5"
+                  className="flex flex-col gap-3 rounded-2xl bg-[#1C1C26] p-4 transition-colors hover:bg-[#21212E]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[14px] font-bold text-[#F4F4F8]">{inv.symbol}</span>
+                        <span className="text-[14.5px] font-bold tracking-[-0.01em] text-[#F4F4F8]">
+                          {inv.symbol}
+                        </span>
                         <span
-                          className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${meta.badgeClass}`}
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${meta.badgeClass}`}
                         >
                           {meta.label}
                         </span>
                         <span className="truncate text-[12px] text-[#8E8EA6]">{inv.name}</span>
                       </div>
-                      <p className="tabular-nums mt-1 text-[11.5px] text-[#808098]">
+                      <p className="tabular-nums mt-1 text-[11.5px] text-[#84849C]">
                         Qtd: {inv.quantity} · PM: {formatBRL(inv.avgPrice)} · Atual:{" "}
                         {formatBRL(inv.currentPrice)}
                       </p>
@@ -413,7 +429,7 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
 
                     <div className="flex items-center gap-3">
                       <div className="tabular-nums text-right">
-                        <p className="text-[13.5px] font-semibold text-[#F4F4F8]">
+                        <p className="text-[14px] font-semibold text-[#F4F4F8]">
                           {formatBRL(metrics.currentValue)}
                         </p>
                         <p
@@ -435,9 +451,9 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
                         }}
                         title="Registrar novo aporte (recalcula preço médio)"
                         aria-label={`Aportar em ${inv.symbol}`}
-                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/12 px-2 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/22"
+                        className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full bg-emerald-500/16 px-3 text-[11.5px] font-medium text-emerald-200 transition-colors hover:bg-emerald-500/26 active:scale-95"
                       >
-                        <PlusCircle className="h-3 w-3" />
+                        <PlusCircle className="h-3.5 w-3.5" />
                         <span>Aporte</span>
                       </button>
 
@@ -445,7 +461,7 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
                         type="button"
                         onClick={() => void handleDeleteInvestment(inv.id)}
                         aria-label={`Excluir ativo ${inv.symbol}`}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg text-[#787890] hover:bg-rose-500/12 hover:text-rose-300"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#787890] transition-colors hover:bg-rose-500/16 hover:text-rose-300"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -453,7 +469,7 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
                   </div>
 
                   {isContributing && (
-                    <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-2.5">
+                    <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#15151E] p-3">
                       <input
                         type="number"
                         step="any"
@@ -462,7 +478,7 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
                         value={contribQty}
                         onChange={(e) => setContribQty(e.target.value)}
                         placeholder="Qtd. comprada"
-                        className="tabular-nums w-32 rounded-lg border border-white/12 bg-[#12121B] px-2.5 py-1.5 text-[12px] text-[#F4F4F8] outline-none"
+                        className="tabular-nums w-32 rounded-xl bg-[#222230] px-3 py-1.5 text-[12px] text-[#F4F4F8] outline-none"
                       />
                       <input
                         type="number"
@@ -472,16 +488,16 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
                         value={contribPrice}
                         onChange={(e) => setContribPrice(e.target.value)}
                         placeholder="Preço unitário R$"
-                        className="tabular-nums w-36 rounded-lg border border-white/12 bg-[#12121B] px-2.5 py-1.5 text-[12px] text-[#F4F4F8] outline-none"
+                        className="tabular-nums w-36 rounded-xl bg-[#222230] px-3 py-1.5 text-[12px] text-[#F4F4F8] outline-none"
                       />
-                      <button
-                        type="button"
+                      <LiquidGlassButton
+                        variant="emerald"
                         disabled={busy}
                         onClick={() => void handleConfirmContribution(inv)}
-                        className="rounded-lg bg-emerald-500 px-3 py-1.5 text-[11.5px] font-semibold text-[#06130E] hover:opacity-90 disabled:opacity-50"
+                        className="inline-flex h-8 items-center rounded-full px-3.5 text-[11.5px] font-semibold"
                       >
                         Confirmar aporte
-                      </button>
+                      </LiquidGlassButton>
                     </div>
                   )}
                 </div>
@@ -489,7 +505,7 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
             })}
 
             {investments.length === 0 && (
-              <div className="rounded-xl border border-dashed border-white/[0.08] py-8 text-center text-[12.5px] text-[#7D7D95]">
+              <div className="rounded-2xl bg-[#1A1A24] py-10 text-center text-[12.5px] text-[#84849C]">
                 Nenhum ativo cadastrado ainda. Adicione Renda Fixa, Ações, FIIs, ETFs ou Cripto ao
                 lado.
               </div>
@@ -499,25 +515,23 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
       </div>
 
       {/* Metas Patrimoniais */}
-      <section className="flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-[#111119] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
-          <div>
-            <h3 className="text-[14.5px] font-semibold text-[#F4F4F8]">
-              Metas Patrimoniais ({goals.length})
-            </h3>
-            <p className="text-[12px] text-[#84849C]">
-              Acompanhe reserva de emergência, liberdade financeira e objetivos de médio prazo
-            </p>
-          </div>
+      <section className="flex flex-col gap-4 rounded-3xl bg-[#15151E] p-6">
+        <div>
+          <h3 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
+            Metas Patrimoniais ({goals.length})
+          </h3>
+          <p className="mt-0.5 text-[12px] text-[#8888A0]">
+            Acompanhe reserva de emergência, liberdade financeira e objetivos de médio prazo
+          </p>
         </div>
 
-        <form onSubmit={(e) => void handleAddGoal(e)} className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+        <form onSubmit={(e) => void handleAddGoal(e)} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
           <input
             type="text"
             value={goalTitle}
             onChange={(e) => setGoalTitle(e.target.value)}
             placeholder="Nome da meta (ex.: Reserva de Emergência)"
-            className="rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3 py-2 text-[12.5px] text-[#F4F4F8] placeholder-[#606076] outline-none sm:col-span-4"
+            className="rounded-2xl bg-[#1E1E29] px-4 py-2.5 text-[12.5px] text-[#F4F4F8] placeholder-[#68687F] outline-none focus:ring-2 focus:ring-violet-400/40 sm:col-span-4"
           />
           <input
             type="number"
@@ -527,7 +541,7 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
             value={goalTarget}
             onChange={(e) => setGoalTarget(e.target.value)}
             placeholder="Meta R$"
-            className="tabular-nums rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none sm:col-span-2"
+            className="tabular-nums rounded-2xl bg-[#1E1E29] px-3.5 py-2.5 text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-violet-400/40 sm:col-span-2"
           />
           <input
             type="number"
@@ -537,50 +551,51 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
             value={goalCurrent}
             onChange={(e) => setGoalCurrent(e.target.value)}
             placeholder="Atual R$"
-            className="tabular-nums rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none sm:col-span-2"
+            className="tabular-nums rounded-2xl bg-[#1E1E29] px-3.5 py-2.5 text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-violet-400/40 sm:col-span-2"
           />
           <input
             type="date"
             aria-label="Prazo da meta"
             value={goalDeadline}
             onChange={(e) => setGoalDeadline(e.target.value)}
-            className="tabular-nums rounded-xl border border-white/[0.08] bg-[#0A0A10] px-2.5 py-2 text-[12px] text-[#F4F4F8] outline-none sm:col-span-2"
+            className="tabular-nums rounded-2xl bg-[#1E1E29] px-3 py-2.5 text-[12px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-violet-400/40 sm:col-span-2"
           />
-          <button
+          <LiquidGlassButton
             type="submit"
+            variant="accent"
             disabled={busy}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-violet-500 px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90 active:scale-95 disabled:opacity-50 sm:col-span-2"
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-[12px] font-semibold sm:col-span-2"
           >
             <Target className="h-3.5 w-3.5" />
             <span>Criar meta</span>
-          </button>
+          </LiquidGlassButton>
         </form>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {goals.map((g) => {
             const { pct, remaining } = calculateGoalProgress(g);
             return (
               <div
                 key={g.id}
-                className="flex flex-col gap-2.5 rounded-xl border border-white/[0.06] bg-[#0B0B12] p-4"
+                className="flex flex-col gap-3 rounded-2xl bg-[#1C1C26] p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-[13.5px] font-semibold text-[#F4F4F8]">{g.title}</p>
+                    <p className="text-[14px] font-semibold text-[#F4F4F8]">{g.title}</p>
                     <p className="tabular-nums mt-0.5 text-[11.5px] text-[#8E8EA6]">
                       {formatBRL(g.currentAmount)} de {formatBRL(g.targetAmount)}
                       {g.deadline ? ` · Prazo: ${g.deadline}` : ""}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="tabular-nums rounded-full border border-violet-400/35 bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-200">
+                    <span className="tabular-nums rounded-full bg-violet-500/18 px-2.5 py-0.5 text-[11px] font-semibold text-violet-200">
                       {pct.toFixed(0)}%
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleDeleteGoal(g.id)}
                       aria-label={`Excluir meta ${g.title}`}
-                      className="text-[#787890] hover:text-rose-300"
+                      className="cursor-pointer text-[#787890] hover:text-rose-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -589,13 +604,13 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
 
                 <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
                   <div
-                    className="h-full rounded-full bg-violet-400 transition-[width] duration-200"
+                    className="h-full rounded-full bg-gradient-to-r from-violet-400 to-fuchsia-400 transition-[width] duration-300"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="tabular-nums text-[11px] text-[#7D7D95]">
+                  <span className="tabular-nums text-[11.5px] text-[#84849C]">
                     {remaining > 0 ? `Faltam ${formatBRL(remaining)}` : "Meta atingida!"}
                   </span>
 
@@ -610,13 +625,13 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
                         setGoalDepositMap((prev) => ({ ...prev, [g.id]: e.target.value }))
                       }
                       placeholder="+ R$"
-                      className="tabular-nums w-24 rounded-lg border border-white/10 bg-[#12121B] px-2 py-1 text-[11.5px] text-[#F4F4F8] outline-none"
+                      className="tabular-nums w-24 rounded-full bg-[#242432] px-3 py-1 text-[11.5px] text-[#F4F4F8] outline-none"
                     />
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void handleDepositGoal(g)}
-                      className="rounded-lg border border-violet-400/35 bg-violet-500/15 px-2.5 py-1 text-[11px] font-medium text-violet-200 hover:bg-violet-500/25 disabled:opacity-50"
+                      className="cursor-pointer rounded-full bg-violet-500/20 px-3 py-1 text-[11.5px] font-medium text-violet-200 transition-colors hover:bg-violet-500/30 disabled:opacity-50"
                     >
                       Aportar
                     </button>

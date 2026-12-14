@@ -9,6 +9,7 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import {
   deleteFinanceBudget,
   deleteFinanceTransaction,
@@ -168,33 +169,31 @@ export function CashflowTab({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Seletor de mes + KPIs */}
+      {/* Seletor de mês + taxa de poupança */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div className="inline-flex items-center rounded-xl border border-white/[0.08] bg-[#111119] p-0.5">
-            <button
-              type="button"
-              onClick={() => onChangeMonth(shiftMonthKey(monthKey, -1))}
-              aria-label="Mês anterior"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9898AD] hover:bg-white/[0.07] hover:text-[#F4F4F8]"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="min-w-[140px] px-3 text-center text-[13px] font-semibold capitalize text-[#F4F4F8]">
-              {formatMonthTitle(monthKey)}
-            </span>
-            <button
-              type="button"
-              onClick={() => onChangeMonth(shiftMonthKey(monthKey, 1))}
-              aria-label="Próximo mês"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9898AD] hover:bg-white/[0.07] hover:text-[#F4F4F8]"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+        <div className="inline-flex items-center rounded-full bg-[#15151E] p-1">
+          <button
+            type="button"
+            onClick={() => onChangeMonth(shiftMonthKey(monthKey, -1))}
+            aria-label="Mês anterior"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#9898AD] transition-colors hover:bg-white/[0.08] hover:text-[#F4F4F8]"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <span className="min-w-[148px] px-3 text-center text-[13.5px] font-semibold capitalize text-[#F4F4F8]">
+            {formatMonthTitle(monthKey)}
+          </span>
+          <button
+            type="button"
+            onClick={() => onChangeMonth(shiftMonthKey(monthKey, 1))}
+            aria-label="Próximo mês"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#9898AD] transition-colors hover:bg-white/[0.08] hover:text-[#F4F4F8]"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
         </div>
 
-        <span className="tabular-nums text-[12px] text-[#8E8EA6]">
+        <span className="tabular-nums rounded-full bg-[#15151E] px-4 py-2 text-[12px] text-[#9292AA]">
           Taxa de poupança:{" "}
           <strong className={summary.savingsRatePct >= 0 ? "text-emerald-300" : "text-rose-300"}>
             {formatPercent(summary.savingsRatePct)}
@@ -202,34 +201,41 @@ export function CashflowTab({
         </span>
       </div>
 
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/[0.07] bg-[#111119] p-4">
-          <div className="flex items-center justify-between text-[#8E8EA6]">
-            <span className="text-[12px]">Receitas no mês</span>
-            <ArrowUpCircle className="h-4 w-4 text-emerald-400" />
+      {/* KPIs do mês */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="relative overflow-hidden rounded-3xl bg-[#15151E] p-5">
+          <div className="flex items-center justify-between text-[#9292AA]">
+            <span className="text-[12.5px] font-medium">Receitas no mês</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
+              <ArrowUpCircle className="h-4 w-4" />
+            </span>
           </div>
-          <p className="tabular-nums mt-2 text-2xl font-semibold text-emerald-300">
+          <p className="tabular-nums mt-3 text-2xl font-semibold tracking-[-0.03em] text-emerald-300">
             {formatBRL(summary.income)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.07] bg-[#111119] p-4">
-          <div className="flex items-center justify-between text-[#8E8EA6]">
-            <span className="text-[12px]">Despesas no mês</span>
-            <ArrowDownCircle className="h-4 w-4 text-rose-400" />
+        <div className="relative overflow-hidden rounded-3xl bg-[#15151E] p-5">
+          <div className="flex items-center justify-between text-[#9292AA]">
+            <span className="text-[12.5px] font-medium">Despesas no mês</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
+              <ArrowDownCircle className="h-4 w-4" />
+            </span>
           </div>
-          <p className="tabular-nums mt-2 text-2xl font-semibold text-rose-300">
+          <p className="tabular-nums mt-3 text-2xl font-semibold tracking-[-0.03em] text-rose-300">
             {formatBRL(summary.expense)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.07] bg-[#111119] p-4">
-          <div className="flex items-center justify-between text-[#8E8EA6]">
-            <span className="text-[12px]">Saldo do mês</span>
-            <Wallet className="h-4 w-4 text-sky-400" />
+        <div className="relative overflow-hidden rounded-3xl bg-[#15151E] p-5">
+          <div className="flex items-center justify-between text-[#9292AA]">
+            <span className="text-[12.5px] font-medium">Saldo do mês</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300">
+              <Wallet className="h-4 w-4" />
+            </span>
           </div>
           <p
-            className={`tabular-nums mt-2 text-2xl font-semibold ${
+            className={`tabular-nums mt-3 text-2xl font-semibold tracking-[-0.03em] ${
               summary.balance >= 0 ? "text-[#F4F4F8]" : "text-rose-300"
             }`}
           >
@@ -241,10 +247,10 @@ export function CashflowTab({
       {feedback && (
         <div
           role="status"
-          className={`rounded-xl border px-3.5 py-2 text-[12.5px] ${
+          className={`rounded-2xl px-4 py-2.5 text-[12.5px] ${
             feedback.kind === "ok"
-              ? "border-sky-500/35 bg-sky-500/10 text-sky-200"
-              : "border-rose-500/35 bg-rose-500/10 text-rose-200"
+              ? "bg-sky-500/12 text-sky-200"
+              : "bg-rose-500/12 text-rose-200"
           }`}
         >
           {feedback.text}
@@ -252,22 +258,24 @@ export function CashflowTab({
       )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Coluna esquerda: Novo lancamento + Orcamento mensal */}
-        <div className="flex flex-col gap-4 lg:col-span-5">
+        {/* Coluna esquerda: Novo lançamento + Orçamento mensal */}
+        <div className="flex flex-col gap-5 lg:col-span-5">
           <form
             onSubmit={(e) => void handleAddTransaction(e)}
-            className="flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-[#111119] p-5"
+            className="flex flex-col gap-3.5 rounded-3xl bg-[#15151E] p-6"
           >
-            <h3 className="text-[14.5px] font-semibold text-[#F4F4F8]">Novo Lançamento</h3>
+            <h3 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
+              Novo Lançamento
+            </h3>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#1E1E29] p-1">
               <button
                 type="button"
                 onClick={() => handleKindChange("expense")}
-                className={`rounded-xl border px-3 py-2 text-[12px] font-medium transition-colors ${
+                className={`cursor-pointer rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
                   kind === "expense"
-                    ? "border-rose-400/45 bg-rose-500/14 text-rose-200"
-                    : "border-white/[0.07] bg-[#0B0B12] text-[#8E8EA6] hover:text-[#E4E4F0]"
+                    ? "bg-rose-500/22 text-rose-200"
+                    : "text-[#8E8EA6] hover:text-[#E4E4F0]"
                 }`}
               >
                 Despesa
@@ -275,10 +283,10 @@ export function CashflowTab({
               <button
                 type="button"
                 onClick={() => handleKindChange("income")}
-                className={`rounded-xl border px-3 py-2 text-[12px] font-medium transition-colors ${
+                className={`cursor-pointer rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
                   kind === "income"
-                    ? "border-emerald-400/45 bg-emerald-500/14 text-emerald-200"
-                    : "border-white/[0.07] bg-[#0B0B12] text-[#8E8EA6] hover:text-[#E4E4F0]"
+                    ? "bg-emerald-500/22 text-emerald-200"
+                    : "text-[#8E8EA6] hover:text-[#E4E4F0]"
                 }`}
               >
                 Receita
@@ -290,10 +298,10 @@ export function CashflowTab({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Descrição (ex.: Supermercado, Salário...)"
-              className="rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3 py-2 text-[13px] text-[#F4F4F8] placeholder-[#606076] outline-none focus:border-sky-400/50"
+              className="rounded-2xl bg-[#1E1E29] px-4 py-2.5 text-[13px] text-[#F4F4F8] placeholder-[#68687F] outline-none focus:ring-2 focus:ring-sky-400/40"
             />
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <input
                 type="number"
                 step="0.01"
@@ -302,14 +310,14 @@ export function CashflowTab({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="Valor (R$)"
-                className="tabular-nums rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3 py-2 text-[13px] text-[#F4F4F8] placeholder-[#606076] outline-none focus:border-sky-400/50"
+                className="tabular-nums rounded-2xl bg-[#1E1E29] px-4 py-2.5 text-[13px] text-[#F4F4F8] placeholder-[#68687F] outline-none focus:ring-2 focus:ring-sky-400/40"
               />
               <input
                 type="date"
                 aria-label="Data do lançamento"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="tabular-nums rounded-xl border border-white/[0.08] bg-[#0A0A10] px-2.5 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:border-sky-400/50"
+                className="tabular-nums rounded-2xl bg-[#1E1E29] px-3 py-2.5 text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-sky-400/40"
               />
             </div>
 
@@ -317,7 +325,7 @@ export function CashflowTab({
               aria-label="Categoria do lançamento"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:border-sky-400/50"
+              className="rounded-2xl bg-[#1E1E29] px-4 py-2.5 text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-sky-400/40"
             >
               {availableCategories.map((cat) => (
                 <option key={cat} value={cat}>
@@ -326,21 +334,25 @@ export function CashflowTab({
               ))}
             </select>
 
-            <button
+            <LiquidGlassButton
               type="submit"
+              variant="accent"
+              accentRgb="56, 189, 248"
               disabled={busy}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-400 px-4 py-2 text-[12.5px] font-semibold text-[#06131C] transition-opacity hover:opacity-90 active:scale-95 disabled:opacity-50"
+              className="mt-1 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full px-4 text-[12.5px] font-semibold"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Registrar lançamento</span>
-            </button>
+            </LiquidGlassButton>
           </form>
 
-          {/* Orcamento mensal por categoria */}
-          <section className="flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-[#111119] p-5">
+          {/* Orçamento mensal por categoria */}
+          <section className="flex flex-col gap-3.5 rounded-3xl bg-[#15151E] p-6">
             <div>
-              <h3 className="text-[14px] font-semibold text-[#F4F4F8]">Orçamento Mensal</h3>
-              <p className="text-[11.5px] text-[#84849C]">
+              <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
+                Orçamento Mensal
+              </h3>
+              <p className="mt-0.5 text-[12px] text-[#8888A0]">
                 Defina tetos de gasto por categoria para o mês
               </p>
             </div>
@@ -350,7 +362,7 @@ export function CashflowTab({
                 aria-label="Categoria do orçamento"
                 value={budgetCat}
                 onChange={(e) => setBudgetCat(e.target.value)}
-                className="min-w-0 flex-1 rounded-xl border border-white/[0.08] bg-[#0A0A10] px-2.5 py-2 text-[12px] text-[#F4F4F8] outline-none"
+                className="min-w-0 flex-1 rounded-2xl bg-[#1E1E29] px-3 py-2 text-[12px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-sky-400/40"
               >
                 {EXPENSE_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -366,12 +378,12 @@ export function CashflowTab({
                 value={budgetLimit}
                 onChange={(e) => setBudgetLimit(e.target.value)}
                 placeholder="Limite R$"
-                className="tabular-nums w-28 rounded-xl border border-white/[0.08] bg-[#0A0A10] px-2.5 py-2 text-[12px] text-[#F4F4F8] placeholder-[#606076] outline-none"
+                className="tabular-nums w-28 rounded-2xl bg-[#1E1E29] px-3 py-2 text-[12px] text-[#F4F4F8] placeholder-[#68687F] outline-none focus:ring-2 focus:ring-sky-400/40"
               />
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded-xl border border-sky-400/35 bg-sky-500/14 px-3 py-2 text-[12px] font-medium text-sky-200 hover:bg-sky-500/24 active:scale-95 disabled:opacity-50"
+                className="cursor-pointer rounded-2xl bg-sky-500/18 px-3.5 py-2 text-[12px] font-semibold text-sky-200 transition-colors hover:bg-sky-500/28 active:scale-95 disabled:opacity-50"
               >
                 Definir
               </button>
@@ -388,10 +400,10 @@ export function CashflowTab({
                 return (
                   <div
                     key={b.category}
-                    className="rounded-xl border border-white/[0.06] bg-[#0B0B12] p-3"
+                    className="rounded-2xl bg-[#1C1C26] p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2 text-[12px]">
-                      <span className="flex items-center gap-1.5 font-medium text-[#E8E8F4]">
+                      <span className="flex items-center gap-1.5 font-medium text-[#ECECF6]">
                         {over && <ShieldAlert className="h-3.5 w-3.5 text-rose-400" />}
                         {b.category}
                       </span>
@@ -403,15 +415,15 @@ export function CashflowTab({
                           type="button"
                           onClick={() => void handleDeleteBudget(b.category)}
                           aria-label={`Remover orçamento ${b.category}`}
-                          className="text-[#787890] hover:text-rose-300"
+                          className="cursor-pointer text-[#787890] hover:text-rose-300"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
                       <div
-                        className={`h-full rounded-full transition-[width] duration-200 ${
+                        className={`h-full rounded-full transition-[width] duration-300 ${
                           over
                             ? "bg-rose-400"
                             : warn
@@ -426,7 +438,7 @@ export function CashflowTab({
               })}
 
               {budgets.length === 0 && (
-                <p className="text-center text-[12px] text-[#76768E]">
+                <p className="rounded-2xl bg-[#1A1A24] py-5 text-center text-[12px] text-[#808098]">
                   Nenhum limite de orçamento configurado ainda.
                 </p>
               )}
@@ -434,19 +446,19 @@ export function CashflowTab({
           </section>
         </div>
 
-        {/* Coluna direita: Lista de lancamentos do mes */}
-        <section className="flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-[#111119] p-5 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+        {/* Coluna direita: Lista de lançamentos do mês */}
+        <section className="flex flex-col gap-4 rounded-3xl bg-[#15151E] p-6 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-[14.5px] font-semibold text-[#F4F4F8]">
+              <h3 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
                 Lançamentos do Mês ({filteredTx.length})
               </h3>
-              <p className="text-[11.5px] text-[#84849C]">
+              <p className="mt-0.5 text-[12px] text-[#8888A0]">
                 Movimentações salvas localmente no SQLite
               </p>
             </div>
 
-            <div className="inline-flex rounded-xl border border-white/[0.08] bg-[#0A0A10] p-0.5">
+            <div className="inline-flex rounded-full bg-[#1E1E29] p-0.5">
               {(
                 [
                   { id: "all", label: "Todos" },
@@ -458,9 +470,9 @@ export function CashflowTab({
                   key={opt.id}
                   type="button"
                   onClick={() => setListFilter(opt.id)}
-                  className={`rounded-lg px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                  className={`cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
                     listFilter === opt.id
-                      ? "bg-white/[0.1] text-[#F4F4F8]"
+                      ? "bg-white/[0.12] text-[#F4F4F8]"
                       : "text-[#8888A0] hover:text-[#E4E4F0]"
                   }`}
                 >
@@ -470,17 +482,17 @@ export function CashflowTab({
             </div>
           </div>
 
-          <div className="flex flex-col divide-y divide-white/[0.05]">
+          <div className="flex flex-col gap-2">
             {filteredTx.map((tx) => {
               const isIncome = tx.kind === "income";
               return (
                 <div
                   key={tx.id}
-                  className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-[#1B1B25] px-4 py-3 transition-colors hover:bg-[#21212E]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                         isIncome
                           ? "bg-emerald-500/15 text-emerald-300"
                           : "bg-rose-500/15 text-rose-300"
@@ -493,10 +505,10 @@ export function CashflowTab({
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-[13px] font-medium text-[#F4F4F8]">
+                      <p className="truncate text-[13.5px] font-medium text-[#F4F4F8]">
                         {tx.description}
                       </p>
-                      <p className="tabular-nums text-[11px] text-[#808098]">
+                      <p className="tabular-nums text-[11.5px] text-[#84849C]">
                         {tx.category} · {tx.date}
                       </p>
                     </div>
@@ -504,7 +516,7 @@ export function CashflowTab({
 
                   <div className="flex shrink-0 items-center gap-3">
                     <span
-                      className={`tabular-nums text-[13px] font-semibold ${
+                      className={`tabular-nums text-[13.5px] font-semibold ${
                         isIncome ? "text-emerald-300" : "text-rose-300"
                       }`}
                     >
@@ -514,7 +526,7 @@ export function CashflowTab({
                       type="button"
                       onClick={() => void handleDeleteTransaction(tx.id)}
                       aria-label={`Excluir lançamento ${tx.description}`}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg text-[#787890] hover:bg-rose-500/12 hover:text-rose-300"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#787890] transition-colors hover:bg-rose-500/16 hover:text-rose-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -524,7 +536,7 @@ export function CashflowTab({
             })}
 
             {filteredTx.length === 0 && (
-              <div className="py-10 text-center text-[12.5px] text-[#7D7D95]">
+              <div className="rounded-2xl bg-[#1A1A24] py-12 text-center text-[12.5px] text-[#84849C]">
                 Nenhum lançamento registrado neste mês ainda.
               </div>
             )}

@@ -9,6 +9,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import {
   deleteWorkoutPlan,
   logRunningSession,
@@ -197,27 +198,27 @@ export function RunningTab({
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-      {/* Formulario de corrida + calculadora de pace ao vivo */}
+      {/* Formulário de corrida + calculadora de pace ao vivo */}
       <form
         onSubmit={(e) => void handleSaveRun(e)}
-        className="flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-[#111119] p-5 lg:col-span-7"
+        className="flex flex-col gap-5 rounded-3xl bg-[#15151E] p-6 lg:col-span-7"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-[15px] font-semibold text-[#F4F4F8]">
+            <h3 className="text-[16px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
               Editor & Registro de Corrida
             </h3>
-            <p className="mt-0.5 text-[12px] text-[#8A8AA2]">{subtypeMeta.hint}</p>
+            <p className="mt-0.5 text-[12.5px] text-[#8E8EA6]">{subtypeMeta.hint}</p>
           </div>
 
-          <button
-            type="button"
+          <LiquidGlassButton
+            variant="accent"
             onClick={handleLaunchStopwatch}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/35 bg-violet-500/14 px-3 py-1.5 text-[12px] font-medium text-violet-200 transition-colors hover:bg-violet-500/22 active:scale-95"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[12px] font-medium"
           >
             <Play className="h-3.5 w-3.5" />
             <span>Cronômetro na Ilha</span>
-          </button>
+          </LiquidGlassButton>
         </div>
 
         {/* Tipo de treino de corrida */}
@@ -233,10 +234,10 @@ export function RunningTab({
                   setSubtype(key);
                   soundEngine.play("tick", muted);
                 }}
-                className={`rounded-xl border px-3 py-1.5 text-[12px] font-medium transition-colors duration-150 ${
+                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-all duration-150 ${
                   active
                     ? item.badgeClass
-                    : "border-white/[0.07] bg-[#0B0B12] text-[#9898AD] hover:bg-white/[0.05] hover:text-[#E4E4F0]"
+                    : "bg-[#1D1D28] text-[#9898AD] hover:bg-[#252534] hover:text-[#E4E4F0]"
                 }`}
               >
                 {item.label}
@@ -246,19 +247,19 @@ export function RunningTab({
         </div>
 
         {/* Campos principais */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 sm:col-span-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5 sm:col-span-2">
             <span className="text-[11.5px] font-medium text-[#9898AD]">Título do treino</span>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ex.: Rodagem 5 km no parque"
-              className="rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3.5 py-2 text-[13.5px] text-[#F4F4F8] placeholder-[#606076] outline-none focus:border-sky-400/50"
+              className="rounded-2xl bg-[#1E1E29] px-4 py-2.5 text-[13.5px] text-[#F4F4F8] placeholder-[#68687F] outline-none focus:ring-2 focus:ring-sky-400/40"
             />
           </label>
 
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1.5">
             <span className="text-[11.5px] font-medium text-[#9898AD]">Distância (km)</span>
             <input
               type="number"
@@ -267,36 +268,36 @@ export function RunningTab({
               aria-label="Distância em km"
               value={distanceKm}
               onChange={(e) => setDistanceKm(e.target.value)}
-              className="tabular-nums rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3.5 py-2 text-[14px] font-medium text-[#F4F4F8] outline-none focus:border-sky-400/50"
+              className="tabular-nums rounded-2xl bg-[#1E1E29] px-4 py-2.5 text-[14px] font-medium text-[#F4F4F8] outline-none focus:ring-2 focus:ring-sky-400/40"
             />
           </label>
 
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1.5">
             <span className="text-[11.5px] font-medium text-[#9898AD]">Data da corrida</span>
             <input
               type="date"
               value={dateValue}
               onChange={(e) => setDateValue(e.target.value)}
-              className="tabular-nums rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3.5 py-2 text-[13.5px] text-[#F4F4F8] outline-none focus:border-sky-400/50"
+              className="tabular-nums rounded-2xl bg-[#1E1E29] px-4 py-2.5 text-[13.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-sky-400/40"
             />
           </label>
 
-          <div className="flex flex-col gap-1 sm:col-span-2">
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
             <div className="flex items-center justify-between">
               <span className="text-[11.5px] font-medium text-[#9898AD]">Tempo total</span>
               {activeStopwatchSeconds > 0 && (
                 <button
                   type="button"
                   onClick={handleUseStopwatchTime}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-violet-300 hover:underline"
+                  className="inline-flex cursor-pointer items-center gap-1 text-[11.5px] font-medium text-violet-300 hover:underline"
                 >
                   <Clock className="h-3 w-3" />
                   <span>Importar cronômetro ({formatDurationClock(activeStopwatchSeconds)})</span>
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3 py-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex items-center gap-2 rounded-2xl bg-[#1E1E29] px-4 py-2.5 focus-within:ring-2 focus-within:ring-sky-400/40">
                 <input
                   type="number"
                   min={0}
@@ -304,11 +305,11 @@ export function RunningTab({
                   aria-label="Minutos da corrida"
                   value={minutes}
                   onChange={(e) => setMinutes(e.target.value)}
-                  className="tabular-nums w-full bg-transparent text-[14px] font-medium text-[#F4F4F8] outline-none"
+                  className="tabular-nums w-full bg-transparent text-[14.5px] font-medium text-[#F4F4F8] outline-none"
                 />
                 <span className="text-[12px] text-[#7D7D95]">min</span>
               </div>
-              <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3 py-2">
+              <div className="flex items-center gap-2 rounded-2xl bg-[#1E1E29] px-4 py-2.5 focus-within:ring-2 focus-within:ring-sky-400/40">
                 <input
                   type="number"
                   min={0}
@@ -316,7 +317,7 @@ export function RunningTab({
                   aria-label="Segundos da corrida"
                   value={seconds}
                   onChange={(e) => setSeconds(e.target.value)}
-                  className="tabular-nums w-full bg-transparent text-[14px] font-medium text-[#F4F4F8] outline-none"
+                  className="tabular-nums w-full bg-transparent text-[14.5px] font-medium text-[#F4F4F8] outline-none"
                 />
                 <span className="text-[12px] text-[#7D7D95]">seg</span>
               </div>
@@ -324,40 +325,42 @@ export function RunningTab({
           </div>
         </div>
 
-        {/* Cartao de calculo automatico de pace em tempo real */}
-        <div className="grid grid-cols-3 gap-3 rounded-2xl border border-sky-500/25 bg-[#0C141D] p-4">
-          <div>
-            <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.05em] text-sky-300/80">
-              <Gauge className="h-3.5 w-3.5" />
-              <span>Pace médio</span>
-            </p>
-            <p
-              data-testid="live-pace-value"
-              className="tabular-nums mt-1 text-xl font-semibold tracking-[-0.02em] text-[#F4F4F8]"
-            >
-              {formatPace(livePaceSec)}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#8EA6BE]">
-              Velocidade
-            </p>
-            <p className="tabular-nums mt-1 text-lg font-semibold text-[#D8E8F8]">
-              {liveSpeedKmh ? `${liveSpeedKmh.toLocaleString("pt-BR")} km/h` : "—"}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#8EA6BE]">
-              Projeção 5K / 10K
-            </p>
-            <p className="tabular-nums mt-1 text-[13px] font-medium text-[#B8D0E8]">
-              {projected5kSec ? formatDurationClock(projected5kSec) : "—"} ·{" "}
-              {projected10kSec ? formatDurationClock(projected10kSec) : "—"}
-            </p>
+        {/* Cartão spotlight de cálculo automático de pace em tempo real */}
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-sky-500/[0.15] via-[#17202D] to-[#181B27] p-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-sky-300/90">
+                <Gauge className="h-3.5 w-3.5" />
+                <span>Pace médio</span>
+              </p>
+              <p
+                data-testid="live-pace-value"
+                className="tabular-nums mt-1.5 text-2xl font-semibold tracking-[-0.03em] text-[#F4F4F8]"
+              >
+                {formatPace(livePaceSec)}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#8EA6BE]">
+                Velocidade
+              </p>
+              <p className="tabular-nums mt-1.5 text-xl font-semibold text-[#D8E8F8]">
+                {liveSpeedKmh ? `${liveSpeedKmh.toLocaleString("pt-BR")} km/h` : "—"}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#8EA6BE]">
+                Projeção 5K / 10K
+              </p>
+              <p className="tabular-nums mt-2 text-[13.5px] font-medium text-[#C5DDF4]">
+                {projected5kSec ? formatDurationClock(projected5kSec) : "—"} ·{" "}
+                {projected10kSec ? formatDurationClock(projected10kSec) : "—"}
+              </p>
+            </div>
           </div>
         </div>
 
-        <label className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1.5">
           <span className="text-[11.5px] font-medium text-[#9898AD]">
             Observações / parciais / tiros
           </span>
@@ -366,71 +369,73 @@ export function RunningTab({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Ex.: 8x400m @ 4:15/km com 1 min trote leve, sensação excelente..."
-            className="resize-none rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3.5 py-2 text-[12.5px] text-[#E4E4F0] placeholder-[#5F5F75] outline-none focus:border-sky-400/50"
+            className="resize-none rounded-2xl bg-[#1E1E29] px-4 py-2.5 text-[12.5px] text-[#E4E4F0] placeholder-[#68687F] outline-none focus:ring-2 focus:ring-sky-400/40"
           />
         </label>
 
         {feedback && (
           <div
             role="status"
-            className={`rounded-xl border px-3.5 py-2 text-[12.5px] ${
+            className={`rounded-2xl px-4 py-2.5 text-[12.5px] ${
               feedback.kind === "ok"
-                ? "border-sky-500/35 bg-sky-500/10 text-sky-200"
-                : "border-rose-500/35 bg-rose-500/10 text-rose-200"
+                ? "bg-sky-500/12 text-sky-200"
+                : "bg-rose-500/12 text-rose-200"
             }`}
           >
             {feedback.text}
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-          <button
-            type="button"
+        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+          <LiquidGlassButton
+            variant="clear"
             disabled={busy}
             onClick={() => void handleSaveAsPlan()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-[12.5px] font-medium text-[#E0E0EC] transition-colors hover:bg-white/[0.09] active:scale-95 disabled:opacity-50"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-medium"
           >
             <BookmarkPlus className="h-3.5 w-3.5" />
             <span>Salvar como ficha</span>
-          </button>
+          </LiquidGlassButton>
 
-          <button
+          <LiquidGlassButton
             type="submit"
+            variant="accent"
+            accentRgb="56, 189, 248"
             disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-sky-400 px-4 py-2 text-[12.5px] font-semibold text-[#06131C] transition-opacity hover:opacity-90 active:scale-95 disabled:opacity-50"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full px-5 text-[12.5px] font-semibold"
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             <span>Registrar corrida</span>
-          </button>
+          </LiquidGlassButton>
         </div>
       </form>
 
-      {/* Coluna direita: fichas de corrida + ultimos registros */}
-      <div className="flex flex-col gap-4 lg:col-span-5">
-        <section className="rounded-2xl border border-white/[0.07] bg-[#111119] p-4">
-          <h4 className="text-[12.5px] font-semibold uppercase tracking-[0.06em] text-[#9898AD]">
+      {/* Coluna direita: fichas de corrida + últimos registros */}
+      <div className="flex flex-col gap-5 lg:col-span-5">
+        <section className="rounded-3xl bg-[#15151E] p-5">
+          <h4 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#9898AD]">
             Modelos & Fichas de Corrida
           </h4>
 
-          <div className="mt-3 flex flex-col gap-2">
+          <div className="mt-3.5 flex flex-col gap-2">
             {runningPlans.map((plan) => (
               <div
                 key={plan.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-[#0B0B12] px-3 py-2.5"
+                className="flex items-center justify-between gap-2 rounded-2xl bg-[#1C1C26] px-3.5 py-2.5 transition-colors hover:bg-[#222230]"
               >
                 <button
                   type="button"
                   onClick={() => handleApplySavedPlan(plan)}
-                  className="min-w-0 flex-1 text-left"
+                  className="min-w-0 flex-1 cursor-pointer text-left"
                 >
                   <p className="truncate text-[13px] font-medium text-[#F4F4F8]">{plan.name}</p>
-                  <p className="truncate text-[11px] text-[#7F7F97]">{plan.notes}</p>
+                  <p className="truncate text-[11px] text-[#84849C]">{plan.notes}</p>
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleDeleteSavedPlan(plan.id)}
                   aria-label={`Excluir ficha ${plan.name}`}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#7E7E96] hover:bg-rose-500/12 hover:text-rose-300"
+                  className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7E7E96] hover:bg-rose-500/16 hover:text-rose-300"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -444,11 +449,11 @@ export function RunningTab({
                   key={tpl.name}
                   type="button"
                   onClick={() => handleApplyTemplate(tpl)}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-left transition-colors hover:border-sky-400/35 hover:bg-sky-500/8"
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl bg-[#1A1A24] px-3.5 py-2.5 text-left transition-colors hover:bg-sky-500/12"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-[12.5px] font-medium text-[#E4E4F0]">{tpl.name}</p>
-                    <p className="truncate text-[11px] text-[#7D7D95]">
+                    <p className="truncate text-[12.5px] font-medium text-[#E8E8F4]">{tpl.name}</p>
+                    <p className="truncate text-[11px] text-[#808098]">
                       {meta.short} · {tpl.distanceKm} km · ~{tpl.targetMinutes} min
                     </p>
                   </div>
@@ -459,36 +464,36 @@ export function RunningTab({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/[0.07] bg-[#111119] p-4">
+        <section className="rounded-3xl bg-[#15151E] p-5">
           <div className="flex items-center justify-between">
-            <h4 className="text-[12.5px] font-semibold uppercase tracking-[0.06em] text-[#9898AD]">
+            <h4 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#9898AD]">
               Últimas corridas
             </h4>
-            <span className="tabular-nums text-[11.5px] text-[#7A7A92]">
+            <span className="tabular-nums rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] text-[#A2A2BA]">
               {runningLogs.length} registradas
             </span>
           </div>
 
-          <div className="mt-3 flex flex-col gap-2">
+          <div className="mt-3.5 flex flex-col gap-2">
             {runningLogs.slice(0, 4).map((run) => {
               const meta = RUN_SUBTYPE_META[run.runSubtype ?? "rodagem"];
               return (
                 <div
                   key={run.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-[#0B0B12] px-3 py-2.5"
+                  className="flex items-center justify-between gap-2 rounded-2xl bg-[#1C1C26] px-3.5 py-3"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${meta.badgeClass}`}
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${meta.badgeClass}`}
                       >
                         {meta.short}
                       </span>
-                      <span className="truncate text-[12.5px] font-medium text-[#F4F4F8]">
+                      <span className="truncate text-[13px] font-medium text-[#F4F4F8]">
                         {run.title}
                       </span>
                     </div>
-                    <p className="tabular-nums mt-0.5 text-[11px] text-[#808098]">
+                    <p className="tabular-nums mt-1 text-[11px] text-[#84849C]">
                       {formatShortDate(run.performedAt)} ·{" "}
                       {run.durationSeconds
                         ? formatDurationClock(run.durationSeconds)
@@ -496,7 +501,7 @@ export function RunningTab({
                     </p>
                   </div>
                   <div className="tabular-nums text-right">
-                    <p className="text-[13px] font-semibold text-sky-300">
+                    <p className="text-[13.5px] font-semibold text-sky-300">
                       {run.distanceKm?.toLocaleString("pt-BR")} km
                     </p>
                     <p className="text-[11px] text-[#9A9AB2]">{formatPace(run.paceSecPerKm)}</p>
@@ -506,7 +511,7 @@ export function RunningTab({
             })}
 
             {runningLogs.length === 0 && (
-              <div className="flex flex-col items-center gap-1.5 rounded-xl border border-dashed border-white/[0.08] py-5 text-center text-[12px] text-[#7D7D95]">
+              <div className="flex flex-col items-center gap-1.5 rounded-2xl bg-[#1A1A24] py-7 text-center text-[12px] text-[#808098]">
                 <Footprints className="h-4 w-4 text-sky-400/70" />
                 <span>Nenhuma corrida registrada ainda.</span>
               </div>

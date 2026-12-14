@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
 import {
   BellRing,
+  CalendarDays,
   CalendarPlus,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import {
   deleteAgendaEvent,
   listAgendaEvents,
@@ -228,41 +231,63 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
   }, [viewMode, anchorDate, selectedDate]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      {/* Cabecalho */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.07] pb-4">
-        <div>
-          <h2 className="text-xl font-semibold tracking-[-0.025em] text-[#F4F4F8]">
-            Agenda & Calendário
-          </h2>
-          <p className="mt-1 text-[13px] text-[#8E8EA6]">
-            Compromissos, tarefas e rotinas recorrentes com alertas automáticos em luz Âmbar na Ilha
-            Dinâmica.
-          </p>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      {/* Banner Hero soft da Agenda */}
+      <section className="relative overflow-hidden rounded-3xl bg-[#16161F] p-6">
+        <div
+          className="pointer-events-none absolute -top-20 right-12 h-48 w-80 rounded-full blur-3xl"
+          style={{ background: "rgba(245, 158, 11, 0.18)" }}
+        />
+        <div
+          className="pointer-events-none absolute -bottom-24 left-12 h-40 w-64 rounded-full blur-3xl"
+          style={{ background: "rgba(139, 92, 246, 0.12)" }}
+        />
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/16 text-amber-300">
+              <CalendarDays className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-amber-300/90">
+                Rotinas & Lembretes · Sexta-Feira
+              </p>
+              <h2 className="mt-0.5 text-2xl font-semibold tracking-[-0.03em] text-[#F4F4F8]">
+                Agenda & Calendário
+              </h2>
+              <p className="mt-1 text-[13px] text-[#9494AA]">
+                Compromissos, tarefas e rotinas recorrentes com alertas automáticos em luz Âmbar na
+                Ilha Dinâmica.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="tabular-nums inline-flex items-center gap-2 rounded-full bg-amber-500/14 px-4 py-2 text-[12.5px] font-medium text-amber-200">
+              <span className="h-2 w-2 rounded-full bg-amber-400" />
+              {events.length} {events.length === 1 ? "item" : "itens"} · {pendingTasksCount}{" "}
+              {pendingTasksCount === 1 ? "tarefa pendente" : "tarefas pendentes"}
+            </span>
+          </div>
         </div>
+      </section>
 
-        <span className="tabular-nums rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[12px] font-medium text-amber-300">
-          {events.length} {events.length === 1 ? "item" : "itens"} · {pendingTasksCount}{" "}
-          {pendingTasksCount === 1 ? "tarefa pendente" : "tarefas pendentes"}
-        </span>
-      </div>
-
-      {/* Barra de controles: navegacao, visoes e acoes */}
+      {/* Barra de controles: navegação, visões e ações Liquid Glass */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div className="inline-flex items-center rounded-xl border border-white/[0.08] bg-[#111119] p-0.5">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center rounded-full bg-[#15151E] p-1">
             <button
               type="button"
               onClick={() => handleNavigatePeriod(-1)}
               aria-label="Período anterior"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9898AD] hover:bg-white/[0.07] hover:text-[#F4F4F8]"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#9898AD] transition-colors hover:bg-white/[0.08] hover:text-[#F4F4F8]"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={handleGoToday}
-              className="rounded-lg px-3 py-1 text-[12px] font-medium text-[#E4E4F0] hover:bg-white/[0.07]"
+              className="cursor-pointer rounded-full px-3.5 py-1 text-[12px] font-medium text-[#E4E4F0] transition-colors hover:bg-white/[0.08]"
             >
               Hoje
             </button>
@@ -270,23 +295,23 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
               type="button"
               onClick={() => handleNavigatePeriod(1)}
               aria-label="Próximo período"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9898AD] hover:bg-white/[0.07] hover:text-[#F4F4F8]"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#9898AD] transition-colors hover:bg-white/[0.08] hover:text-[#F4F4F8]"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
-          <span className="ml-1 text-[14.5px] font-semibold capitalize text-[#F4F4F8]">
+          <span className="text-[16px] font-semibold capitalize tracking-[-0.02em] text-[#F4F4F8]">
             {periodLabel}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Seletor Mensal / Semanal / Diaria */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Seletor Mensal / Semanal / Diária */}
           <div
             role="tablist"
             aria-label="Visões do calendário"
-            className="inline-flex rounded-xl border border-white/[0.08] bg-[#111119] p-0.5"
+            className="inline-flex rounded-full bg-[#15151E] p-1"
           >
             {(
               [
@@ -304,9 +329,9 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
                   setViewMode(opt.id);
                   soundEngine.play("tick", muted);
                 }}
-                className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-all duration-150 ${
                   viewMode === opt.id
-                    ? "bg-violet-500/22 text-[#F4F4F8]"
+                    ? "bg-white/[0.12] text-[#F4F4F8] shadow-sm"
                     : "text-[#8E8EA6] hover:text-[#E4E4F0]"
                 }`}
               >
@@ -315,33 +340,33 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
             ))}
           </div>
 
-          <button
-            type="button"
+          <LiquidGlassButton
+            variant="clear"
             onClick={() => void handleTestIslandAlert()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/12 px-3 py-2 text-[12px] font-medium text-amber-200 transition-colors hover:bg-amber-500/20 active:scale-95"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium"
           >
-            <BellRing className="h-3.5 w-3.5" />
+            <BellRing className="h-3.5 w-3.5 text-amber-300" />
             <span>Testar alerta na Ilha</span>
-          </button>
+          </LiquidGlassButton>
 
-          <button
-            type="button"
+          <LiquidGlassButton
+            variant="amber"
             onClick={handleStartNew}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-[12px] font-semibold text-[#140F04] transition-opacity hover:opacity-90 active:scale-95"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[12px] font-semibold"
           >
             <CalendarPlus className="h-3.5 w-3.5" />
             <span>Novo item</span>
-          </button>
+          </LiquidGlassButton>
         </div>
       </div>
 
       {feedback && (
         <div
           role="status"
-          className={`rounded-xl border px-3.5 py-2 text-[12.5px] ${
+          className={`rounded-2xl px-4 py-2.5 text-[12.5px] ${
             feedback.kind === "ok"
-              ? "border-amber-400/35 bg-amber-500/10 text-amber-200"
-              : "border-rose-500/35 bg-rose-500/10 text-rose-200"
+              ? "bg-amber-500/12 text-amber-200"
+              : "bg-rose-500/12 text-rose-200"
           }`}
         >
           {feedback.text}
@@ -349,19 +374,26 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
       )}
 
       {loading ? (
-        <div className="h-80 animate-pulse rounded-2xl border border-white/[0.06] bg-[#111119]" />
+        <div className="h-80 animate-pulse rounded-3xl bg-[#15151E]" />
       ) : (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
           <div className="xl:col-span-8">
-            <AgendaCalendar
-              viewMode={viewMode}
-              anchorDate={anchorDate}
-              selectedDate={selectedDate}
-              events={events}
-              onSelectDate={handleSelectDate}
-              onSelectEvent={handleEditEvent}
-              onToggleTask={(ev) => void handleToggleTask(ev)}
-            />
+            <motion.div
+              key={viewMode}
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.15, ease: [0.23, 1, 0.32, 1] }}
+            >
+              <AgendaCalendar
+                viewMode={viewMode}
+                anchorDate={anchorDate}
+                selectedDate={selectedDate}
+                events={events}
+                onSelectDate={handleSelectDate}
+                onSelectEvent={handleEditEvent}
+                onToggleTask={(ev) => void handleToggleTask(ev)}
+              />
+            </motion.div>
           </div>
 
           <div className="xl:col-span-4">

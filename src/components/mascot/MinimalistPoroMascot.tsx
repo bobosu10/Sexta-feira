@@ -25,6 +25,10 @@ export interface MascotPresentationProps {
   trackPointer?: boolean;
   /** Exibe headset no pet com balanço ritmado curtindo a música quando Spotify estiver tocando */
   musicVibing?: boolean;
+  /** Exibe o headset musical do Spotify mesmo quando a música estiver pausada (ex.: aba Música) */
+  showHeadset?: boolean;
+  /** Exibe bandana esportiva de exercício na testa da Sexta-Feira (ex.: aba Academia/Treinos) */
+  workoutHeadband?: boolean;
   /** Sobrescreve o visual equipado (útil para miniaturas do catálogo de customização) */
   appearanceOverride?: MascotAppearance | null;
   /** Desativa acessórios salvos neste render específico */
@@ -61,6 +65,8 @@ export function MinimalistPoroMascot({
   interactive = false,
   trackPointer = false,
   musicVibing = false,
+  showHeadset = false,
+  workoutHeadband = false,
   appearanceOverride,
   disableCustomization = false,
   funAnimation = "none",
@@ -267,6 +273,8 @@ export function MinimalistPoroMascot({
     badgeVariant,
     glowIntensity,
     musicVibing,
+    showHeadset,
+    workoutHeadband,
   });
 
   framePropsRef.current = {
@@ -284,6 +292,8 @@ export function MinimalistPoroMascot({
     badgeVariant,
     glowIntensity,
     musicVibing,
+    showHeadset,
+    workoutHeadband,
   };
 
   // Tamanho lógico do canvas com margem generosa (1.92x) para cabelo alto do Goku e aura Ki sem corte
@@ -345,6 +355,8 @@ export function MinimalistPoroMascot({
         badgeVariant: p.badgeVariant,
         glowIntensity: p.glowIntensity,
         musicVibing: p.musicVibing,
+        showHeadset: p.showHeadset,
+        workoutHeadband: p.workoutHeadband,
       };
 
       renderMascot25DFrame(ctx, canvasLogicalSize, canvasLogicalSize, frameState);
@@ -379,6 +391,8 @@ export function MinimalistPoroMascot({
     appearance.costume,
     state,
     meta.hex,
+    showHeadset,
+    workoutHeadband,
   ]);
 
   const showHands =
@@ -513,7 +527,8 @@ export function MinimalistPoroMascot({
           <span data-testid="mascot-ki-eyes" className="sr-only" />
         </>
       )}
-      {musicVibing && <span data-testid="mascot-music-headset" className="sr-only" />}
+      {(musicVibing || showHeadset) && <span data-testid="mascot-music-headset" className="sr-only" />}
+      {workoutHeadband && <span data-testid="mascot-workout-headband" className="sr-only" />}
       {badgeBubble && (
         <span
           data-testid="mascot-badge-bubble"

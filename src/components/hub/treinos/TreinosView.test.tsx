@@ -41,6 +41,8 @@ describe("TreinosView — rotina completa de musculação, corrida, timer e evol
     await waitFor(() => {
       expect(screen.getByText(/Treinos — Academia & Corrida/i)).toBeInTheDocument();
     });
+    expect(screen.getByTestId("treinos-mascot-stage")).toBeInTheDocument();
+    expect(screen.getByTestId("mascot-workout-headband")).toBeInTheDocument();
 
     // Preenche nome da ficha e adiciona um exercicio
     const nameInput = screen.getByLabelText(/Nova ficha de musculação/i);

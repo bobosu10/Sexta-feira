@@ -316,6 +316,10 @@ export interface Mascot25DFrameState {
   badgeVariant?: "dots" | "alert";
   glowIntensity?: "normal" | "intense";
   musicVibing?: boolean;
+  /** Exibe o headset do Spotify mesmo quando a música estiver pausada */
+  showHeadset?: boolean;
+  /** Exibe a bandana esportiva de exercício na testa da Sexta-Feira (aba Treinos) */
+  workoutHeadband?: boolean;
 }
 
 const SUPERELLIPSE_N = 2.7;
@@ -615,7 +619,8 @@ function drawBody25D(
   isPetted: boolean,
   funAnimation: MascotFunAnimation,
   yaw: number,
-  pitch: number
+  pitch: number,
+  workoutHeadband = false
 ) {
   const isPumpkin = appearance.costume === "pumpkin";
   const stateRgb = hexToRgbTuple(meta.hex);
@@ -862,6 +867,18 @@ function drawBody25D(
       0,
       Math.PI * 2
     );
+    ctx.fill();
+  }
+
+  if (workoutHeadband) {
+    const bandShadowY = cy - ry * 0.25 + clamp(pitch, -0.2, 0.2) * R * 0.22;
+    const bandShadow = ctx.createLinearGradient(cx, bandShadowY - R * 0.08, cx, bandShadowY + R * 0.22);
+    bandShadow.addColorStop(0, "rgba(24, 10, 18, 0.26)");
+    bandShadow.addColorStop(0.55, "rgba(24, 10, 18, 0.1)");
+    bandShadow.addColorStop(1, "rgba(24, 10, 18, 0)");
+    ctx.fillStyle = bandShadow;
+    ctx.beginPath();
+    ctx.ellipse(cx, bandShadowY + R * 0.08, rx * 1.04, R * 0.18, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -2077,7 +2094,219 @@ function drawHeadAccessoryFront(
   ctx.restore();
 }
 
-/** Headset musical 2.5D quando o Spotify estiver tocando */
+/** Bandana esportiva de exercício 2.5D — laço e fitas traseiras (camada atrás do corpo) */
+function drawWorkoutHeadbandBack25D(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  R: number,
+  yaw: number,
+  pitch: number,
+  t: number
+) {
+  ctx.save();
+  const pitchShift = clamp(pitch, -0.2, 0.2) * R * 0.22;
+  const anchorX = cx + rx * 0.92 - yaw * R * 0.14;
+  const anchorY = cy - ry * 0.4 + pitchShift;
+  const flutterA = Math.sin(t * 4.4) * R * 0.07;
+  const flutterB = Math.cos(t * 3.8 + 0.9) * R * 0.06;
+
+  // Fita superior esvoaçante
+  const tail1Grad = ctx.createLinearGradient(
+    anchorX,
+    anchorY,
+    anchorX + R * 0.62,
+    anchorY - R * 0.34
+  );
+  tail1Grad.addColorStop(0, "#B91C1C");
+  tail1Grad.addColorStop(0.55, "#EF4444");
+  tail1Grad.addColorStop(1, "#F87171");
+  ctx.fillStyle = tail1Grad;
+  ctx.beginPath();
+  ctx.moveTo(anchorX, anchorY - R * 0.06);
+  ctx.quadraticCurveTo(
+    anchorX + R * 0.32,
+    anchorY - R * 0.26 + flutterA,
+    anchorX + R * 0.58,
+    anchorY - R * 0.22 + flutterA * 1.3
+  );
+  ctx.quadraticCurveTo(
+    anchorX + R * 0.48,
+    anchorY - R * 0.06 + flutterA,
+    anchorX + R * 0.44,
+    anchorY - R * 0.02 + flutterA * 0.8
+  );
+  ctx.quadraticCurveTo(
+    anchorX + R * 0.22,
+    anchorY - R * 0.08 + flutterA * 0.5,
+    anchorX - R * 0.02,
+    anchorY + R * 0.06
+  );
+  ctx.closePath();
+  ctx.fill();
+
+  // Fita inferior esvoaçante
+  const tail2Grad = ctx.createLinearGradient(
+    anchorX,
+    anchorY,
+    anchorX + R * 0.54,
+    anchorY + R * 0.22
+  );
+  tail2Grad.addColorStop(0, "#991B1B");
+  tail2Grad.addColorStop(0.55, "#DC2626");
+  tail2Grad.addColorStop(1, "#EF4444");
+  ctx.fillStyle = tail2Grad;
+  ctx.beginPath();
+  ctx.moveTo(anchorX - R * 0.02, anchorY + R * 0.02);
+  ctx.quadraticCurveTo(
+    anchorX + R * 0.28,
+    anchorY + R * 0.04 + flutterB,
+    anchorX + R * 0.5,
+    anchorY + R * 0.16 + flutterB * 1.2
+  );
+  ctx.quadraticCurveTo(
+    anchorX + R * 0.38,
+    anchorY + R * 0.24 + flutterB,
+    anchorX + R * 0.28,
+    anchorY + R * 0.22 + flutterB * 0.9
+  );
+  ctx.quadraticCurveTo(
+    anchorX + R * 0.16,
+    anchorY + R * 0.12 + flutterB * 0.4,
+    anchorX - R * 0.04,
+    anchorY + R * 0.12
+  );
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/** Bandana esportiva de exercício 2.5D na testa (faixa volumétrica + listra atlética + nó lateral) */
+function drawWorkoutHeadbandFront25D(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  R: number,
+  yaw: number,
+  pitch: number
+) {
+  ctx.save();
+  const pitchShift = clamp(pitch, -0.2, 0.2) * R * 0.22;
+  const uTop = -0.56;
+  const uBot = -0.26;
+  const edgeTop = rx * Math.pow(1 - Math.pow(Math.abs(uTop), SUPERELLIPSE_N), 1 / SUPERELLIPSE_N);
+  const edgeBot = rx * Math.pow(1 - Math.pow(Math.abs(uBot), SUPERELLIPSE_N), 1 / SUPERELLIPSE_N);
+
+  const yTopEdge = cy + uTop * ry + pitchShift;
+  const yBotEdge = cy + uBot * ry + pitchShift;
+  const curveDip = R * 0.115 + pitchShift * 0.18;
+  const xTopL = cx - edgeTop * 1.03;
+  const xTopR = cx + edgeTop * 1.03;
+  const xBotL = cx - edgeBot * 1.03;
+  const xBotR = cx + edgeBot * 1.03;
+
+  const traceBand = () => {
+    ctx.beginPath();
+    ctx.moveTo(xTopL, yTopEdge);
+    ctx.quadraticCurveTo(cx + yaw * R * 0.12, yTopEdge + curveDip, xTopR, yTopEdge);
+    ctx.quadraticCurveTo(
+      cx + Math.max(edgeTop, edgeBot) * 1.08,
+      (yTopEdge + yBotEdge) * 0.5,
+      xBotR,
+      yBotEdge
+    );
+    ctx.quadraticCurveTo(cx + yaw * R * 0.12, yBotEdge + curveDip, xBotL, yBotEdge);
+    ctx.quadraticCurveTo(
+      cx - Math.max(edgeTop, edgeBot) * 1.08,
+      (yTopEdge + yBotEdge) * 0.5,
+      xTopL,
+      yTopEdge
+    );
+    ctx.closePath();
+  };
+
+  // Gradiente volumétrico 2.5D do tecido esportivo (luz topo-direita -> vermelho atlético -> sombra profunda esquerda)
+  const bandGrad = ctx.createLinearGradient(xTopL, yBotEdge, xTopR, yTopEdge);
+  bandGrad.addColorStop(0, "#991B1B");
+  bandGrad.addColorStop(0.24, "#DC2626");
+  bandGrad.addColorStop(0.62, "#EF4444");
+  bandGrad.addColorStop(0.84, "#F87171");
+  bandGrad.addColorStop(1, "#B91C1C");
+
+  traceBand();
+  ctx.fillStyle = bandGrad;
+  ctx.fill();
+
+  // Detalhes clipados dentro da faixa (listra esportiva branca, sombra inferior e brilho sedoso)
+  ctx.save();
+  traceBand();
+  ctx.clip();
+
+  // Sombra suave na borda inferior do tecido
+  const botShade = ctx.createLinearGradient(cx, yTopEdge, cx, yBotEdge + curveDip);
+  botShade.addColorStop(0, "rgba(255, 255, 255, 0.18)");
+  botShade.addColorStop(0.45, "rgba(255, 255, 255, 0)");
+  botShade.addColorStop(1, "rgba(69, 10, 10, 0.34)");
+  ctx.fillStyle = botShade;
+  ctx.fillRect(cx - rx * 1.2, yTopEdge - R * 0.2, rx * 2.4, ry * 0.9);
+
+  // Listra atlética branca central acompanhando a curvatura 3D da testa
+  const yMidEdge = (yTopEdge + yBotEdge) * 0.5;
+  const stripeGrad = ctx.createLinearGradient(xBotL, yMidEdge, xBotR, yMidEdge);
+  stripeGrad.addColorStop(0, "rgba(226, 232, 240, 0.52)");
+  stripeGrad.addColorStop(0.28, "rgba(255, 255, 255, 0.9)");
+  stripeGrad.addColorStop(0.74, "rgba(255, 255, 255, 0.96)");
+  stripeGrad.addColorStop(1, "rgba(226, 232, 240, 0.58)");
+
+  ctx.strokeStyle = stripeGrad;
+  ctx.lineWidth = Math.max(1.5, R * 0.088);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(xBotL * 0.98, yMidEdge);
+  ctx.quadraticCurveTo(cx + yaw * R * 0.12, yMidEdge + curveDip, xBotR * 0.98, yMidEdge);
+  ctx.stroke();
+
+  // Specular esportivo macio no lado iluminado
+  const specX = cx + rx * 0.36 - yaw * R * 0.14;
+  const specY = yTopEdge + curveDip * 0.65;
+  const spec = ctx.createRadialGradient(specX, specY, 0, specX, specY, R * 0.34);
+  spec.addColorStop(0, "rgba(255, 245, 245, 0.42)");
+  spec.addColorStop(1, "rgba(255, 245, 245, 0)");
+  ctx.fillStyle = spec;
+  ctx.beginPath();
+  ctx.arc(specX, specY, R * 0.34, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  // Nó macio 2.5D na têmpora direita conectando às fitas traseiras
+  const knotX = cx + ((edgeTop + edgeBot) * 0.5) * 1.03 - yaw * R * 0.08;
+  const knotY = (yTopEdge + yBotEdge) * 0.5;
+  const knotGrad = ctx.createRadialGradient(
+    knotX + R * 0.04,
+    knotY - R * 0.05,
+    R * 0.02,
+    knotX,
+    knotY,
+    R * 0.16
+  );
+  knotGrad.addColorStop(0, "#FCA5A5");
+  knotGrad.addColorStop(0.45, "#EF4444");
+  knotGrad.addColorStop(1, "#991B1B");
+  ctx.fillStyle = knotGrad;
+  ctx.beginPath();
+  ctx.ellipse(knotX, knotY, R * 0.115, R * 0.135, 0.18, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/** Headset musical 2.5D quando o Spotify estiver tocando (ou na aba Música) */
 function drawMusicHeadset25D(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -2085,7 +2314,8 @@ function drawMusicHeadset25D(
   rx: number,
   ry: number,
   R: number,
-  t: number
+  t: number,
+  animateNote = true
 ) {
   ctx.save();
   // Arco superior suave
@@ -2134,23 +2364,25 @@ function drawMusicHeadset25D(
     ctx.fill();
   }
 
-  // Nota musical sutil flutuando
-  const p = (t * 0.55) % 1;
-  const nx = cx + rx * 1.05 + p * R * 0.2;
-  const ny = cy - ry * 0.65 - p * R * 0.42;
-  ctx.strokeStyle = `rgba(74, 222, 128, ${Math.sin(p * Math.PI) * 0.9})`;
-  ctx.fillStyle = `rgba(74, 222, 128, ${Math.sin(p * Math.PI) * 0.9})`;
-  ctx.lineWidth = Math.max(1.2, R * 0.05);
-  ctx.beginPath();
-  ctx.moveTo(nx, ny);
-  ctx.lineTo(nx, ny - R * 0.26);
-  ctx.lineTo(nx + R * 0.18, ny - R * 0.3);
-  ctx.lineTo(nx + R * 0.18, ny - R * 0.06);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(nx - R * 0.05, ny + R * 0.01, R * 0.06, 0, Math.PI * 2);
-  ctx.arc(nx + R * 0.13, ny - R * 0.05, R * 0.06, 0, Math.PI * 2);
-  ctx.fill();
+  // Nota musical sutil flutuando (quando tocando ativamente)
+  if (animateNote) {
+    const p = (t * 0.55) % 1;
+    const nx = cx + rx * 1.05 + p * R * 0.2;
+    const ny = cy - ry * 0.65 - p * R * 0.42;
+    ctx.strokeStyle = `rgba(74, 222, 128, ${Math.sin(p * Math.PI) * 0.9})`;
+    ctx.fillStyle = `rgba(74, 222, 128, ${Math.sin(p * Math.PI) * 0.9})`;
+    ctx.lineWidth = Math.max(1.2, R * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(nx, ny);
+    ctx.lineTo(nx, ny - R * 0.26);
+    ctx.lineTo(nx + R * 0.18, ny - R * 0.3);
+    ctx.lineTo(nx + R * 0.18, ny - R * 0.06);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(nx - R * 0.05, ny + R * 0.01, R * 0.06, 0, Math.PI * 2);
+    ctx.arc(nx + R * 0.13, ny - R * 0.05, R * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   ctx.restore();
 }
@@ -2489,7 +2721,7 @@ export function renderMascot25DFrame(
   ctx.rotate(rot);
   ctx.scale(sx, sy);
 
-  // 1. Camada traseira de cabelo/coroa
+  // 1. Camada traseira de cabelo/coroa + fitas da bandana esportiva
   drawHeadAccessoryBack(
     ctx,
     0,
@@ -2503,6 +2735,9 @@ export function renderMascot25DFrame(
     frame.isKiCharging,
     t
   );
+  if (frame.workoutHeadband) {
+    drawWorkoutHeadbandBack25D(ctx, 0, 0, rx, ry, R, effectiveYaw, effectivePitch, t);
+  }
 
   // 2. Mãozinhas flutuantes 2.5D (quando ativas)
   const showHands =
@@ -2540,7 +2775,8 @@ export function renderMascot25DFrame(
     frame.isPetted,
     frame.funAnimation,
     effectiveYaw,
-    effectivePitch
+    effectivePitch,
+    Boolean(frame.workoutHeadband)
   );
 
   // 4. Cachecol 2.5D
@@ -2570,9 +2806,14 @@ export function renderMascot25DFrame(
     t
   );
 
-  // 7. Headset musical Spotify (quando tocando música)
-  if (frame.musicVibing) {
-    drawMusicHeadset25D(ctx, 0, 0, rx, ry, R, t);
+  // 7. Bandana esportiva de exercício (aba Academia / Treinos)
+  if (frame.workoutHeadband) {
+    drawWorkoutHeadbandFront25D(ctx, 0, 0, rx, ry, R, effectiveYaw, effectivePitch);
+  }
+
+  // 8. Headset musical Spotify (quando tocando música ou na aba Música)
+  if (frame.musicVibing || frame.showHeadset) {
+    drawMusicHeadset25D(ctx, 0, 0, rx, ry, R, t, Boolean(frame.musicVibing));
   }
 
   // 8. Badge mini-bolha (... ou !) no topo esquerdo

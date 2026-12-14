@@ -8,6 +8,22 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.17.0] - 2026-12-13
+
+### Adicionado — Etapa 16: Redesign Visual Premium (Treinos, Agenda e Financeiro) + Mascotes Temáticos
+- **Sexta-Feira com bandana esportiva de exercício 2.5D na aba Treinos** (`src/components/mascot/mascot25DRenderer.ts`, `MinimalistPoroMascot.tsx`, `MascotRenderer.tsx`, `src/components/hub/treinos/TreinosView.tsx`):
+  - Nova prop `workoutHeadband` renderizando uma bandana atlética volumétrica em 2.5D *soft-clay* envolvendo a testa na curvatura exata da superelipse (`|x/rx|^2.7 + |y/ry|^2.7 = 1`), com sombra de contato, listra esportiva branca, nó lateral e fitas traseiras animadas suavemente.
+  - Exibida em destaque no novo Banner Hero da aba **Treinos — Academia & Corrida** (preservando óculos, cachecol e fantasia do usuário sem conflito de chapéus na testa).
+- **Sexta-Feira com headset Spotify na aba Música** (`src/components/mascot/mascot25DRenderer.ts`, `MinimalistPoroMascot.tsx`, `src/components/hub/spotify/SpotifyView.tsx`):
+  - Nova prop `showHeadset` permitindo exibir o headset musical da Sexta-Feira de forma permanente no cabeçalho hero da aba **Spotify — Player & Controle**, com balanço ritmado, olhos felizes, brilho verde e notas musicais flutuantes quando há música tocando.
+- **Redesign Visual Premium das abas Treinos, Agenda e Financeiro** (`src/components/hub/treinos/*`, `src/components/hub/agenda/*`, `src/components/hub/financeiro/*`):
+  - Adotado o padrão estético atual do Hub Sexta-Feira: cartões `rounded-3xl` com superfícies soft elevadas sem bordas rígidas (`#15151E` / `#1C1C26` / `#1E1E29`), brilhos ambientais discretos, navegação interna em pílulas segmentadas e micro-interações fluidas com Motion.
+  - Aplicados botões **Liquid Glass** seletivamente nas ações estratégicas (Nova ficha, Salvar ficha, Cronômetro na Ilha, Registrar sessão/corrida, Novo item, Testar alerta na Ilha, Salvar na agenda, Registrar lançamento, Adicionar ativo, Criar meta, Abrir Spotify).
+  - Gráficos Recharts refinados em Treinos e Financeiro com gradientes mais limpos, grades suaves, tooltips em vidro fosco e total centralizado no donut da carteira.
+- **Testes automatizados atualizados** (`SpotifyView.test.tsx`, `TreinosView.test.tsx`): cobertura validando presença do mascote com headset na aba Música e com bandana esportiva na aba Treinos (`pnpm verify`: 66 testes Vitest + build + 11 testes Rust).
+
+---
+
 ## [0.16.5] - 2026-12-13
 
 ### Corrigido

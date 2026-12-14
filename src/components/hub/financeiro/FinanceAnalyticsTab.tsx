@@ -43,11 +43,11 @@ function FinanceTooltip({
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl border border-white/12 bg-[#14141F]/95 px-3 py-2 text-[12px] shadow-xl backdrop-blur-md">
-      {label && <p className="mb-1 text-[11px] font-medium text-[#8E8EA6]">{label}</p>}
+    <div className="rounded-2xl bg-[#1B1B27]/95 px-3.5 py-2.5 text-[12px] shadow-2xl backdrop-blur-xl">
+      {label && <p className="mb-1 text-[11px] font-medium text-[#9292AA]">{label}</p>}
       {payload.map((entry, idx) => (
         <div key={idx} className="tabular-nums flex items-center justify-between gap-4">
-          <span className="flex items-center gap-1.5 text-[#D2D2E2]">
+          <span className="flex items-center gap-1.5 text-[#D8D8E6]">
             <span
               className="h-2 w-2 rounded-full"
               style={{ backgroundColor: entry.color ?? "var(--chart-sky)" }}
@@ -92,26 +92,26 @@ export function FinanceAnalyticsTab({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {/* Grafico 1: Distribuicao da Carteira (Donut) */}
-        <section className="flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-[#111119] p-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        {/* Gráfico 1: Distribuição da Carteira (Donut) */}
+        <section className="flex flex-col gap-4 rounded-3xl bg-[#15151E] p-6">
           <div>
-            <h3 className="text-[14.5px] font-semibold text-[#F4F4F8]">
+            <h3 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
               Distribuição da Carteira
             </h3>
-            <p className="text-[11.5px] text-[#84849C]">
+            <p className="mt-0.5 text-[12px] text-[#8888A0]">
               Alocação percentual entre classes de ativos
             </p>
           </div>
 
           {portfolio.allocation.length === 0 ? (
-            <div className="flex h-64 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.08] text-center text-[12.5px] text-[#7D7D95]">
+            <div className="flex h-64 w-full flex-col items-center justify-center gap-2 rounded-2xl bg-[#1B1B25] px-4 text-center text-[12.5px] text-[#84849C]">
               <PieIcon className="h-5 w-5 text-sky-400/60" />
               <span>Cadastre ativos na aba Carteira & Metas para ver sua alocação.</span>
             </div>
           ) : (
-            <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-2">
-              <div className="h-64 w-full min-w-0">
+            <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-2">
+              <div className="relative h-64 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
                   <PieChart accessibilityLayer>
                     <Pie
@@ -120,9 +120,10 @@ export function FinanceAnalyticsTab({
                       nameKey="name"
                       cx="50%"
                       cy="50%"
-                      innerRadius={56}
+                      innerRadius={58}
                       outerRadius={88}
-                      paddingAngle={3}
+                      paddingAngle={4}
+                      cornerRadius={6}
                       stroke="none"
                       isAnimationActive={!prefersReducedMotion}
                     >
@@ -133,15 +134,23 @@ export function FinanceAnalyticsTab({
                     <Tooltip content={<FinanceTooltip />} />
                   </PieChart>
                 </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.07em] text-[#8888A0]">
+                    Carteira
+                  </span>
+                  <span className="tabular-nums mt-0.5 text-[14px] font-semibold text-[#F4F4F8]">
+                    {formatBRLCompact(portfolio.totalValue)}
+                  </span>
+                </div>
               </div>
 
               <div className="flex flex-col gap-2">
                 {portfolio.allocation.map((item) => (
                   <div
                     key={item.assetClass}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.05] bg-[#0B0B12] px-3 py-2 text-[12px]"
+                    className="flex items-center justify-between gap-2 rounded-2xl bg-[#1C1C26] px-3.5 py-2.5 text-[12px]"
                   >
-                    <span className="flex items-center gap-2 text-[#E4E4F0]">
+                    <span className="flex items-center gap-2 text-[#E8E8F4]">
                       <span
                         className="h-2.5 w-2.5 rounded-full"
                         style={{ backgroundColor: item.color }}
@@ -150,7 +159,7 @@ export function FinanceAnalyticsTab({
                     </span>
                     <span className="tabular-nums text-right">
                       <strong className="text-[#F4F4F8]">{item.pct}%</strong>{" "}
-                      <span className="text-[11px] text-[#8A8AA2]">({formatBRL(item.value)})</span>
+                      <span className="text-[11px] text-[#8E8EA6]">({formatBRL(item.value)})</span>
                     </span>
                   </div>
                 ))}
@@ -159,27 +168,27 @@ export function FinanceAnalyticsTab({
           )}
         </section>
 
-        {/* Grafico 2: Evolucao Patrimonial ou Receitas x Despesas */}
-        <section className="flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-[#111119] p-5">
+        {/* Gráfico 2: Evolução Patrimonial ou Receitas x Despesas */}
+        <section className="flex flex-col gap-4 rounded-3xl bg-[#15151E] p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-[14.5px] font-semibold text-[#F4F4F8]">
+              <h3 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
                 Evolução Patrimonial
               </h3>
-              <p className="text-[11.5px] text-[#84849C]">
+              <p className="mt-0.5 text-[12px] text-[#8888A0]">
                 {evolutionMode === "netWorth"
                   ? "Patrimônio líquido acumulado (caixa + carteira)"
                   : "Comparativo mensal de receitas e despesas"}
               </p>
             </div>
 
-            <div className="inline-flex rounded-xl border border-white/[0.08] bg-[#0A0A10] p-0.5">
+            <div className="inline-flex rounded-full bg-[#1E1E29] p-0.5">
               <button
                 type="button"
                 onClick={() => setEvolutionMode("netWorth")}
-                className={`rounded-lg px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                className={`cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
                   evolutionMode === "netWorth"
-                    ? "bg-sky-500/20 text-sky-200"
+                    ? "bg-sky-500/22 text-sky-200"
                     : "text-[#8A8AA2] hover:text-[#E4E4F0]"
                 }`}
               >
@@ -188,9 +197,9 @@ export function FinanceAnalyticsTab({
               <button
                 type="button"
                 onClick={() => setEvolutionMode("cashflow")}
-                className={`rounded-lg px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                className={`cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
                   evolutionMode === "cashflow"
-                    ? "bg-emerald-500/20 text-emerald-200"
+                    ? "bg-emerald-500/22 text-emerald-200"
                     : "text-[#8A8AA2] hover:text-[#E4E4F0]"
                 }`}
               >
@@ -200,7 +209,7 @@ export function FinanceAnalyticsTab({
           </div>
 
           {evolutionSeries.length === 0 ? (
-            <div className="flex h-64 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.08] text-center text-[12.5px] text-[#7D7D95]">
+            <div className="flex h-64 w-full flex-col items-center justify-center gap-2 rounded-2xl bg-[#1B1B25] px-4 text-center text-[12.5px] text-[#84849C]">
               <TrendingUp className="h-5 w-5 text-emerald-400/60" />
               <span>Registre lançamentos ou investimentos para acompanhar sua evolução mensal.</span>
             </div>
@@ -215,42 +224,42 @@ export function FinanceAnalyticsTab({
                   >
                     <defs>
                       <linearGradient id={netWorthGradId} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--chart-sky)" stopOpacity={0.28} />
+                        <stop offset="0%" stopColor="var(--chart-sky)" stopOpacity={0.34} />
                         <stop offset="100%" stopColor="var(--chart-sky)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid
                       vertical={false}
-                      strokeDasharray="3 3"
-                      stroke="var(--chart-grid)"
+                      strokeDasharray="3 4"
+                      stroke="rgba(255,255,255,0.06)"
                     />
                     <XAxis
                       dataKey="label"
                       axisLine={false}
                       tickLine={false}
-                      tickMargin={8}
-                      tick={{ fill: "#8A8AA2", fontSize: 11 }}
+                      tickMargin={10}
+                      tick={{ fill: "#8E8EA6", fontSize: 11 }}
                     />
                     <YAxis
                       axisLine={false}
                       tickLine={false}
                       width={64}
                       tickFormatter={(v) => formatBRLCompact(v)}
-                      tick={{ fill: "#8A8AA2", fontSize: 11 }}
+                      tick={{ fill: "#8E8EA6", fontSize: 11 }}
                     />
                     <Tooltip
                       content={<FinanceTooltip />}
-                      cursor={{ stroke: "rgba(255,255,255,0.16)" }}
+                      cursor={{ stroke: "rgba(255,255,255,0.14)", strokeDasharray: "3 3" }}
                     />
                     <Area
                       type="monotone"
                       dataKey="netWorth"
                       name="Patrimônio Total"
                       stroke="var(--chart-sky)"
-                      strokeWidth={2}
+                      strokeWidth={2.5}
                       fill={`url(#${netWorthGradId})`}
                       isAnimationActive={!prefersReducedMotion}
-                      activeDot={{ r: 4, strokeWidth: 0, fill: "var(--chart-sky)" }}
+                      activeDot={{ r: 5, strokeWidth: 2, stroke: "#15151E", fill: "var(--chart-sky)" }}
                     />
                   </AreaChart>
                 ) : (
@@ -261,22 +270,22 @@ export function FinanceAnalyticsTab({
                   >
                     <CartesianGrid
                       vertical={false}
-                      strokeDasharray="3 3"
-                      stroke="var(--chart-grid)"
+                      strokeDasharray="3 4"
+                      stroke="rgba(255,255,255,0.06)"
                     />
                     <XAxis
                       dataKey="label"
                       axisLine={false}
                       tickLine={false}
-                      tickMargin={8}
-                      tick={{ fill: "#8A8AA2", fontSize: 11 }}
+                      tickMargin={10}
+                      tick={{ fill: "#8E8EA6", fontSize: 11 }}
                     />
                     <YAxis
                       axisLine={false}
                       tickLine={false}
                       width={64}
                       tickFormatter={(v) => formatBRLCompact(v)}
-                      tick={{ fill: "#8A8AA2", fontSize: 11 }}
+                      tick={{ fill: "#8E8EA6", fontSize: 11 }}
                     />
                     <Tooltip
                       content={<FinanceTooltip />}
@@ -286,7 +295,7 @@ export function FinanceAnalyticsTab({
                       dataKey="income"
                       name="Receitas"
                       fill="var(--chart-emerald)"
-                      radius={[5, 5, 0, 0]}
+                      radius={[7, 7, 2, 2]}
                       maxBarSize={24}
                       isAnimationActive={!prefersReducedMotion}
                     />
@@ -294,7 +303,7 @@ export function FinanceAnalyticsTab({
                       dataKey="expense"
                       name="Despesas"
                       fill="#FB7185"
-                      radius={[5, 5, 0, 0]}
+                      radius={[7, 7, 2, 2]}
                       maxBarSize={24}
                       isAnimationActive={!prefersReducedMotion}
                     />
@@ -306,19 +315,19 @@ export function FinanceAnalyticsTab({
         </section>
       </div>
 
-      {/* Grafico 3: Despesas por Categoria no mes selecionado */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-[#111119] p-5">
+      {/* Gráfico 3: Despesas por Categoria no mês selecionado */}
+      <section className="flex flex-col gap-4 rounded-3xl bg-[#15151E] p-6">
         <div>
-          <h3 className="text-[14.5px] font-semibold text-[#F4F4F8]">
+          <h3 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
             Despesas por Categoria (Mês Selecionado)
           </h3>
-          <p className="text-[11.5px] text-[#84849C]">
+          <p className="mt-0.5 text-[12px] text-[#8888A0]">
             Ranking das maiores categorias de saída
           </p>
         </div>
 
         {expenseBreakdown.length === 0 ? (
-          <div className="flex h-48 w-full items-center justify-center rounded-xl border border-dashed border-white/[0.08] text-[12.5px] text-[#7D7D95]">
+          <div className="flex h-48 w-full items-center justify-center rounded-2xl bg-[#1B1B25] text-[12.5px] text-[#84849C]">
             Sem despesas lançadas neste mês.
           </div>
         ) : (
@@ -330,13 +339,17 @@ export function FinanceAnalyticsTab({
                 accessibilityLayer
                 margin={{ top: 4, right: 16, left: 12, bottom: 4 }}
               >
-                <CartesianGrid horizontal={false} strokeDasharray="3 3" stroke="var(--chart-grid)" />
+                <CartesianGrid
+                  horizontal={false}
+                  strokeDasharray="3 4"
+                  stroke="rgba(255,255,255,0.06)"
+                />
                 <XAxis
                   type="number"
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) => formatBRLCompact(v)}
-                  tick={{ fill: "#8A8AA2", fontSize: 11 }}
+                  tick={{ fill: "#8E8EA6", fontSize: 11 }}
                 />
                 <YAxis
                   type="category"
@@ -344,7 +357,7 @@ export function FinanceAnalyticsTab({
                   axisLine={false}
                   tickLine={false}
                   width={96}
-                  tick={{ fill: "#D4D4E4", fontSize: 12 }}
+                  tick={{ fill: "#DCDCE8", fontSize: 12 }}
                 />
                 <Tooltip
                   content={<FinanceTooltip />}
@@ -354,7 +367,7 @@ export function FinanceAnalyticsTab({
                   dataKey="amount"
                   name="Despesa"
                   fill="var(--chart-violet)"
-                  radius={[0, 6, 6, 0]}
+                  radius={[2, 8, 8, 2]}
                   maxBarSize={22}
                   isAnimationActive={!prefersReducedMotion}
                 />

@@ -23,7 +23,9 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import { useInterpolatedTrackProgress } from "@/hooks/useInterpolatedTrackProgress";
 import { useSpotifyPoller } from "@/hooks/useSpotifyPoller";
 import { soundEngine } from "@/lib/soundEngine";
@@ -340,55 +342,87 @@ export function SpotifyView() {
   const activeError = feedback?.kind === "error" ? feedback.text : errorMessage;
   const activeInfo = feedback?.kind === "info" ? feedback.text : null;
 
+  const spotifyMascotAccent = playback.isPlaying
+    ? { hex: "#1DB954", rimHex: "#86EFAC", rgb: "29, 185, 84" }
+    : { hex: "#8B5CF6", rimHex: "#C4B5FD", rgb: "139, 92, 246" };
+
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      {/* Cabecalho */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#1DB954]/30 bg-[#1DB954]/14 text-[#1DB954]">
-            <SpotifyIcon className="h-6 w-6" />
+      {/* Cabecalho com a Sexta-Feira de headset */}
+      <section className="relative overflow-hidden rounded-3xl bg-[#16161F] p-5">
+        <div
+          className="pointer-events-none absolute -top-20 right-12 h-44 w-72 rounded-full blur-3xl transition-opacity duration-500"
+          style={{
+            background: playback.isPlaying
+              ? "rgba(29, 185, 84, 0.22)"
+              : "rgba(139, 92, 246, 0.16)",
+          }}
+        />
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div data-testid="spotify-mascot-stage" className="shrink-0">
+              <MascotRenderer
+                state={playback.isPlaying ? "waving" : "idle"}
+                size={66}
+                interactive
+                trackPointer
+                showHeadset
+                musicVibing={playback.isPlaying}
+                handsOverride={false}
+                accentOverride={spotifyMascotAccent}
+                glowIntensity={playback.isPlaying ? "intense" : "normal"}
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center gap-2">
+                <SpotifyIcon className="h-4 w-4 text-[#1DB954]" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#6EE7A0]">
+                  Música · Sexta-Feira
+                </span>
+              </div>
+              <h2 className="mt-0.5 text-xl font-semibold tracking-[-0.03em] text-[#F4F4F8]">
+                Spotify — Player & Controle
+              </h2>
+              <p className="mt-0.5 text-[12.5px] text-[#8E8EA6]">
+                Controle nativo do Windows (zero login) + Spotify Web API (OAuth 2.0 PKCE)
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-xl font-semibold tracking-[-0.025em] text-[#F4F4F8]">
-              Spotify — Player & Controle
-            </h2>
-            <p className="text-[12.5px] text-[#8E8EA6]">
-              Controle nativo do Windows (zero login) + Spotify Web API (OAuth 2.0 PKCE)
-            </p>
+
+          <div className="flex items-center gap-2">
+            <LiquidGlassButton
+              variant="emerald"
+              onClick={() => {
+                void openExternalUrl("spotify:").catch((err) =>
+                  showError(err, "Não foi possível abrir o app Spotify.")
+                );
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>Abrir app Spotify</span>
+            </LiquidGlassButton>
+
+            <LiquidGlassButton
+              variant="clear"
+              onClick={() => {
+                void refreshPlayback(false);
+                if (auth.connected) {
+                  void loadLibrary();
+                  void loadDevices();
+                }
+              }}
+              aria-label="Atualizar estado do Spotify"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              <span>Atualizar</span>
+            </LiquidGlassButton>
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              void openExternalUrl("spotify:").catch((err) =>
-                showError(err, "Não foi possível abrir o app Spotify.")
-              );
-            }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[12px] font-medium text-[#D8D8E6] transition-colors hover:bg-white/[0.09] active:scale-[0.98]"
-          >
-            <ExternalLink className="h-3.5 w-3.5 text-[#1DB954]" />
-            <span>Abrir app Spotify</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              void refreshPlayback(false);
-              if (auth.connected) {
-                void loadLibrary();
-                void loadDevices();
-              }
-            }}
-            aria-label="Atualizar estado do Spotify"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[12px] font-medium text-[#D8D8E6] transition-colors hover:bg-white/[0.09] active:scale-[0.98]"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Atualizar</span>
-          </button>
-        </div>
-      </div>
+      </section>
 
       {/* Feedback de erro ou confirmacao */}
       {activeError && (

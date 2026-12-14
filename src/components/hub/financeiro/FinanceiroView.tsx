@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BarChart3, PiggyBank, Wallet } from "lucide-react";
+import { motion } from "motion/react";
+import { BarChart3, PiggyBank, TrendingUp, Wallet } from "lucide-react";
 import {
   listFinanceBudgets,
   listFinanceGoals,
@@ -97,76 +98,108 @@ export function FinanceiroView({ onDataChanged }: FinanceiroViewProps) {
   }, [investments, transactions]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      {/* Cabecalho */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.07] pb-4">
-        <div>
-          <h2 className="text-xl font-semibold tracking-[-0.025em] text-[#F4F4F8]">
-            Investimentos & Financeiro
-          </h2>
-          <p className="mt-1 text-[13px] text-[#8E8EA6]">
-            Fluxo de caixa, orçamento mensal, carteira com preço médio, metas e evolução patrimonial.
-          </p>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      {/* Banner Hero soft do Financeiro */}
+      <section className="relative overflow-hidden rounded-3xl bg-[#16161F] p-6">
+        <div
+          className="pointer-events-none absolute -top-20 right-10 h-48 w-80 rounded-full blur-3xl"
+          style={{ background: "rgba(56, 189, 248, 0.2)" }}
+        />
+        <div
+          className="pointer-events-none absolute -bottom-24 left-10 h-40 w-64 rounded-full blur-3xl"
+          style={{ background: "rgba(139, 92, 246, 0.14)" }}
+        />
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-500/16 text-sky-300">
+              <TrendingUp className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-sky-300/90">
+                Patrimônio & Gestão · Sexta-Feira
+              </p>
+              <h2 className="mt-0.5 text-2xl font-semibold tracking-[-0.03em] text-[#F4F4F8]">
+                Investimentos & Financeiro
+              </h2>
+              <p className="mt-1 text-[13px] text-[#9494AA]">
+                Fluxo de caixa, orçamento mensal, carteira com preço médio, metas e evolução
+                patrimonial.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-sky-500/12 px-5 py-3 text-right">
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-sky-300/85">
+              Patrimônio Total
+            </p>
+            <p className="tabular-nums mt-0.5 text-xl font-semibold tracking-[-0.025em] text-[#F4F4F8]">
+              {formatBRL(totalPatrimony)}
+            </p>
+          </div>
         </div>
+      </section>
 
-        <span className="tabular-nums rounded-full border border-sky-500/30 bg-sky-500/10 px-3.5 py-1 text-[12px] font-semibold text-sky-200">
-          Patrimônio: {formatBRL(totalPatrimony)}
-        </span>
-      </div>
-
-      {/* Sub-abas */}
-      <div
-        role="tablist"
-        aria-label="Seções do módulo financeiro"
-        className="flex flex-wrap items-center gap-2"
-      >
-        {(
-          [
-            { id: "cashflow" as FinanceSubTab, label: "Fluxo de Caixa", icon: Wallet },
-            { id: "portfolio" as FinanceSubTab, label: "Carteira & Metas", icon: PiggyBank },
-            { id: "analytics" as FinanceSubTab, label: "Gráficos & Patrimônio", icon: BarChart3 },
-          ] as const
-        ).map(({ id, label, icon: Icon }) => {
-          const active = subTab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => {
-                setSubTab(id);
-                soundEngine.play("tick", muted);
-              }}
-              className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-[13px] font-medium transition-colors duration-150 ${
-                active
-                  ? "border-sky-400/45 bg-sky-500/15 text-[#F4F4F8]"
-                  : "border-white/[0.07] bg-[#111119] text-[#9898AD] hover:bg-white/[0.05] hover:text-[#E4E4F0]"
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{label}</span>
-            </button>
-          );
-        })}
+      {/* Sub-abas em pílulas soft */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Seções do módulo financeiro"
+          className="inline-flex flex-wrap items-center gap-1 rounded-full bg-[#15151E] p-1"
+        >
+          {(
+            [
+              { id: "cashflow" as FinanceSubTab, label: "Fluxo de Caixa", icon: Wallet },
+              { id: "portfolio" as FinanceSubTab, label: "Carteira & Metas", icon: PiggyBank },
+              { id: "analytics" as FinanceSubTab, label: "Gráficos & Patrimônio", icon: BarChart3 },
+            ] as const
+          ).map(({ id, label, icon: Icon }) => {
+            const active = subTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setSubTab(id);
+                  soundEngine.play("tick", muted);
+                }}
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium transition-all duration-150 ${
+                  active
+                    ? "bg-white/[0.12] text-[#F4F4F8] shadow-sm"
+                    : "text-[#9292A8] hover:bg-white/[0.04] hover:text-[#E4E4F0]"
+                }`}
+              >
+                <Icon className={`h-4 w-4 ${active ? "text-sky-300" : ""}`} />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {loadError && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-[13px] text-rose-200"
+          className="rounded-2xl bg-rose-500/12 px-4 py-3 text-[13px] text-rose-200"
         >
           {loadError}
         </div>
       )}
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="h-64 animate-pulse rounded-2xl border border-white/[0.06] bg-[#111119]" />
-          <div className="h-64 animate-pulse rounded-2xl border border-white/[0.06] bg-[#111119]" />
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="h-64 animate-pulse rounded-3xl bg-[#15151E]" />
+          <div className="h-64 animate-pulse rounded-3xl bg-[#15151E]" />
         </div>
       ) : (
-        <>
+        <motion.div
+          key={subTab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+        >
           {subTab === "cashflow" && (
             <CashflowTab
               monthKey={monthKey}
@@ -191,7 +224,7 @@ export function FinanceiroView({ onDataChanged }: FinanceiroViewProps) {
               snapshots={snapshots}
             />
           )}
-        </>
+        </motion.div>
       )}
     </div>
   );

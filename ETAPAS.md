@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.16.5`  
+> **Versão atual:** `0.17.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -127,9 +127,10 @@
 - [x] Refinamento 2.5D: restaurar tamanho compacto e centralização vertical exata no modo repouso, encaixe exato na superelipse para touca/chapéus (incluindo bruxa e festa), coroa baixa aberta (`ref-11`), cabelo Goku Super Saiyajin esculpido em 2.5D volumétrico *soft-clay* (11 mechas em 3 planos com paralaxe, sem contornos 2D nem falhas), áudio real `ki-charge.mp3` e palco limpo sem rótulos de animação ou texto `Efeito Ki` (`v0.16.2` → `v0.16.5`)
 
 ## Etapa 16 — Redesign Visual Premium das Abas Treinos, Agenda e Financeiro (`v0.17.0`)
-- [ ] Elevar o visual da aba **Treinos** (fichas, corrida, cronômetro e evolução) ao padrão estético atual do Sexta-Feira: superfícies soft sem bordas rígidas, ações principais em Liquid Glass, hierarquia tipográfica limpa e gráficos mais legíveis
-- [ ] Elevar o visual da aba **Agenda** (visões Mensal, Semanal e Diária, cartões de compromisso e rotinas) com layout mais respirável, contrastes refinados e micro-interações fluidas
-- [ ] Elevar o visual da aba **Financeiro** (visão geral, fluxo de caixa, orçamento e carteira) com cards modernos, métricas em destaque e gráficos integrados ao tema escuro soft do Hub
+- [x] Elevar o visual da aba **Treinos** (fichas, corrida, cronômetro e evolução) ao padrão estético atual do Sexta-Feira: superfícies soft sem bordas rígidas, ações principais em Liquid Glass, hierarquia tipográfica limpa, gráficos mais legíveis e **Sexta-Feira com bandana esportiva de exercício 2.5D** no banner hero
+- [x] Adicionar a **Sexta-Feira com visual de headset Spotify** em destaque no cabeçalho da aba **Música (Spotify)** (reagindo ao vivo quando há música tocando)
+- [x] Elevar o visual da aba **Agenda** (visões Mensal, Semanal e Diária, cartões de compromisso e rotinas) com layout mais respirável, contrastes refinados, ações em Liquid Glass e micro-interações fluidas
+- [x] Elevar o visual da aba **Financeiro** (visão geral, fluxo de caixa, orçamento e carteira) com cards modernos, métricas em destaque, ações em Liquid Glass e gráficos integrados ao tema escuro soft do Hub
 
 ## Etapa 17 — Financeiro Avançado: Conexão Bancária e Metas Pessoais (`v0.18.0`)
 - [ ] Implementar módulo completo de **Metas Pessoais** (Casa, Carro, Viagem, Reserva de Emergência, Estudos, personalizada): ícone/capa, valor alvo, valor acumulado, prazo desejado, cálculo automático de quanto guardar por mês, histórico de aportes e barra de progresso visual persistidos no SQLite

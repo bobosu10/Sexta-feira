@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.16.5`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.16.5` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Centralização Vertical no Repouso e Encaixe de Bruxa/Festa (`v0.16.5`)** — compensado `cy = 60%` do canvas com `-translate-y-[60%]` em `MinimalistPoroMascot.tsx` (alinhamento vertical exato no modo repouso) e ajustado encaixe superelipse do Chapéu de Bruxa + assento/sombra justa do Chapéu de Festa em `mascot25DRenderer.ts`; validado via `pnpm verify` (66 testes Vitest + build + 11 testes Rust).
-- **Próximo passo exato:** **Etapa 16 — Redesign Visual Premium das Abas Treinos, Agenda e Financeiro (`v0.17.0`)** — elevar as três abas ao padrão visual atual do Sexta-Feira (superfícies soft sem bordas rígidas, Liquid Glass seletivo, hierarquia tipográfica, gráficos limpos e micro-interações fluidas).
-- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.16.5`) quando autorizado pelo usuário.
+- **Versão:** `0.17.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.17.0` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Etapa 16 — Redesign Visual Premium das Abas Treinos, Agenda e Financeiro + Mascotes Temáticos (`v0.17.0`)** — superfícies soft sem bordas rígidas, Liquid Glass seletivo, pílulas segmentadas e gráficos Recharts refinados em `Treinos`, `Agenda` e `Financeiro`, além da **Sexta-Feira com headset** na aba Música (`showHeadset` + `musicVibing`) e **Sexta-Feira com bandana esportiva 2.5D** na aba Treinos (`workoutHeadband`); validado via `pnpm verify` (66 testes Vitest + build + 11 testes Rust).
+- **Próximo passo exato:** **Etapa 17 — Financeiro Avançado: Conexão Bancária e Metas Pessoais (`v0.18.0`)** — módulo completo de Metas Pessoais (ícone/capa, valor alvo, acumulado, prazo, cálculo mensal automático e histórico de aportes no SQLite), Conexão Bancária (Open Finance Brasil configurável + importação local OFX/CSV com deduplicação e categorização automática) e integração com a Inteligência Híbrida.
+- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.17.0`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
@@ -26,4 +26,4 @@
 - `src/lib/` — `database.ts`, `tauriBridge.ts`, `voiceEngine.ts`, `mascotCustomization.ts`, `workoutsDb.ts`, `agendaDb.ts`, `financeDb.ts`, `src/lib/spotify/` (`spotifyAuth`, `spotifyApi`, `spotifyService`, `lyricsService`, `.test.ts`), `src/lib/whatsapp/` (`gowaClient`, `whatsappDb`, `whatsappService`, `.test.ts`) e `src/lib/ai/` (`aiConfig`, `localTools`, `noAiEngine`, `cloudAiEngine`, `assistantOrchestrator`, `aiEngines.test.ts`).
 - `src/stores/` & `src/hooks/` — `assistantStore`, `mascotCustomizationStore`, `aiActivityStore`, `workoutTimerStore`, `agendaAlertStore`, `spotifyStore`, `whatsappStore`, `useWorkoutTimerTick`, `useAgendaAlertWatcher`, `useSpotifyPoller`, `useInterpolatedTrackProgress`.
 - `src/components/island/DynamicIsland.tsx` (+ `IslandAiHomeView.tsx`, `IslandChatAiSelector.tsx`, `IslandWhatsAppView.tsx`, `IslandIntroStage.tsx`, `IslandSpotifyMiniPlayer.tsx`, `introCanvasRenderer.ts`, `.test.tsx`), `src/components/ui/` (`LiquidGlassButton.tsx`, `liquidGlassShader.ts`, `.test.tsx`), `src/components/icons/SolidIcons.tsx`, `src/components/spotify/` (`SpotifyIcon.tsx`, `SpotifyWaveform.tsx`) e `src/components/mascot/` (`MascotRenderer.tsx`, `MinimalistPoroMascot.tsx`, `mascot25DRenderer.ts`, `MiniMascotSquad.tsx`).
-- `src/components/hub/` — `HubApp.tsx` (+ `.test.tsx`), `HubSidebar.tsx`, `HubViews.tsx` (Início + transição rotacionada + Configurações de IA), `MascotCustomizerStudio.tsx` (+ `.test.tsx`), `treinos/`, `agenda/`, `financeiro/`, `spotify/` e `whatsapp/` (`WhatsAppView.tsx`, `.test.tsx`).
+- `src/components/hub/` — `HubApp.tsx` (+ `.test.tsx`), `HubSidebar.tsx`, `HubViews.tsx` (Início + transição rotacionada + Configurações de IA), `MascotCustomizerStudio.tsx` (+ `.test.tsx`), `treinos/` (redesign soft + mascote bandana), `agenda/` (redesign soft), `financeiro/` (redesign soft), `spotify/` (mascote headset) e `whatsapp/` (`WhatsAppView.tsx`, `.test.tsx`).

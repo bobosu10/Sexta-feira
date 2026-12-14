@@ -11,6 +11,7 @@ import {
   Timer,
   Trash2,
 } from "lucide-react";
+import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import {
   deleteWorkoutPlan,
   logGymSession,
@@ -55,14 +56,14 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
   const [planNotes, setPlanNotes] = useState("");
   const [exercises, setExercises] = useState<EditableExercise[]>([]);
 
-  // Formulario de novo exercicio
+  // Formulário de novo exercício
   const [newExName, setNewExName] = useState("");
   const [newExSets, setNewExSets] = useState("4");
   const [newExReps, setNewExReps] = useState("10-12");
   const [newExWeight, setNewExWeight] = useState("20");
   const [newExRest, setNewExRest] = useState("60");
 
-  // Painel de conclusao de sessao
+  // Painel de conclusão de sessão
   const [showLogPanel, setShowLogPanel] = useState(false);
   const [sessionDurationMin, setSessionDurationMin] = useState("45");
   const [sessionNotes, setSessionNotes] = useState("");
@@ -338,22 +339,22 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
       {/* Coluna esquerda: lista de fichas */}
-      <aside className="flex flex-col gap-3 lg:col-span-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#9898AD]">
+      <aside className="flex flex-col gap-4 rounded-3xl bg-[#15151E] p-5 lg:col-span-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#9898AD]">
             Minhas Fichas ({plans.length})
           </h3>
-          <button
-            type="button"
+          <LiquidGlassButton
+            variant="emerald"
             onClick={handleStartNewPlan}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3 py-1.5 text-[12px] font-medium text-emerald-300 transition-colors duration-150 hover:bg-emerald-500/20 active:scale-95"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Nova ficha</span>
-          </button>
+          </LiquidGlassButton>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2.5">
           {plans.map((plan) => {
             const active = !isCreatingNew && selectedPlanId === plan.id;
             const vol = calculatePlanVolume(plan.exercises);
@@ -362,30 +363,34 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                 key={plan.id}
                 type="button"
                 onClick={() => handleSelectPlan(plan)}
-                className={`flex flex-col gap-1 rounded-2xl border p-3.5 text-left transition-colors duration-150 ${
+                className={`group flex cursor-pointer flex-col gap-1.5 rounded-2xl p-4 text-left transition-all duration-150 ${
                   active
-                    ? "border-emerald-400/45 bg-emerald-500/10"
-                    : "border-white/[0.07] bg-[#111119] hover:border-white/15 hover:bg-[#151520]"
+                    ? "bg-emerald-500/14 ring-1 ring-emerald-400/35"
+                    : "bg-[#1C1C26] hover:bg-[#222230]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-[13.5px] font-semibold text-[#F4F4F8]">
                     {plan.name}
                   </span>
-                  <Dumbbell
-                    className={`h-3.5 w-3.5 shrink-0 ${
-                      active ? "text-emerald-300" : "text-[#6E6E85]"
+                  <div
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                      active
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "bg-white/[0.05] text-[#7D7D95] group-hover:text-[#D4D4E4]"
                     }`}
-                  />
+                  >
+                    <Dumbbell className="h-3.5 w-3.5" />
+                  </div>
                 </div>
-                <div className="tabular-nums flex items-center gap-2 text-[11.5px] text-[#8E8EA6]">
+                <div className="tabular-nums flex items-center gap-2 text-[11.5px] text-[#9292AA]">
                   <span>
                     {plan.exercises.length}{" "}
                     {plan.exercises.length === 1 ? "exercício" : "exercícios"}
                   </span>
                   {vol > 0 && (
                     <>
-                      <span>·</span>
+                      <span className="opacity-45">·</span>
                       <span>{formatWeightKg(vol)} est.</span>
                     </>
                   )}
@@ -395,8 +400,8 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
           })}
 
           {plans.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-white/10 bg-[#101018] p-4">
-              <p className="text-[12.5px] font-medium text-[#D6D6E4]">
+            <div className="rounded-2xl bg-[#1B1B25] p-4">
+              <p className="text-[12.5px] font-medium text-[#DCDCE8]">
                 Comece com um modelo pronto ou crie do zero:
               </p>
               <div className="mt-3 flex flex-col gap-2">
@@ -406,7 +411,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                     type="button"
                     disabled={busy}
                     onClick={() => void handleCreateFromTemplate(tpl)}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2 text-left text-[12px] text-[#DCDCE8] transition-colors duration-150 hover:border-emerald-400/40 hover:bg-emerald-500/10 disabled:opacity-50"
+                    className="flex cursor-pointer items-center justify-between gap-2 rounded-xl bg-white/[0.04] px-3.5 py-2.5 text-left text-[12.5px] text-[#E4E4F0] transition-colors duration-150 hover:bg-emerald-500/14 hover:text-emerald-200 disabled:opacity-50"
                   >
                     <span className="truncate">{tpl.name}</span>
                     <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
@@ -419,10 +424,13 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
       </aside>
 
       {/* Coluna direita: editor da ficha selecionada */}
-      <section className="flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-[#111119] p-5 lg:col-span-8">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] pb-4">
+      <section className="flex flex-col gap-5 rounded-3xl bg-[#15151E] p-6 lg:col-span-8">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <label htmlFor="gym-plan-name" className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#7D7D95]">
+            <label
+              htmlFor="gym-plan-name"
+              className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8888A0]"
+            >
               {isCreatingNew ? "Nova ficha de musculação" : "Editando ficha"}
             </label>
             <input
@@ -431,29 +439,29 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
               value={planName}
               onChange={(e) => setPlanName(e.target.value)}
               placeholder="Ex.: Treino A — Peito & Tríceps"
-              className="mt-1 w-full rounded-xl border border-white/[0.08] bg-[#0A0A10] px-3.5 py-2 text-[14.5px] font-semibold text-[#F4F4F8] placeholder-[#5F5F75] outline-none focus:border-emerald-400/50"
+              className="mt-1.5 w-full rounded-2xl bg-[#1E1E29] px-4 py-2.5 text-[15px] font-semibold text-[#F4F4F8] placeholder-[#68687F] outline-none transition-shadow focus:ring-2 focus:ring-emerald-400/40"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-5">
-            <button
-              type="button"
+          <div className="flex flex-wrap items-center gap-2">
+            <LiquidGlassButton
+              variant="accent"
               onClick={handleLaunchStopwatch}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/35 bg-violet-500/14 px-3 py-2 text-[12px] font-medium text-violet-200 transition-colors duration-150 hover:bg-violet-500/22 active:scale-95"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[12px] font-medium"
             >
               <Play className="h-3.5 w-3.5" />
               <span>Cronômetro na Ilha</span>
-            </button>
+            </LiquidGlassButton>
 
-            <button
-              type="button"
+            <LiquidGlassButton
+              variant="emerald"
               disabled={busy}
               onClick={() => void handleSavePlan()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-[12px] font-semibold text-[#06130E] transition-opacity duration-150 hover:opacity-90 active:scale-95 disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[12px] font-semibold"
             >
               <Save className="h-3.5 w-3.5" />
               <span>Salvar ficha</span>
-            </button>
+            </LiquidGlassButton>
 
             {!isCreatingNew && selectedPlan && (
               <button
@@ -462,7 +470,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                 onClick={() => void handleDeletePlan()}
                 aria-label="Excluir ficha"
                 title="Excluir ficha"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-[#9A9AB0] transition-colors duration-150 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 active:scale-95 disabled:opacity-50"
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/[0.05] text-[#9A9AB0] transition-colors duration-150 hover:bg-rose-500/16 hover:text-rose-300 active:scale-95 disabled:opacity-50"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -470,28 +478,31 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
           </div>
         </div>
 
-        {/* Observacoes da ficha + resumo */}
+        {/* Observações da ficha + resumo */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <input
             type="text"
             value={planNotes}
             onChange={(e) => setPlanNotes(e.target.value)}
             placeholder="Observações da ficha (ex.: aquecimento, cadência, técnicas)..."
-            className="flex-1 rounded-xl border border-white/[0.07] bg-[#0B0B12] px-3 py-2 text-[12.5px] text-[#D8D8E6] placeholder-[#64647B] outline-none focus:border-white/20"
+            className="flex-1 rounded-2xl bg-[#1C1C26] px-4 py-2.5 text-[12.5px] text-[#DCE0EC] placeholder-[#68687F] outline-none transition-shadow focus:ring-2 focus:ring-white/15"
           />
-          <div className="flex items-center gap-2">
-            <span className="tabular-nums rounded-xl border border-white/[0.07] bg-[#0B0B12] px-3 py-2 text-[12px] text-[#A2A2B8]">
-              Volume: <strong className="text-[#F4F4F8]">{formatWeightKg(estimatedVolume)}</strong>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="tabular-nums rounded-full bg-[#1C1C26] px-3.5 py-2 text-[12px] text-[#A2A2B8]">
+              Volume:{" "}
+              <strong className="font-semibold text-[#F4F4F8]">
+                {formatWeightKg(estimatedVolume)}
+              </strong>
             </span>
-            <button
-              type="button"
+            <LiquidGlassButton
+              variant="clear"
               disabled={exercises.length === 0 || busy}
               onClick={handleOpenLogPanel}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/12 px-3 py-2 text-[12px] font-medium text-emerald-200 transition-colors duration-150 hover:bg-emerald-500/20 active:scale-95 disabled:opacity-40"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[12px] font-medium"
             >
-              <CheckCircle2 className="h-3.5 w-3.5" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
               <span>Registrar sessão</span>
-            </button>
+            </LiquidGlassButton>
           </div>
         </div>
 
@@ -499,21 +510,21 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
         {feedback && (
           <div
             role="status"
-            className={`rounded-xl border px-3.5 py-2 text-[12.5px] ${
+            className={`rounded-2xl px-4 py-2.5 text-[12.5px] ${
               feedback.kind === "ok"
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-                : "border-rose-500/35 bg-rose-500/10 text-rose-200"
+                ? "bg-emerald-500/12 text-emerald-200"
+                : "bg-rose-500/12 text-rose-200"
             }`}
           >
             {feedback.text}
           </div>
         )}
 
-        {/* Painel expansivel para registrar sessao concluida */}
+        {/* Painel expansível para registrar sessão concluída */}
         {showLogPanel && (
-          <div className="rounded-2xl border border-emerald-500/30 bg-[#0C1513] p-4">
+          <div className="rounded-2xl bg-[#12201C] p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-[13.5px] font-semibold text-emerald-200">
+              <h4 className="text-[14px] font-semibold text-emerald-200">
                 Concluir e registrar sessão no histórico
               </h4>
               <label className="inline-flex items-center gap-2 text-[12px] text-[#B8D8CE]">
@@ -524,18 +535,18 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                   max={360}
                   value={sessionDurationMin}
                   onChange={(e) => setSessionDurationMin(e.target.value)}
-                  className="tabular-nums w-20 rounded-lg border border-white/15 bg-[#090E0D] px-2.5 py-1 text-[12.5px] text-[#F4F4F8] outline-none"
+                  className="tabular-nums w-20 rounded-xl bg-black/30 px-3 py-1.5 text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-emerald-400/40"
                 />
               </label>
             </div>
 
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {exercises.map((ex) => (
                 <div
                   key={ex.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-black/25 px-3 py-2"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-black/25 px-3.5 py-2.5"
                 >
-                  <span className="truncate text-[12px] text-[#E4E4F0]">{ex.name}</span>
+                  <span className="truncate text-[12.5px] text-[#E4E4F0]">{ex.name}</span>
                   <div className="flex items-center gap-1.5">
                     <input
                       type="number"
@@ -546,7 +557,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                       onChange={(e) =>
                         setSessionWeights((prev) => ({ ...prev, [ex.id]: e.target.value }))
                       }
-                      className="tabular-nums w-18 rounded-lg border border-white/15 bg-[#0A0A10] px-2 py-1 text-right text-[12px] text-[#F4F4F8] outline-none"
+                      className="tabular-nums w-18 rounded-lg bg-white/[0.07] px-2 py-1 text-right text-[12px] text-[#F4F4F8] outline-none"
                     />
                     <span className="text-[11px] text-[#8E8EA6]">kg</span>
                   </div>
@@ -554,7 +565,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
               ))}
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-[#B8D8CE]">
                 <input
                   type="checkbox"
@@ -565,30 +576,30 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                 <span>Atualizar cargas padrão na ficha</span>
               </label>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
                   value={sessionNotes}
                   onChange={(e) => setSessionNotes(e.target.value)}
                   placeholder="Nota da sessão (opcional)"
-                  className="w-48 rounded-lg border border-white/10 bg-[#0A0A10] px-2.5 py-1.5 text-[12px] text-[#E4E4F0] placeholder-[#68687F] outline-none"
+                  className="w-48 rounded-xl bg-black/30 px-3 py-1.5 text-[12px] text-[#E4E4F0] placeholder-[#68687F] outline-none"
                 />
-                <button
-                  type="button"
+                <LiquidGlassButton
+                  variant="emerald"
                   disabled={busy}
                   onClick={() => void handleConfirmSessionLog()}
-                  className="rounded-xl bg-emerald-500 px-3.5 py-1.5 text-[12px] font-semibold text-[#06130E] transition-opacity hover:opacity-90 active:scale-95 disabled:opacity-50"
+                  className="inline-flex h-9 items-center rounded-full px-4 text-[12px] font-semibold"
                 >
                   Confirmar registro
-                </button>
+                </LiquidGlassButton>
               </div>
             </div>
           </div>
         )}
 
-        {/* Lista de exercicios */}
+        {/* Lista de exercícios */}
         <div className="flex flex-col gap-2">
-          <div className="hidden grid-cols-12 gap-2 px-3 text-[11px] font-medium uppercase tracking-[0.05em] text-[#72728A] md:grid">
+          <div className="hidden grid-cols-12 gap-2 px-3.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#787890] md:grid">
             <span className="col-span-4">Exercício</span>
             <span className="col-span-1 text-center">Séries</span>
             <span className="col-span-2 text-center">Reps</span>
@@ -600,14 +611,14 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
           {exercises.map((ex, index) => (
             <div
               key={ex.id}
-              className="grid grid-cols-1 items-center gap-2 rounded-xl border border-white/[0.06] bg-[#0C0C14] px-3 py-2.5 md:grid-cols-12"
+              className="grid grid-cols-1 items-center gap-2 rounded-2xl bg-[#1B1B25] px-3.5 py-2.5 transition-colors hover:bg-[#20202D] md:grid-cols-12"
             >
               <input
                 type="text"
                 aria-label="Nome do exercício"
                 value={ex.name}
                 onChange={(e) => handleUpdateExercise(ex.id, "name", e.target.value)}
-                className="rounded-lg border border-transparent bg-transparent px-2 py-1 text-[13px] font-medium text-[#F4F4F8] outline-none focus:border-white/15 focus:bg-[#12121D] md:col-span-4"
+                className="rounded-xl bg-transparent px-2.5 py-1.5 text-[13px] font-medium text-[#F4F4F8] outline-none focus:bg-[#262635] md:col-span-4"
               />
 
               <input
@@ -619,7 +630,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                 onChange={(e) =>
                   handleUpdateExercise(ex.id, "sets", Number.parseInt(e.target.value, 10) || 1)
                 }
-                className="tabular-nums rounded-lg border border-white/[0.08] bg-[#12121B] px-2 py-1 text-center text-[12.5px] text-[#E4E4F0] outline-none md:col-span-1"
+                className="tabular-nums rounded-xl bg-[#242432] px-2 py-1.5 text-center text-[12.5px] text-[#E8E8F4] outline-none focus:ring-2 focus:ring-emerald-400/35 md:col-span-1"
               />
 
               <input
@@ -627,7 +638,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                 aria-label={`Repetições ${ex.name}`}
                 value={ex.reps}
                 onChange={(e) => handleUpdateExercise(ex.id, "reps", e.target.value)}
-                className="tabular-nums rounded-lg border border-white/[0.08] bg-[#12121B] px-2 py-1 text-center text-[12.5px] text-[#E4E4F0] outline-none md:col-span-2"
+                className="tabular-nums rounded-xl bg-[#242432] px-2 py-1.5 text-center text-[12.5px] text-[#E8E8F4] outline-none focus:ring-2 focus:ring-emerald-400/35 md:col-span-2"
               />
 
               <input
@@ -638,7 +649,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                 value={ex.weightKg}
                 onChange={(e) => handleUpdateExercise(ex.id, "weightKg", e.target.value)}
                 placeholder="0"
-                className="tabular-nums rounded-lg border border-white/[0.08] bg-[#12121B] px-2 py-1 text-center text-[12.5px] text-[#E4E4F0] outline-none md:col-span-2"
+                className="tabular-nums rounded-xl bg-[#242432] px-2 py-1.5 text-center text-[12.5px] text-[#E8E8F4] outline-none focus:ring-2 focus:ring-emerald-400/35 md:col-span-2"
               />
 
               <input
@@ -655,7 +666,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                     Number.parseInt(e.target.value, 10) || 60
                   )
                 }
-                className="tabular-nums rounded-lg border border-white/[0.08] bg-[#12121B] px-1.5 py-1 text-center text-[12.5px] text-[#E4E4F0] outline-none md:col-span-1"
+                className="tabular-nums rounded-xl bg-[#242432] px-1.5 py-1.5 text-center text-[12.5px] text-[#E8E8F4] outline-none focus:ring-2 focus:ring-emerald-400/35 md:col-span-1"
               />
 
               <div className="flex items-center justify-end gap-1 md:col-span-2">
@@ -664,7 +675,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                   onClick={() => handleLaunchRest(ex)}
                   title={`Iniciar descanso de ${ex.restSeconds}s na Ilha`}
                   aria-label={`Iniciar descanso de ${ex.restSeconds}s para ${ex.name}`}
-                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/12 px-2 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/22 active:scale-95"
+                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full bg-emerald-500/16 px-2.5 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/26 active:scale-95"
                 >
                   <Timer className="h-3 w-3" />
                   <span className="tabular-nums">{ex.restSeconds}s</span>
@@ -675,7 +686,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                   onClick={() => handleMoveExercise(index, -1)}
                   disabled={index === 0}
                   aria-label={`Mover ${ex.name} para cima`}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7E7E96] hover:bg-white/[0.07] hover:text-[#F4F4F8] disabled:opacity-25"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#7E7E96] hover:bg-white/[0.08] hover:text-[#F4F4F8] disabled:opacity-25"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                 </button>
@@ -684,7 +695,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                   onClick={() => handleMoveExercise(index, 1)}
                   disabled={index === exercises.length - 1}
                   aria-label={`Mover ${ex.name} para baixo`}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7E7E96] hover:bg-white/[0.07] hover:text-[#F4F4F8] disabled:opacity-25"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#7E7E96] hover:bg-white/[0.08] hover:text-[#F4F4F8] disabled:opacity-25"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>
@@ -692,7 +703,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                   type="button"
                   onClick={() => handleRemoveExercise(ex.id)}
                   aria-label={`Remover ${ex.name}`}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7E7E96] hover:bg-rose-500/12 hover:text-rose-300"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#7E7E96] hover:bg-rose-500/16 hover:text-rose-300"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -701,15 +712,15 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
           ))}
 
           {exercises.length === 0 && (
-            <div className="rounded-xl border border-dashed border-white/[0.08] py-6 text-center text-[12.5px] text-[#7D7D95]">
+            <div className="rounded-2xl bg-[#1A1A24] py-8 text-center text-[12.5px] text-[#84849C]">
               Nenhum exercício adicionado ainda. Use o formulário abaixo para montar sua ficha.
             </div>
           )}
         </div>
 
-        {/* Formulario inline: adicionar novo exercicio */}
-        <div className="rounded-xl border border-white/[0.07] bg-[#0B0B12] p-3.5">
-          <p className="mb-2.5 text-[11.5px] font-medium uppercase tracking-[0.05em] text-[#8A8AA2]">
+        {/* Formulário inline: adicionar novo exercício */}
+        <div className="rounded-2xl bg-[#1B1B25] p-4">
+          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-[#8A8AA2]">
             Adicionar exercício
           </p>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-12">
@@ -724,7 +735,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
                 }
               }}
               placeholder="Nome (ex.: Supino Reto)"
-              className="col-span-2 rounded-lg border border-white/[0.08] bg-[#12121B] px-3 py-2 text-[12.5px] text-[#F4F4F8] placeholder-[#65657C] outline-none focus:border-emerald-400/50 md:col-span-4"
+              className="col-span-2 rounded-xl bg-[#242432] px-3.5 py-2 text-[12.5px] text-[#F4F4F8] placeholder-[#6B6B82] outline-none focus:ring-2 focus:ring-emerald-400/40 md:col-span-4"
             />
             <input
               type="number"
@@ -733,7 +744,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
               onChange={(e) => setNewExSets(e.target.value)}
               placeholder="Séries"
               aria-label="Séries do novo exercício"
-              className="tabular-nums rounded-lg border border-white/[0.08] bg-[#12121B] px-2.5 py-2 text-center text-[12.5px] text-[#F4F4F8] outline-none md:col-span-2"
+              className="tabular-nums rounded-xl bg-[#242432] px-2.5 py-2 text-center text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-emerald-400/40 md:col-span-2"
             />
             <input
               type="text"
@@ -741,7 +752,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
               onChange={(e) => setNewExReps(e.target.value)}
               placeholder="Reps"
               aria-label="Repetições do novo exercício"
-              className="tabular-nums rounded-lg border border-white/[0.08] bg-[#12121B] px-2.5 py-2 text-center text-[12.5px] text-[#F4F4F8] outline-none md:col-span-2"
+              className="tabular-nums rounded-xl bg-[#242432] px-2.5 py-2 text-center text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-emerald-400/40 md:col-span-2"
             />
             <input
               type="number"
@@ -751,7 +762,7 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
               onChange={(e) => setNewExWeight(e.target.value)}
               placeholder="Carga kg"
               aria-label="Carga do novo exercício"
-              className="tabular-nums rounded-lg border border-white/[0.08] bg-[#12121B] px-2.5 py-2 text-center text-[12.5px] text-[#F4F4F8] outline-none md:col-span-1"
+              className="tabular-nums rounded-xl bg-[#242432] px-2.5 py-2 text-center text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-emerald-400/40 md:col-span-1"
             />
             <input
               type="number"
@@ -761,12 +772,12 @@ export function GymTab({ plans, activeStopwatchSeconds, onChanged }: GymTabProps
               onChange={(e) => setNewExRest(e.target.value)}
               placeholder="Desc. s"
               aria-label="Descanso do novo exercício"
-              className="tabular-nums rounded-lg border border-white/[0.08] bg-[#12121B] px-2 py-2 text-center text-[12.5px] text-[#F4F4F8] outline-none md:col-span-1"
+              className="tabular-nums rounded-xl bg-[#242432] px-2.5 py-2 text-center text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-emerald-400/40 md:col-span-1"
             />
             <button
               type="button"
               onClick={handleAddExercise}
-              className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/14 px-3 py-2 text-[12px] font-medium text-emerald-200 transition-colors hover:bg-emerald-500/24 active:scale-95 md:col-span-2"
+              className="col-span-2 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-500/18 px-3 py-2 text-[12px] font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/28 active:scale-95 md:col-span-2"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Adicionar</span>
