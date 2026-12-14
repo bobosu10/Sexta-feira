@@ -14,6 +14,7 @@ import {
   Power,
   Save,
   Sparkles,
+  Sunrise,
   TrendingUp,
   Volume2,
   VolumeX,
@@ -264,12 +265,14 @@ interface ConfiguracoesViewProps {
   autostartBusy: boolean;
   autostartFeedback: string | null;
   muted: boolean;
+  morningBriefingEnabled: boolean;
   assistantMode: AssistantMode;
   aiConfig: AiConfig;
   aiSaveFeedback: string | null;
   notificationFeedback: string | null;
   onToggleAutostart: () => void;
   onToggleMuted: () => void;
+  onToggleMorningBriefing: () => void;
   onChangeMode: (mode: AssistantMode) => void;
   onUpdateAiConfig: (partial: Partial<AiConfig>) => void;
   onSaveAiConfig: () => void;
@@ -282,12 +285,14 @@ export function ConfiguracoesView({
   autostartBusy,
   autostartFeedback,
   muted,
+  morningBriefingEnabled,
   assistantMode,
   aiConfig,
   aiSaveFeedback,
   notificationFeedback,
   onToggleAutostart,
   onToggleMuted,
+  onToggleMorningBriefing,
   onChangeMode,
   onUpdateAiConfig,
   onSaveAiConfig,
@@ -372,6 +377,40 @@ export function ConfiguracoesView({
             <span
               className={`inline-block h-4 w-4 rounded-full bg-white transition-transform duration-150 ${
                 !muted ? "translate-x-6" : "translate-x-1"
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 p-5">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300">
+              <Sunrise className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-[14px] font-medium text-[#F4F4F8]">
+                Resumo proativo ao iniciar o app
+              </p>
+              <p className="mt-0.5 text-[12.5px] text-[#8888A0]">
+                A Sexta-Feira pergunta automaticamente se você quer um resumo do dia (clima,
+                agenda, treinos, finanças e mensagens) logo ao abrir.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-label="Resumo proativo ao iniciar o app"
+            aria-checked={morningBriefingEnabled}
+            onClick={onToggleMorningBriefing}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-150 ${
+              morningBriefingEnabled ? "bg-violet-500" : "bg-white/15"
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 rounded-full bg-white transition-transform duration-150 ${
+                morningBriefingEnabled ? "translate-x-6" : "translate-x-1"
               }`}
             />
           </button>

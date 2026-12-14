@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.17.1`  
+> **Versão atual:** `0.18.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -133,9 +133,9 @@
 - [x] Elevar o visual da aba **Financeiro** (visão geral, fluxo de caixa, orçamento e carteira) com cards modernos, métricas em destaque, ações em Liquid Glass e gráficos integrados ao tema escuro soft do Hub
 
 ## Etapa 17 — Briefing Proativo ao Iniciar o App ("Resumo para Começar o Dia") (`v0.18.0`) · *Complexidade: Baixa*
-- [ ] Ao iniciar o app (logo após a intro da Ilha Dinâmica), exibir a Sexta-Feira perguntando de forma amigável se você quer um **resumo de informações para começar o dia** com botões rápidos em Liquid Glass (`Quero o resumo` / `Agora não`)
-- [ ] Criar motor local `dailyBriefingService.ts` reunindo em segundos: **clima do dia** (Open-Meteo), **compromissos e tarefas de hoje** (Agenda), **treino sugerido / última atividade** (Treinos), **resumo financeiro/metas** (Financeiro), **mensagens não lidas** (WhatsApp) e espaço pronto para **e-mails importantes** (plugado automaticamente na Etapa 19)
-- [ ] Permitir gerar o resumo tanto no **Modo Sem IA** (instantâneo e gratuito) quanto refinado pelo **Modo Com IA**, com leitura opcional por voz (TTS) e opção nas Configurações para ativar/desativar a pergunta automática ao iniciar + testes automatizados (`pnpm verify`)
+- [x] Ao iniciar o app (logo após a intro da Ilha Dinâmica), exibir a Sexta-Feira perguntando de forma amigável se você quer um **resumo de informações para começar o dia** com botões rápidos em Liquid Glass (`Quero o resumo` / `Agora não`)
+- [x] Criar motor local `dailyBriefingService.ts` reunindo em segundos: **clima do dia** (Open-Meteo), **compromissos e tarefas de hoje** (Agenda), **treino sugerido / última atividade** (Treinos), **resumo financeiro/metas** (Financeiro), **mensagens não lidas** (WhatsApp) e espaço pronto para **e-mails importantes** (plugado automaticamente na Etapa 19)
+- [x] Permitir gerar o resumo tanto no **Modo Sem IA** (instantâneo e gratuito) quanto refinado pelo **Modo Com IA**, com leitura opcional por voz (TTS) e opção nas Configurações para ativar/desativar a pergunta automática ao iniciar + testes automatizados (`pnpm verify`)
 
 ## Etapa 18 — Integração Real e Testes ao Vivo das IAs (`v0.19.0`) · *Complexidade: Baixa–Média*
 - [ ] Validar e ativar de verdade as chamadas reais dos provedores de IA (Google Gemini, OpenAI, Anthropic Claude e compatíveis OpenAI como Groq/DeepSeek) com botão de **teste de conexão em 1 clique** e diagnóstico claro de erro/chave/cota

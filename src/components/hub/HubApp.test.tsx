@@ -142,6 +142,11 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     expect(mockSetSetting).toHaveBeenCalledWith("muted", "true");
     expect(mockBroadcastSettings).toHaveBeenCalledWith({ muted: true });
 
+    // 2b. Resumo proativo ao iniciar o app
+    await user.click(screen.getByRole("switch", { name: /Resumo proativo ao iniciar o app/i }));
+    expect(mockSetSetting).toHaveBeenCalledWith("morning_briefing_enabled", "false");
+    expect(mockBroadcastSettings).toHaveBeenCalledWith({ morningBriefingEnabled: false });
+
     // 3. Testar notificação nativa
     await user.click(screen.getByRole("button", { name: /Testar notificação/i }));
     await waitFor(() => {

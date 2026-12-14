@@ -46,6 +46,7 @@ export interface SyncedSettingsPayload {
   assistantMode?: AssistantMode;
   aiConfigUpdated?: boolean;
   mascotAppearanceUpdated?: boolean;
+  morningBriefingEnabled?: boolean;
 }
 
 export function isTauriRuntime(): boolean {

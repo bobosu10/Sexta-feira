@@ -8,6 +8,21 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.18.0] - 2026-12-13
+
+### Adicionado — Etapa 17: Briefing Proativo ao Iniciar o App ("Resumo para Começar o Dia")
+- **Motor local de Briefing Matinal (`src/lib/dailyBriefingService.ts` + `dailyBriefingService.test.ts`):**
+  - Reúne em paralelo **clima do dia** (Open-Meteo com timeout/fallback offline), **Agenda de hoje** (compromissos e tarefas pendentes), **Treino do dia** (alternando automaticamente em relação à última sessão), **Financeiro** (saldo do mês, carteira e metas), **WhatsApp** (mensagens não lidas) e encaixe modular pronto para **E-mail** (Etapa 19).
+  - Gera saudação contextual (`Bom dia` / `Boa tarde` / `Boa noite`) e texto pronto para leitura por voz (TTS).
+- **Cartão interativo de Briefing na Ilha Dinâmica (`src/components/island/IslandMorningBriefingView.tsx`, `DynamicIsland.tsx`):**
+  - Logo após a animação de introdução ao abrir o app (450 ms após acoplar), a Sexta-Feira pergunta automaticamente se você quer um **resumo de informações para começar o dia** com botões em Liquid Glass (`Quero o resumo` / `Agora não`).
+  - Ao aceitar, exibe o painel compacto com 4 cards clicáveis (Clima, Agenda, Treino, Financeiro), faixa de WhatsApp + E-mail, leitura por voz (`Ouvir` / `Parar`), botão de **Refinar com IA** (quando em modo IA na Nuvem com chave configurada) e atalho permanente `Resumo do Dia` (`Sunrise`) na barra superior da Ilha.
+- **Preferência persistida e sincronizada (`HubViews.tsx`, `HubApp.tsx`, `tauriBridge.ts`):**
+  - Novo toggle **Resumo proativo ao iniciar o app** em Configurações do Hub (`morning_briefing_enabled`, ativado por padrão), persistido no SQLite e sincronizado em tempo real com a Ilha Dinâmica.
+- **Cobertura de testes (`pnpm verify`):** 17 suítes / 69 testes Vitest (incluindo `dailyBriefingService.test.ts`, fluxo proativo completo em `DynamicIsland.test.tsx` e toggle em `HubApp.test.tsx`), build limpo e 11 testes Rust.
+
+---
+
 ## [0.17.1] - 2026-12-13
 
 ### Planejamento e Documentação

@@ -9,6 +9,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Sunrise,
   Timer,
   TrendingUp,
   Wrench,
@@ -28,6 +29,10 @@ import { MiniMascotSquad } from "@/components/mascot/MiniMascotSquad";
 import { IslandAiHomeView, getPowerSourceMeta } from "@/components/island/IslandAiHomeView";
 import { IslandChatAiSelector } from "@/components/island/IslandChatAiSelector";
 import { IslandIntroStage } from "@/components/island/IslandIntroStage";
+import {
+  IslandMorningBriefingView,
+  type MorningBriefingStage,
+} from "@/components/island/IslandMorningBriefingView";
 import { IslandSpotifyMiniPlayer } from "@/components/island/IslandSpotifyMiniPlayer";
 import { IslandWhatsAppView } from "@/components/island/IslandWhatsAppView";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
@@ -47,6 +52,11 @@ import {
 } from "@/lib/ai/aiConfig";
 import { runAssistantQuery } from "@/lib/ai/assistantOrchestrator";
 import { formatTimeHHMM } from "@/lib/agendaUtils";
+import {
+  buildDailyBriefing,
+  MORNING_BRIEFING_SETTING_KEY,
+  type DailyBriefingSnapshot,
+} from "@/lib/dailyBriefingService";
 import { getSetting, setSetting } from "@/lib/database";
 import { soundEngine } from "@/lib/soundEngine";
 import {
@@ -112,6 +122,7 @@ export function DynamicIsland() {
   const typingTimeoutRef = useRef<number | null>(null);
   const responseTimeoutRef = useRef<number | null>(null);
   const hubReturnTimeoutRef = useRef<number | null>(null);
+  const briefingPromptTimeoutRef = useRef<number | null>(null);
   const aiConfigVersionRef = useRef<number>(0);
   const expandedAtRef = useRef<number>(0);
   const summonedAtRef = useRef<number>(0);
@@ -127,10 +138,19 @@ export function DynamicIsland() {
   const isSummonedRef = useRef(false);
   const [isHubReturning, setIsHubReturning] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const [expandedView, setExpandedView] = useState<"home" | "chat" | "music" | "whatsapp">("chat");
+  const [expandedView, setExpandedView] = useState<
+    "home" | "chat" | "music" | "whatsapp" | "briefing"
+  >("chat");
   const [isHomeExpanded, setIsHomeExpanded] = useState(false);
   const [showLyrics, setShowLyrics] = useState(false);
   const [aiPickerOpen, setAiPickerOpen] = useState(false);
+  const morningBriefingEnabledRef = useRef(true);
+  const [briefingStage, setBriefingStage] = useState<MorningBriefingStage>("prompt");
+  const [briefingSnapshot, setBriefingSnapshot] = useState<DailyBriefingSnapshot | null>(null);
+  const [briefingLoading, setBriefingLoading] = useState(false);
+  const [briefingSpeaking, setBriefingSpeaking] = useState(false);
+  const [briefingAiSummary, setBriefingAiSummary] = useState<string | null>(null);
+  const [briefingAiRefining, setBriefingAiRefining] = useState(false);
   const [shortcutLabel, setShortcutLabel] = useState("Ctrl+Shift+Espaço");
   const [commandText, setCommandText] = useState("");
   const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
@@ -249,10 +269,12 @@ export function DynamicIsland() {
       const readVersion = aiConfigVersionRef.current;
       void Promise.all([
         getSetting("muted", "false"),
+        getSetting(MORNING_BRIEFING_SETTING_KEY, "true"),
         loadAiConfig(),
         getActiveShortcut(),
-      ]).then(([savedMuted, loadedAi, activeShortcut]) => {
+      ]).then(([savedMuted, savedMorningBriefing, loadedAi, activeShortcut]) => {
         setMuted(savedMuted === "true");
+        morningBriefingEnabledRef.current = savedMorningBriefing !== "false";
         if (aiConfigVersionRef.current === readVersion) {
           setAssistantMode(loadedAi.assistantMode);
           setAiConfig(loadedAi);
@@ -290,6 +312,9 @@ export function DynamicIsland() {
       }
       if (payload.mascotAppearanceUpdated) {
         void hydrateMascotAppearance();
+      }
+      if (typeof payload.morningBriefingEnabled === "boolean") {
+        morningBriefingEnabledRef.current = payload.morningBriefingEnabled;
       }
     }).then((fn) => {
       unlisten = fn;
@@ -338,7 +363,31 @@ export function DynamicIsland() {
     if (useAssistantStore.getState().mascotState === "waving") {
       setMascotState("idle", null);
     }
-  }, [setMascotState]);
+    if (briefingPromptTimeoutRef.current) {
+      window.clearTimeout(briefingPromptTimeoutRef.current);
+      briefingPromptTimeoutRef.current = null;
+    }
+    if (morningBriefingEnabledRef.current && !useAssistantStore.getState().isExpanded) {
+      briefingPromptTimeoutRef.current = window.setTimeout(() => {
+        briefingPromptTimeoutRef.current = null;
+        if (
+          !morningBriefingEnabledRef.current ||
+          useAssistantStore.getState().isExpanded ||
+          useAiActivityStore.getState().pendingPermission !== null
+        ) {
+          return;
+        }
+        setBriefingStage("prompt");
+        setBriefingAiSummary(null);
+        setExpandedView("briefing");
+        setShowLyrics(false);
+        setAiPickerOpen(false);
+        setIsHomeExpanded(false);
+        setExpanded(true);
+        soundEngine.play("open", useAssistantStore.getState().muted);
+      }, 450);
+    }
+  }, [setExpanded, setMascotState]);
 
   // Cancela a intro imediatamente caso a ilha seja expandida e registra instante da abertura
   useEffect(() => {
@@ -417,6 +466,9 @@ export function DynamicIsland() {
     hasActiveSpotify,
     isSpotifyPlayingCompact,
     lastReply,
+    briefingStage,
+    briefingSnapshot,
+    briefingAiSummary,
   ]);
 
   const clearTransientAlert = useCallback(() => {
@@ -442,6 +494,12 @@ export function DynamicIsland() {
   );
 
   const handleClose = useCallback(() => {
+    if (briefingPromptTimeoutRef.current) {
+      window.clearTimeout(briefingPromptTimeoutRef.current);
+      briefingPromptTimeoutRef.current = null;
+    }
+    voiceEngine.stopSpeaking();
+    setBriefingSpeaking(false);
     setExpanded(false);
     setExpandedView("chat");
     setIsHomeExpanded(false);
@@ -460,6 +518,10 @@ export function DynamicIsland() {
     let unlistenToggle: (() => void) | null = null;
 
     const applySummonState = (show: boolean) => {
+      if (briefingPromptTimeoutRef.current) {
+        window.clearTimeout(briefingPromptTimeoutRef.current);
+        briefingPromptTimeoutRef.current = null;
+      }
       setIsIntroPlaying(false);
       setIsHubReturning(false);
       const curr = useAssistantStore.getState();
@@ -584,6 +646,7 @@ export function DynamicIsland() {
     return () => {
       if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
       if (responseTimeoutRef.current) window.clearTimeout(responseTimeoutRef.current);
+      if (briefingPromptTimeoutRef.current) window.clearTimeout(briefingPromptTimeoutRef.current);
       voiceEngine.stopListening(true);
       voiceEngine.stopSpeaking();
     };
@@ -591,6 +654,10 @@ export function DynamicIsland() {
 
   const handleOpen = () => {
     if (isExpanded) return;
+    if (briefingPromptTimeoutRef.current) {
+      window.clearTimeout(briefingPromptTimeoutRef.current);
+      briefingPromptTimeoutRef.current = null;
+    }
     setIsIntroPlaying(false);
     setIsHubReturning(false);
     if (mascotState === "waving") {
@@ -627,7 +694,66 @@ export function DynamicIsland() {
     void launchHub("inicio");
   };
 
-  const handleSwitchView = (nextView: "home" | "chat" | "music" | "whatsapp") => {
+  const loadMorningBriefing = useCallback(
+    async (autoSpeak = false) => {
+      setBriefingLoading(true);
+      try {
+        const snap = await buildDailyBriefing({
+          weatherCity: aiConfig.weatherCity,
+        });
+        setBriefingSnapshot(snap);
+        if (autoSpeak && aiConfig.voiceOutputEnabled && !useAssistantStore.getState().muted) {
+          setBriefingSpeaking(true);
+          voiceEngine.speak(snap.spokenText, false);
+        }
+      } finally {
+        setBriefingLoading(false);
+      }
+    },
+    [aiConfig.weatherCity, aiConfig.voiceOutputEnabled]
+  );
+
+  const handleAcceptBriefing = () => {
+    setBriefingStage("summary");
+    setBriefingAiSummary(null);
+    soundEngine.play("success", muted);
+    void loadMorningBriefing(true);
+  };
+
+  const handleToggleBriefingSpeak = () => {
+    if (!briefingSnapshot) return;
+    if (briefingSpeaking) {
+      voiceEngine.stopSpeaking();
+      setBriefingSpeaking(false);
+      soundEngine.play("tick", muted);
+      return;
+    }
+    const textToSpeak = briefingAiSummary || briefingSnapshot.spokenText;
+    setBriefingSpeaking(true);
+    voiceEngine.speak(textToSpeak, false);
+  };
+
+  const handleRefineBriefingWithAi = async () => {
+    if (!briefingSnapshot || assistantMode !== "cloud-ai" || !aiConfig.apiKey.trim()) return;
+    setBriefingAiRefining(true);
+    soundEngine.play("tick", muted);
+    try {
+      const prompt = `Crie um resumo matinal conciso, acolhedor e motivador em português (máximo 3 frases) usando exatamente estes dados reais do dia: ${briefingSnapshot.spokenText}`;
+      const result = await runAssistantQuery(prompt, {
+        ...aiConfig,
+        assistantMode: "cloud-ai",
+      });
+      setBriefingAiSummary(result.reply);
+      soundEngine.play("success", useAssistantStore.getState().muted);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Não foi possível refinar o resumo com IA.";
+      setBriefingAiSummary(msg);
+    } finally {
+      setBriefingAiRefining(false);
+    }
+  };
+
+  const handleSwitchView = (nextView: "home" | "chat" | "music" | "whatsapp" | "briefing") => {
     if (nextView === "music" && !hasActiveSpotify) {
       handleQuickTab("spotify");
       return;
@@ -639,6 +765,12 @@ export function DynamicIsland() {
           void syncWhatsAppGowa(true);
         }
       });
+    }
+    if (nextView === "briefing") {
+      setBriefingStage("summary");
+      if (!briefingSnapshot && !briefingLoading) {
+        void loadMorningBriefing(false);
+      }
     }
     if (nextView !== "music") setShowLyrics(false);
     if (nextView !== "chat") setAiPickerOpen(false);
@@ -959,7 +1091,9 @@ export function DynamicIsland() {
                   ? "home"
                   : expandedView === "whatsapp"
                     ? "whatsapp"
-                    : "chat"
+                    : expandedView === "briefing"
+                      ? "briefing"
+                      : "chat"
               : "compact"
           }
           data-docked="top-notch"
@@ -1261,6 +1395,21 @@ export function DynamicIsland() {
                       }`}
                     >
                       <SolidChatIcon className="h-[16px] w-[16px]" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchView("briefing")}
+                      aria-pressed={expandedView === "briefing"}
+                      title="Resumo do Dia"
+                      aria-label="Resumo do Dia"
+                      className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
+                        expandedView === "briefing"
+                          ? "bg-amber-400/20 text-amber-200"
+                          : "text-white/55 hover:bg-white/[0.09] hover:text-amber-200"
+                      }`}
+                    >
+                      <Sunrise className="h-[16px] w-[16px]" />
                     </button>
                   </div>
 
@@ -1589,6 +1738,26 @@ export function DynamicIsland() {
                       });
                     }}
                     onOpenHubWhatsApp={() => handleQuickTab("whatsapp")}
+                  />
+                ) : expandedView === "briefing" ? (
+                  <IslandMorningBriefingView
+                    key="view-briefing"
+                    stage={briefingStage}
+                    snapshot={briefingSnapshot}
+                    loading={briefingLoading}
+                    speaking={briefingSpeaking}
+                    aiSummary={briefingAiSummary}
+                    aiRefining={briefingAiRefining}
+                    assistantMode={assistantMode}
+                    canRefineWithAi={assistantMode === "cloud-ai" && Boolean(aiConfig.apiKey.trim())}
+                    onAccept={handleAcceptBriefing}
+                    onDecline={handleClose}
+                    onRefresh={() => void loadMorningBriefing(false)}
+                    onToggleSpeak={handleToggleBriefingSpeak}
+                    onRefineWithAi={() => void handleRefineBriefingWithAi()}
+                    onOpenHubTab={(tab) => handleQuickTab(tab)}
+                    onOpenWhatsAppView={() => handleSwitchView("whatsapp")}
+                    onOpenChatView={() => handleSwitchView("chat")}
                   />
                 ) : (
                   <motion.div

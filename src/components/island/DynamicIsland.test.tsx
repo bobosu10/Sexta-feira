@@ -942,4 +942,44 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     expect(mockOpenHubWindow).toHaveBeenCalledWith("whatsapp");
     useWhatsAppStore.setState({ syncGowa: originalSyncGowa });
   });
+
+  it("exibe pergunta proativa de resumo matinal ao concluir a intro, gera o resumo e permite fechar", async () => {
+    const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
+    try {
+      const user = userEvent.setup();
+      useAssistantStore.setState({ mascotState: "waving", isExpanded: false });
+      render(<DynamicIsland />);
+      const baseTime = gsap.globalTimeline.time();
+
+      // Conclui a intro -> entra no compacto e agenda a pergunta proativa (450ms)
+      act(() => {
+        gsap.globalTimeline.time(baseTime + 6.5, false);
+      });
+
+      const prompt = await screen.findByTestId(
+        "island-morning-briefing-prompt",
+        {},
+        { timeout: 2500 }
+      );
+      expect(within(prompt).getByText(/Quer um resumo/i)).toBeInTheDocument();
+
+      // Aceita gerar o resumo
+      await user.click(within(prompt).getByRole("button", { name: /Quero o resumo/i }));
+      const summary = await screen.findByTestId("island-morning-briefing-summary");
+      await waitFor(() => {
+        expect(within(summary).getByText(/Agenda hoje/i)).toBeInTheDocument();
+        expect(within(summary).getByText(/Treino do dia/i)).toBeInTheDocument();
+        expect(within(summary).getByText(/Financeiro/i)).toBeInTheDocument();
+        expect(within(summary).getByText(/E-mail · Etapa 19/i)).toBeInTheDocument();
+      });
+
+      // Concluir recolhe de volta para o modo compacto
+      await user.click(within(summary).getByRole("button", { name: /Concluir/i }));
+      expect(useAssistantStore.getState().isExpanded).toBe(false);
+    } finally {
+      getContextSpy.mockRestore();
+      fetchSpy.mockRestore();
+    }
+  });
 });

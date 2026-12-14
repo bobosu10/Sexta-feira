@@ -7,6 +7,7 @@ import {
   saveAiConfig,
   type AiConfig,
 } from "@/lib/ai/aiConfig";
+import { MORNING_BRIEFING_SETTING_KEY } from "@/lib/dailyBriefingService";
 import {
   getDashboardCounts,
   getSetting,
@@ -60,6 +61,7 @@ export function HubApp({ initialTab }: HubAppProps) {
   const [autostartEnabled, setAutostartState] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
   const [autostartFeedback, setAutostartFeedback] = useState<string | null>(null);
+  const [morningBriefingEnabled, setMorningBriefingEnabled] = useState(true);
   const [notificationFeedback, setNotificationFeedback] = useState<string | null>(null);
   const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
   const [aiSaveFeedback, setAiSaveFeedback] = useState<string | null>(null);
@@ -69,11 +71,12 @@ export function HubApp({ initialTab }: HubAppProps) {
   const refreshData = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [ver, dbCounts, autoOn, savedMuted, loadedAi] = await Promise.all([
+      const [ver, dbCounts, autoOn, savedMuted, savedMorningBriefing, loadedAi] = await Promise.all([
         getAppVersion(),
         getDashboardCounts(),
         getAutostartEnabled(),
         getSetting("muted", "false"),
+        getSetting(MORNING_BRIEFING_SETTING_KEY, "true"),
         loadAiConfig(),
         hydrateMascotAppearance(),
       ]);
@@ -82,6 +85,7 @@ export function HubApp({ initialTab }: HubAppProps) {
       setCounts(dbCounts);
       setAutostartState(autoOn);
       setMuted(savedMuted === "true");
+      setMorningBriefingEnabled(savedMorningBriefing !== "false");
       setAssistantMode(loadedAi.assistantMode);
       setAiConfig(loadedAi);
     } finally {
@@ -123,6 +127,9 @@ export function HubApp({ initialTab }: HubAppProps) {
     });
     void onSettingsUpdated((payload) => {
       if (typeof payload.muted === "boolean") setMuted(payload.muted);
+      if (typeof payload.morningBriefingEnabled === "boolean") {
+        setMorningBriefingEnabled(payload.morningBriefingEnabled);
+      }
       if (payload.assistantMode) setAssistantMode(payload.assistantMode);
       if (payload.mascotAppearanceUpdated) void hydrateMascotAppearance();
     }).then((fn) => {
@@ -173,6 +180,14 @@ export function HubApp({ initialTab }: HubAppProps) {
     await setSetting("muted", String(nextMuted));
     await broadcastSettings({ muted: nextMuted });
     if (!nextMuted) soundEngine.play("tick", false);
+  };
+
+  const handleToggleMorningBriefing = async () => {
+    const nextEnabled = !morningBriefingEnabled;
+    setMorningBriefingEnabled(nextEnabled);
+    await setSetting(MORNING_BRIEFING_SETTING_KEY, String(nextEnabled));
+    await broadcastSettings({ morningBriefingEnabled: nextEnabled });
+    soundEngine.play("tick", muted);
   };
 
   const handleChangeMode = async (mode: AssistantMode) => {
@@ -293,12 +308,14 @@ export function HubApp({ initialTab }: HubAppProps) {
                   autostartBusy={autostartBusy}
                   autostartFeedback={autostartFeedback}
                   muted={muted}
+                  morningBriefingEnabled={morningBriefingEnabled}
                   assistantMode={assistantMode}
                   aiConfig={aiConfig}
                   aiSaveFeedback={aiSaveFeedback}
                   notificationFeedback={notificationFeedback}
                   onToggleAutostart={() => void handleToggleAutostart()}
                   onToggleMuted={() => void handleToggleMuted()}
+                  onToggleMorningBriefing={() => void handleToggleMorningBriefing()}
                   onChangeMode={(m) => void handleChangeMode(m)}
                   onUpdateAiConfig={handleUpdateAiConfig}
                   onSaveAiConfig={() => void handleSaveAiConfig()}
