@@ -656,6 +656,24 @@ fn build_migrations() -> Vec<Migration> {
         "#,
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 6,
+            description: "create_ai_chat_messages_table",
+            sql: r#"
+            CREATE TABLE IF NOT EXISTS ai_chat_messages (
+                id TEXT PRIMARY KEY,
+                role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
+                content TEXT NOT NULL,
+                provider TEXT NOT NULL DEFAULT 'no-ai',
+                model TEXT NOT NULL DEFAULT '',
+                executed_tools TEXT NOT NULL DEFAULT '[]',
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_ai_chat_messages_created_at
+                ON ai_chat_messages (created_at);
+        "#,
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -1221,7 +1239,7 @@ mod tests {
     #[test]
     fn migrations_include_all_core_tables() {
         let migrations = build_migrations();
-        assert_eq!(migrations.len(), 5);
+        assert_eq!(migrations.len(), 6);
         let sql_v1 = migrations[0].sql;
         for table in [
             "app_settings",
@@ -1264,5 +1282,11 @@ mod tests {
         for table in ["whatsapp_contacts", "whatsapp_messages"] {
             assert!(sql_v5.contains(table), "Tabela ausente na migracao v5: {table}");
         }
+
+        let sql_v6 = migrations[5].sql;
+        assert!(
+            sql_v6.contains("ai_chat_messages"),
+            "Tabela ausente na migracao v6: ai_chat_messages"
+        );
     }
 }

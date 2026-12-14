@@ -8,6 +8,23 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.19.0] - 2026-12-13
+
+### Adicionado — Etapa 18: Integração Real e Testes ao Vivo das IAs
+- **Hardening real dos provedores na nuvem (`src/lib/ai/cloudAiEngine.ts`):**
+  - **Google Gemini:** chave migrada da URL para o cabeçalho `x-goog-api-key`, filtro automático de blocos internos `{ thought: true }` para nunca vazar raciocínio na resposta final e calibração segura do `thinkingBudget` no `gemini-2.5-pro` (evitando erro HTTP 400 ao selecionar `off`).
+  - **Anthropic Claude:** adicionado cabeçalho obrigatório `anthropic-dangerous-direct-browser-access: true` para WebView2 e ativação seletiva de extended thinking apenas em modelos compatíveis (`claude-sonnet-4`, `claude-opus-4`, `claude-3-7-sonnet`), evitando rejeição em `claude-3-5-haiku`.
+  - **OpenAI & OpenAI-Compatível (Ollama / Groq / DeepSeek / OpenRouter):** `reasoning_effort` validado para `o1`/`o3`/`o4`/`gpt-5`/`deepseek-reasoner` + atalhos rápidos de configuração em 1 clique nas Configurações.
+- **Teste de conexão em 1 clique com diagnóstico claro (`testAiConnection`, `HubApp.tsx`, `HubViews.tsx`):**
+  - Novo botão Liquid Glass **Testar conexão** em Hub → Configurações medindo latência real em ms e classificando claramente erros de chave inválida (`401`/`403`), cota/rate-limit (`429`/`402`), modelo inexistente (`404`) ou ausência de internet.
+- **Histórico multi-turno no SQLite (migração v6 `ai_chat_messages`) + fallback transparente (`src-tauri/src/lib.rs`, `src/lib/ai/aiHistoryDb.ts`, `assistantOrchestrator.ts`):**
+  - Nova tabela `ai_chat_messages` no SQLite (14 tabelas totais) mantendo contexto real entre turnos de conversa e botão para limpar histórico nas Configurações.
+  - Fallback transparente para o **Modo Sem IA** sempre que o app estiver offline ou sem chave configurada no modo nuvem.
+- **Voz real + testes ponta a ponta (`src/lib/voiceEngine.ts`, `src/lib/ai/aiEngines.test.ts`, `HubApp.test.tsx`):**
+  - Transcrição Gemini atualizada para cabeçalho `x-goog-api-key` + filtro de pensamento e coberta junto aos 4 provedores, *tool calling*, níveis de pensamento, fallback e teste de conexão (`pnpm verify`: 72 testes Vitest + build + 11 testes Rust).
+
+---
+
 ## [0.18.0] - 2026-12-13
 
 ### Adicionado — Etapa 17: Briefing Proativo ao Iniciar o App ("Resumo para Começar o Dia")

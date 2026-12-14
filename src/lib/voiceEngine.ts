@@ -81,7 +81,7 @@ async function decodeBlobTo16kMono(blob: Blob): Promise<Float32Array> {
   }
 }
 
-async function transcribeWithCloudAi(
+export async function transcribeWithCloudAi(
   samples: Float32Array,
   aiConfig: AiConfig
 ): Promise<string | null> {
@@ -93,10 +93,13 @@ async function transcribeWithCloudAi(
 
   if (aiConfig.provider === "gemini") {
     const model = aiConfig.model.trim() || "gemini-2.5-flash";
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const res = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify({
         contents: [
           {
@@ -119,11 +122,12 @@ async function transcribeWithCloudAi(
     });
     if (!res.ok) return null;
     const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
     };
     const text =
       data.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text ?? "")
+        ?.filter((p) => !p.thought)
+        .map((p) => p.text ?? "")
         .join(" ")
         .trim() ?? "";
     return text;

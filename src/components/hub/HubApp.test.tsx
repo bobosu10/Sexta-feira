@@ -161,6 +161,12 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
 
     await user.selectOptions(screen.getByLabelText(/Provedor de IA/i), "openai");
     await user.click(screen.getByRole("button", { name: /^Alto$/i }));
+    await user.click(screen.getByRole("button", { name: /Testar conexão/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId("ai-connection-test-result")).toHaveTextContent(
+        /Informe sua chave de API/i
+      );
+    });
     await user.click(screen.getByRole("button", { name: /Salvar configurações de IA/i }));
     await waitFor(() => {
       expect(screen.getByText(/Configurações de Inteligência salvas/i)).toBeInTheDocument();

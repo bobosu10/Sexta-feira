@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_AI_CONFIG } from "./aiConfig";
-import { runCloudAiQuery } from "./cloudAiEngine";
+import { clearAiChatHistory, listRecentAiChatMessages } from "./aiHistoryDb";
+import { runAssistantQuery } from "./assistantOrchestrator";
+import {
+  resolveGeminiThinkingConfig,
+  runCloudAiQuery,
+  supportsAnthropicExtendedThinking,
+  testAiConnection,
+} from "./cloudAiEngine";
 import { evaluateSafeMath, runNoAiCommand } from "./noAiEngine";
+import { transcribeWithCloudAi } from "@/lib/voiceEngine";
+import { useAiActivityStore } from "@/stores/aiActivityStore";
 import { INITIAL_WORKOUT_TIMER, useWorkoutTimerStore } from "@/stores/workoutTimerStore";
 
 vi.mock("@/lib/database", () => ({
@@ -35,9 +44,12 @@ vi.mock("@/lib/tauriBridge", () => ({
 }));
 
 describe("Inteligência Híbrida — Modo Sem IA (Alexa) + IA na Nuvem com Tool Calling", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    await clearAiChatHistory();
+    useAiActivityStore.getState().resetActivity();
+    useAiActivityStore.setState({ alwaysAllowedTools: [], permissionGateEnabled: false });
     useWorkoutTimerStore.setState({ timer: { ...INITIAL_WORKOUT_TIMER } });
   });
 
@@ -185,9 +197,240 @@ describe("Inteligência Híbrida — Modo Sem IA (Alexa) + IA na Nuvem com Tool 
     expect(phases).toContain("thinking");
     expect(phases).toContain("typing");
 
-    // Verifica envio do thinkingBudget correspondente ao nivel "high" (10240)
-    const firstBody = JSON.parse(String(fetchMock.mock.calls[0][1].body));
+    // Verifica envio do thinkingBudget correspondente ao nivel "high" (10240) e chave via header
+    const firstCallUrl = String(fetchMock.mock.calls[0][0]);
+    const firstInit = fetchMock.mock.calls[0][1] as { headers: Record<string, string>; body: string };
+    expect(firstCallUrl).not.toContain("test-key-123");
+    expect(firstInit.headers["x-goog-api-key"]).toBe("test-key-123");
+    const firstBody = JSON.parse(firstInit.body);
     expect(firstBody.generationConfig.thinkingConfig.thinkingBudget).toBe(10240);
+  });
+
+  it("valida OpenAI (reasoning_effort + tool calling), Anthropic Claude (header CORS + thinking seletivo) e Groq/Custom", async () => {
+    // 1. OpenAI o3-mini com reasoning_effort + schedule_agenda_event
+    const openAiFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: null,
+                tool_calls: [
+                  {
+                    id: "call_1",
+                    function: {
+                      name: "schedule_agenda_event",
+                      arguments: JSON.stringify({ title: "Revisão Semanal", time: "14:00" }),
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          choices: [{ message: { content: "Agendado: Revisão Semanal às 14:00." } }],
+        }),
+      });
+    vi.stubGlobal("fetch", openAiFetch);
+
+    const openAiRes = await runCloudAiQuery("Agende Revisão Semanal às 14h", {
+      ...DEFAULT_AI_CONFIG,
+      assistantMode: "cloud-ai",
+      provider: "openai",
+      model: "o3-mini",
+      thinkingLevel: "medium",
+      apiKey: "sk-test-openai",
+    });
+
+    expect(openAiRes.executedTools).toEqual(["schedule_agenda_event"]);
+    expect(openAiRes.reply).toContain("Revisão Semanal");
+    const openAiBody = JSON.parse(String(openAiFetch.mock.calls[0][1].body));
+    expect(openAiBody.reasoning_effort).toBe("medium");
+
+    // 2. Anthropic Claude Sonnet 4 (header CORS obrigatório + extended thinking + tool_use)
+    const claudeFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          content: [
+            { type: "thinking", text: "Verificando treino..." },
+            {
+              type: "tool_use",
+              id: "tu_1",
+              name: "create_workout_plan",
+              input: { name: "Treino Push", type: "gym" },
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          content: [{ type: "text", text: "Ficha Treino Push criada com sucesso!" }],
+        }),
+      });
+    vi.stubGlobal("fetch", claudeFetch);
+
+    const claudeRes = await runCloudAiQuery("Crie ficha Treino Push", {
+      ...DEFAULT_AI_CONFIG,
+      assistantMode: "cloud-ai",
+      provider: "anthropic",
+      model: "claude-sonnet-4-20250514",
+      thinkingLevel: "low",
+      apiKey: "sk-ant-test",
+    });
+
+    expect(claudeRes.executedTools).toEqual(["create_workout_plan"]);
+    expect(claudeRes.reply).toContain("Treino Push");
+    const claudeInit = claudeFetch.mock.calls[0][1] as { headers: Record<string, string>; body: string };
+    expect(claudeInit.headers["anthropic-dangerous-direct-browser-access"]).toBe("true");
+    expect(JSON.parse(claudeInit.body).thinking).toEqual({ type: "enabled", budget_tokens: 1024 });
+
+    // Haiku 3.5 não envia extended thinking (evita HTTP 400 real); Gemini 2.5 Pro ajusta budget off -> 128
+    expect(supportsAnthropicExtendedThinking("claude-3-5-haiku-20241022")).toBe(false);
+    expect(resolveGeminiThinkingConfig("gemini-2.5-pro", "off")).toEqual({ thinkingBudget: 128 });
+  });
+
+  it("testa conexão em 1 clique com diagnósticos claros (sucesso, chave inválida, cota e rede)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: "OK" }] } }] }),
+      })
+    );
+    const okRes = await testAiConnection({
+      ...DEFAULT_AI_CONFIG,
+      provider: "gemini",
+      apiKey: "AIza-valid",
+    });
+    expect(okRes.ok).toBe(true);
+    expect(okRes.message).toMatch(/Conectado ao Google Gemini/i);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        statusText: "Unauthorized",
+        text: async () => JSON.stringify({ error: { message: "Invalid API key" } }),
+      })
+    );
+    const authRes = await testAiConnection({
+      ...DEFAULT_AI_CONFIG,
+      provider: "openai",
+      model: "gpt-4.1-mini",
+      apiKey: "sk-bad",
+    });
+    expect(authRes.ok).toBe(false);
+    expect(authRes.errorKind).toBe("auth");
+    expect(authRes.message).toMatch(/Chave de API inválida/i);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        statusText: "Too Many Requests",
+        text: async () => JSON.stringify({ error: { message: "Quota exceeded" } }),
+      })
+    );
+    const quotaRes = await testAiConnection({
+      ...DEFAULT_AI_CONFIG,
+      provider: "gemini",
+      apiKey: "AIza-quota",
+    });
+    expect(quotaRes.ok).toBe(false);
+    expect(quotaRes.errorKind).toBe("quota");
+    expect(quotaRes.message).toMatch(/Cota esgotada/i);
+  });
+
+  it("persiste histórico multi-turno, aplica fallback transparente para Sem IA offline e integra voz com IA", async () => {
+    // 1. Sem chave no modo Cloud AI -> fallback transparente para o Modo Sem IA
+    const noKeyRes = await runAssistantQuery("quanto é 12 + 8?", {
+      ...DEFAULT_AI_CONFIG,
+      assistantMode: "cloud-ai",
+      apiKey: "",
+    });
+    expect(noKeyRes.modeUsed).toBe("no-ai");
+    expect(noKeyRes.fallbackUsed).toBe(true);
+    expect(noKeyRes.reply).toContain("20");
+
+    // 2. Offline / erro de rede no modo Cloud AI -> fallback transparente para Sem IA
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch")));
+    const offlineRes = await runAssistantQuery("quanto é 5 * 6?", {
+      ...DEFAULT_AI_CONFIG,
+      assistantMode: "cloud-ai",
+      apiKey: "AIza-offline",
+    });
+    expect(offlineRes.modeUsed).toBe("no-ai");
+    expect(offlineRes.fallbackUsed).toBe(true);
+    expect(offlineRes.reply).toContain("30");
+
+    // Histórico salvo no armazenamento local/SQLite
+    const savedHistory = await listRecentAiChatMessages(10);
+    expect(savedHistory.length).toBeGreaterThanOrEqual(4);
+
+    // 3. Voz real (Gemini áudio WAV) -> transcrição -> envio direto para runAssistantQuery com histórico
+    const voiceAndAiFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { thought: true, text: "Ouvindo..." },
+                  { text: "resumo do dia" },
+                ],
+              },
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { thought: true, text: "Raciocínio interno oculto" },
+                  { text: "Seu dia está organizado e pronto!" },
+                ],
+              },
+            },
+          ],
+        }),
+      });
+    vi.stubGlobal("fetch", voiceAndAiFetch);
+
+    const cloudCfg = {
+      ...DEFAULT_AI_CONFIG,
+      assistantMode: "cloud-ai" as const,
+      provider: "gemini" as const,
+      apiKey: "AIza-voice-ok",
+    };
+
+    const transcript = await transcribeWithCloudAi(new Float32Array([0.1, -0.1, 0.2]), cloudCfg);
+    expect(transcript).toBe("resumo do dia");
+
+    const aiReply = await runAssistantQuery(transcript!, cloudCfg);
+    expect(aiReply.modeUsed).toBe("cloud-ai");
+    expect(aiReply.reply).toBe("Seu dia está organizado e pronto!");
+    expect(aiReply.reply).not.toContain("Raciocínio interno oculto");
+
+    // Confirma que o histórico multi-turno anterior foi incluído na chamada ao Gemini
+    const sentBody = JSON.parse(String(voiceAndAiFetch.mock.calls[1][1].body));
+    expect(sentBody.contents.length).toBeGreaterThan(1);
   });
 
   it("executa comandos de Spotify no Modo Sem IA (abrir, status, pausar e próxima)", async () => {

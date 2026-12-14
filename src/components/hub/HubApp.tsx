@@ -7,6 +7,8 @@ import {
   saveAiConfig,
   type AiConfig,
 } from "@/lib/ai/aiConfig";
+import { clearAiChatHistory, countAiChatMessages } from "@/lib/ai/aiHistoryDb";
+import { testAiConnection, type AiConnectionTestResult } from "@/lib/ai/cloudAiEngine";
 import { MORNING_BRIEFING_SETTING_KEY } from "@/lib/dailyBriefingService";
 import {
   getDashboardCounts,
@@ -65,21 +67,26 @@ export function HubApp({ initialTab }: HubAppProps) {
   const [notificationFeedback, setNotificationFeedback] = useState<string | null>(null);
   const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
   const [aiSaveFeedback, setAiSaveFeedback] = useState<string | null>(null);
+  const [aiTesting, setAiTesting] = useState(false);
+  const [aiTestResult, setAiTestResult] = useState<AiConnectionTestResult | null>(null);
+  const [aiHistoryCount, setAiHistoryCount] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [clockText, setClockText] = useState("");
 
   const refreshData = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [ver, dbCounts, autoOn, savedMuted, savedMorningBriefing, loadedAi] = await Promise.all([
-        getAppVersion(),
-        getDashboardCounts(),
-        getAutostartEnabled(),
-        getSetting("muted", "false"),
-        getSetting(MORNING_BRIEFING_SETTING_KEY, "true"),
-        loadAiConfig(),
-        hydrateMascotAppearance(),
-      ]);
+      const [ver, dbCounts, autoOn, savedMuted, savedMorningBriefing, loadedAi, historyCount] =
+        await Promise.all([
+          getAppVersion(),
+          getDashboardCounts(),
+          getAutostartEnabled(),
+          getSetting("muted", "false"),
+          getSetting(MORNING_BRIEFING_SETTING_KEY, "true"),
+          loadAiConfig(),
+          countAiChatMessages(),
+          hydrateMascotAppearance(),
+        ]);
 
       setVersion(ver);
       setCounts(dbCounts);
@@ -88,6 +95,7 @@ export function HubApp({ initialTab }: HubAppProps) {
       setMorningBriefingEnabled(savedMorningBriefing !== "false");
       setAssistantMode(loadedAi.assistantMode);
       setAiConfig(loadedAi);
+      setAiHistoryCount(historyCount);
     } finally {
       window.setTimeout(() => setRefreshing(false), 260);
     }
@@ -201,6 +209,7 @@ export function HubApp({ initialTab }: HubAppProps) {
   const handleUpdateAiConfig = (partial: Partial<AiConfig>) => {
     setAiConfig((prev) => ({ ...prev, ...partial }));
     setAiSaveFeedback(null);
+    setAiTestResult(null);
   };
 
   const handleSaveAiConfig = async () => {
@@ -214,6 +223,36 @@ export function HubApp({ initialTab }: HubAppProps) {
         err instanceof Error ? `Erro ao salvar: ${err.message}` : "Erro ao salvar configurações."
       );
     }
+  };
+
+  const handleTestAiConnection = async () => {
+    setAiTesting(true);
+    setAiTestResult(null);
+    soundEngine.play("tick", muted);
+    try {
+      const result = await testAiConnection({ ...aiConfig, assistantMode: "cloud-ai" });
+      setAiTestResult(result);
+      soundEngine.play(result.ok ? "success" : "alert", muted);
+    } catch (err) {
+      setAiTestResult({
+        ok: false,
+        providerLabel: aiConfig.provider,
+        model: aiConfig.model,
+        latencyMs: 0,
+        errorKind: "unknown",
+        message: err instanceof Error ? err.message : "Erro inesperado ao testar conexão.",
+      });
+      soundEngine.play("alert", muted);
+    } finally {
+      setAiTesting(false);
+    }
+  };
+
+  const handleClearAiHistory = async () => {
+    await clearAiChatHistory();
+    setAiHistoryCount(0);
+    setAiSaveFeedback("Histórico de conversas da IA limpo no SQLite local.");
+    soundEngine.play("close", muted);
   };
 
   const handleTestNotification = async () => {
@@ -312,6 +351,9 @@ export function HubApp({ initialTab }: HubAppProps) {
                   assistantMode={assistantMode}
                   aiConfig={aiConfig}
                   aiSaveFeedback={aiSaveFeedback}
+                  aiTesting={aiTesting}
+                  aiTestResult={aiTestResult}
+                  aiHistoryCount={aiHistoryCount}
                   notificationFeedback={notificationFeedback}
                   onToggleAutostart={() => void handleToggleAutostart()}
                   onToggleMuted={() => void handleToggleMuted()}
@@ -319,6 +361,8 @@ export function HubApp({ initialTab }: HubAppProps) {
                   onChangeMode={(m) => void handleChangeMode(m)}
                   onUpdateAiConfig={handleUpdateAiConfig}
                   onSaveAiConfig={() => void handleSaveAiConfig()}
+                  onTestAiConnection={() => void handleTestAiConnection()}
+                  onClearAiHistory={() => void handleClearAiHistory()}
                   onTestNotification={() => void handleTestNotification()}
                 />
               )}

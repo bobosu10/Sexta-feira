@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.18.0`  
+> **Versão atual:** `0.19.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -138,10 +138,10 @@
 - [x] Permitir gerar o resumo tanto no **Modo Sem IA** (instantâneo e gratuito) quanto refinado pelo **Modo Com IA**, com leitura opcional por voz (TTS) e opção nas Configurações para ativar/desativar a pergunta automática ao iniciar + testes automatizados (`pnpm verify`)
 
 ## Etapa 18 — Integração Real e Testes ao Vivo das IAs (`v0.19.0`) · *Complexidade: Baixa–Média*
-- [ ] Validar e ativar de verdade as chamadas reais dos provedores de IA (Google Gemini, OpenAI, Anthropic Claude e compatíveis OpenAI como Groq/DeepSeek) com botão de **teste de conexão em 1 clique** e diagnóstico claro de erro/chave/cota
-- [ ] Testar *tool calling* real ponta a ponta em todos os módulos do app (criar/consultar Treinos, Agenda, Financeiro, controlar Spotify, gerar Briefing do dia e enviar WhatsApp com o fluxo `Deny`/`Allow`/`Always`)
-- [ ] Validar níveis reais de pensamento (*thinking/reasoning*) por provedor/modelo, persistência do histórico de conversas no SQLite e fallback transparente para o Modo Sem IA quando offline ou sem chave
-- [ ] Testar entrada de voz real (microfone + transcrição Gemini/OpenAI/Whisper local) integrada às respostas ao vivo das IAs e cobrir fluxos com testes automatizados (`pnpm verify`)
+- [x] Validar e ativar de verdade as chamadas reais dos provedores de IA (Google Gemini, OpenAI, Anthropic Claude e compatíveis OpenAI como Groq/DeepSeek) com botão de **teste de conexão em 1 clique** e diagnóstico claro de erro/chave/cota
+- [x] Testar *tool calling* real ponta a ponta em todos os módulos do app (criar/consultar Treinos, Agenda, Financeiro, controlar Spotify, gerar Briefing do dia e enviar WhatsApp com o fluxo `Deny`/`Allow`/`Always`)
+- [x] Validar níveis reais de pensamento (*thinking/reasoning*) por provedor/modelo, persistência do histórico de conversas no SQLite e fallback transparente para o Modo Sem IA quando offline ou sem chave
+- [x] Testar entrada de voz real (microfone + transcrição Gemini/OpenAI/Whisper local) integrada às respostas ao vivo das IAs e cobrir fluxos com testes automatizados (`pnpm verify`)
 
 ## Etapa 19 — Conexão com E-mail (Gmail, Outlook & IMAP) (`v0.20.0`) · *Complexidade: Média*
 - [ ] Implementar camada de conexão com E-mail suportando **Gmail / Outlook** (OAuth 2.0 PKCE reutilizando callback local efêmero no Rust) e **IMAP/SMTP com Senha de App** para qualquer provedor (iCloud, Yahoo, domínio próprio), com cache/índice offline-first no SQLite

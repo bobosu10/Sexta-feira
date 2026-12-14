@@ -1,8 +1,10 @@
 import {
+  AlertTriangle,
   ArrowRight,
   Bell,
   Brain,
   Calendar as CalendarIcon,
+  CheckCircle2,
   CloudSun,
   Cpu,
   Database,
@@ -11,10 +13,13 @@ import {
   EyeOff,
   Keyboard,
   KeyRound,
+  Loader2,
+  PlugZap,
   Power,
   Save,
   Sparkles,
   Sunrise,
+  Trash2,
   TrendingUp,
   Volume2,
   VolumeX,
@@ -32,6 +37,7 @@ import {
   type AiConfig,
   type AiProviderId,
 } from "@/lib/ai/aiConfig";
+import type { AiConnectionTestResult } from "@/lib/ai/cloudAiEngine";
 import type { DashboardCounts } from "@/lib/database";
 import { soundEngine } from "@/lib/soundEngine";
 import type { HubTabId } from "@/lib/tauriBridge";
@@ -269,6 +275,9 @@ interface ConfiguracoesViewProps {
   assistantMode: AssistantMode;
   aiConfig: AiConfig;
   aiSaveFeedback: string | null;
+  aiTesting: boolean;
+  aiTestResult: AiConnectionTestResult | null;
+  aiHistoryCount: number;
   notificationFeedback: string | null;
   onToggleAutostart: () => void;
   onToggleMuted: () => void;
@@ -276,8 +285,17 @@ interface ConfiguracoesViewProps {
   onChangeMode: (mode: AssistantMode) => void;
   onUpdateAiConfig: (partial: Partial<AiConfig>) => void;
   onSaveAiConfig: () => void;
+  onTestAiConnection: () => void;
+  onClearAiHistory: () => void;
   onTestNotification: () => void;
 }
+
+const CUSTOM_PROVIDER_QUICK_PRESETS = [
+  { label: "Ollama", baseUrl: "http://localhost:11434/v1", model: "qwen2.5:14b" },
+  { label: "Groq", baseUrl: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile" },
+  { label: "DeepSeek", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
+  { label: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", model: "openai/gpt-4.1-mini" },
+] as const;
 
 export function ConfiguracoesView({
   counts,
@@ -289,6 +307,9 @@ export function ConfiguracoesView({
   assistantMode,
   aiConfig,
   aiSaveFeedback,
+  aiTesting,
+  aiTestResult,
+  aiHistoryCount,
   notificationFeedback,
   onToggleAutostart,
   onToggleMuted,
@@ -296,6 +317,8 @@ export function ConfiguracoesView({
   onChangeMode,
   onUpdateAiConfig,
   onSaveAiConfig,
+  onTestAiConnection,
+  onClearAiHistory,
   onTestNotification,
 }: ConfiguracoesViewProps) {
   const [showApiKey, setShowApiKey] = useState(false);
@@ -562,16 +585,38 @@ export function ConfiguracoesView({
           </div>
 
           {aiConfig.provider === "custom" && (
-            <label className="flex flex-col gap-1 sm:col-span-2">
-              <span className="text-[11.5px] font-medium text-[#9898AD]">Base URL OpenAI-Compatível</span>
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11.5px] font-medium text-[#9898AD]">
+                  Base URL OpenAI-Compatível
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {CUSTOM_PROVIDER_QUICK_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        onUpdateAiConfig({
+                          customBaseUrl: preset.baseUrl,
+                          model: preset.model,
+                        })
+                      }
+                      className="cursor-pointer rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-[#D4D4E4] transition-colors hover:bg-violet-500/20 hover:text-violet-200"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <input
                 type="url"
+                aria-label="Base URL OpenAI-Compatível"
                 value={aiConfig.customBaseUrl}
                 onChange={(e) => onUpdateAiConfig({ customBaseUrl: e.target.value })}
                 placeholder="http://localhost:11434/v1"
                 className="rounded-xl border border-white/[0.08] bg-[#12121B] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:border-violet-400/50"
               />
-            </label>
+            </div>
           )}
 
           {/* Chave de API local */}
@@ -643,21 +688,72 @@ export function ConfiguracoesView({
           </div>
         </div>
 
+        {aiTestResult && (
+          <div
+            role="status"
+            data-testid="ai-connection-test-result"
+            className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-[12.5px] ${
+              aiTestResult.ok
+                ? "bg-emerald-500/14 text-emerald-200"
+                : "bg-amber-500/14 text-amber-100"
+            }`}
+          >
+            {aiTestResult.ok ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            ) : (
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+            )}
+            <span>{aiTestResult.message}</span>
+          </div>
+        )}
+
         {aiSaveFeedback && (
           <p role="status" className="text-[12px] text-emerald-300">
             {aiSaveFeedback}
           </p>
         )}
 
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={onSaveAiConfig}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-violet-500 px-4 py-2 text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90 active:scale-95"
-          >
-            <Save className="h-3.5 w-3.5" />
-            <span>Salvar configurações de IA</span>
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="tabular-nums text-[12px] text-[#8A8AA2]">
+              Histórico local: {aiHistoryCount} {aiHistoryCount === 1 ? "mensagem" : "mensagens"}
+            </span>
+            {aiHistoryCount > 0 && (
+              <button
+                type="button"
+                onClick={onClearAiHistory}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-[#C8C8DA] transition-colors hover:bg-rose-500/16 hover:text-rose-200"
+              >
+                <Trash2 className="h-3 w-3" />
+                <span>Limpar histórico</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <LiquidGlassButton
+              variant="clear"
+              disabled={aiTesting}
+              onClick={onTestAiConnection}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[12px] font-medium"
+            >
+              {aiTesting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <PlugZap className="h-3.5 w-3.5 text-violet-300" />
+              )}
+              <span>{aiTesting ? "Testando..." : "Testar conexão"}</span>
+            </LiquidGlassButton>
+
+            <LiquidGlassButton
+              variant="accent"
+              onClick={onSaveAiConfig}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-semibold"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>Salvar configurações de IA</span>
+            </LiquidGlassButton>
+          </div>
         </div>
       </section>
 
@@ -671,7 +767,7 @@ export function ConfiguracoesView({
             </p>
             <p className="text-[12px] text-[#7D7D95]">
               {counts.engine === "sqlite"
-                ? "Banco inicializado com 11 tabelas e migrações v1–v4 aplicadas com sucesso."
+                ? "Banco inicializado com 14 tabelas e migrações v1–v6 aplicadas com sucesso."
                 : "Executando fora do Tauri (modo preview no navegador)."}
             </p>
           </div>

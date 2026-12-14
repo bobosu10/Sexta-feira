@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.18.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.18.0` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Etapa 17 — Briefing Proativo ao Iniciar o App ("Resumo para Começar o Dia") (`v0.18.0`)** — motor `dailyBriefingService.ts` reunindo clima, Agenda de hoje, treino sugerido, Financeiro, WhatsApp não lido e slot pronto para E-mail; pergunta automática pós-intro na Ilha (`IslandMorningBriefingView.tsx` com `Quero o resumo` / `Agora não`, leitura TTS, refino opcional por IA e atalho `Resumo do Dia` na barra superior) + toggle `Resumo proativo ao iniciar o app` em Configurações do Hub; validado via `pnpm verify` (69 testes Vitest + build + 11 testes Rust).
-- **Próximo passo exato:** **Etapa 18 — Integração Real e Testes ao Vivo das IAs (`v0.19.0`)** — validar chamadas reais dos provedores (Gemini, OpenAI, Anthropic Claude e OpenAI-compatíveis), adicionar teste de conexão em 1 clique com diagnóstico claro de erro/chave/cota, validar *thinking/reasoning*, *tool calling* ponta a ponta e entrada de voz real.
-- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.18.0`) quando autorizado pelo usuário.
+- **Versão:** `0.19.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.19.0` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Etapa 18 — Integração Real e Testes ao Vivo das IAs (`v0.19.0`)** — hardening real de Gemini (`x-goog-api-key`, filtro `thought`, budget `2.5-pro`), Anthropic Claude (header CORS + thinking seletivo) e OpenAI/Groq/DeepSeek/Ollama (`reasoning_effort` + presets 1 clique), botão **Testar conexão** com diagnóstico de erro/chave/cota/latência, histórico multi-turno no SQLite (migração v6 `ai_chat_messages`, 14 tabelas), fallback transparente para Sem IA offline/sem chave e validação de voz integrada; validado via `pnpm verify` (72 testes Vitest + build + 11 testes Rust).
+- **Próximo passo exato:** **Etapa 19 — Conexão com E-mail (Gmail, Outlook & IMAP) (`v0.20.0`)** — camada de conexão segura com Gmail/Outlook (OAuth 2.0 PKCE reutilizando callback local no Rust) e IMAP/SMTP (Senha de App), aba dedicada de E-mail no Hub + atalho/contador na Ilha, e plug-in automático de e-mails não lidos/prioritários no Briefing de Início do Dia e na Inteligência Híbrida.
+- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.19.0`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows: `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
@@ -22,8 +22,8 @@
 
 ## Mapa de Arquivos Principais
 - `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` — Regras, rotina de testes, roadmap (Etapas 0–23) e SemVer.
-- `src-tauri/src/lib.rs` / `src-tauri/src/spotify.rs` / `src-tauri/capabilities/default.json` — Ilha + `click-through`, `open_hub_window` async, Tray, SQLite v1–v5 (13 tabelas), Windows SMTC + callback OAuth PKCE + protocolo `whatsapp://` e 11 testes unitários Rust.
-- `src/lib/` — `database.ts`, `tauriBridge.ts`, `voiceEngine.ts`, `mascotCustomization.ts`, `dailyBriefingService.ts` (+ `.test.ts`), `workoutsDb.ts`, `agendaDb.ts`, `financeDb.ts`, `src/lib/spotify/`, `src/lib/whatsapp/` e `src/lib/ai/`.
+- `src-tauri/src/lib.rs` / `src-tauri/src/spotify.rs` / `src-tauri/capabilities/default.json` — Ilha + `click-through`, `open_hub_window` async, Tray, SQLite v1–v6 (14 tabelas incluindo `ai_chat_messages`), Windows SMTC + callback OAuth PKCE + protocolo `whatsapp://` e 11 testes unitários Rust.
+- `src/lib/` — `database.ts`, `tauriBridge.ts`, `voiceEngine.ts`, `mascotCustomization.ts`, `dailyBriefingService.ts` (+ `.test.ts`), `workoutsDb.ts`, `agendaDb.ts`, `financeDb.ts`, `src/lib/spotify/`, `src/lib/whatsapp/` e `src/lib/ai/` (`aiConfig`, `aiHistoryDb`, `localTools`, `noAiEngine`, `cloudAiEngine`, `assistantOrchestrator`, `aiEngines.test.ts`).
 - `src/stores/` & `src/hooks/` — `assistantStore`, `mascotCustomizationStore`, `aiActivityStore`, `workoutTimerStore`, `agendaAlertStore`, `spotifyStore`, `whatsappStore`, `useWorkoutTimerTick`, `useAgendaAlertWatcher`, `useSpotifyPoller`, `useInterpolatedTrackProgress`.
 - `src/components/island/DynamicIsland.tsx` (+ `IslandMorningBriefingView.tsx`, `IslandAiHomeView.tsx`, `IslandChatAiSelector.tsx`, `IslandWhatsAppView.tsx`, `IslandIntroStage.tsx`, `IslandSpotifyMiniPlayer.tsx`, `introCanvasRenderer.ts`, `.test.tsx`), `src/components/ui/` (`LiquidGlassButton.tsx`, `liquidGlassShader.ts`, `.test.tsx`), `src/components/icons/SolidIcons.tsx`, `src/components/spotify/` e `src/components/mascot/` (`MascotRenderer.tsx`, `MinimalistPoroMascot.tsx`, `mascot25DRenderer.ts`, `MiniMascotSquad.tsx`).
-- `src/components/hub/` — `HubApp.tsx` (+ `.test.tsx`), `HubSidebar.tsx`, `HubViews.tsx` (Início + Customizer + Configurações com toggle Briefing Matinal), `MascotCustomizerStudio.tsx`, `treinos/`, `agenda/`, `financeiro/`, `spotify/` e `whatsapp/`.
+- `src/components/hub/` — `HubApp.tsx` (+ `.test.tsx`), `HubSidebar.tsx`, `HubViews.tsx` (Início + Customizer + Configurações com Testar conexão de IA, presets Custom e Histórico), `MascotCustomizerStudio.tsx`, `treinos/`, `agenda/`, `financeiro/`, `spotify/` e `whatsapp/`.
