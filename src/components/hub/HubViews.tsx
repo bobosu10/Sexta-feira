@@ -274,6 +274,7 @@ interface ConfiguracoesViewProps {
   autostartEnabled: boolean;
   autostartBusy: boolean;
   autostartFeedback: string | null;
+  autostartWarning?: string | null;
   muted: boolean;
   morningBriefingEnabled: boolean;
   assistantMode: AssistantMode;
@@ -314,6 +315,7 @@ export function ConfiguracoesView({
   autostartEnabled,
   autostartBusy,
   autostartFeedback,
+  autostartWarning,
   muted,
   morningBriefingEnabled,
   assistantMode,
@@ -370,8 +372,17 @@ export function ConfiguracoesView({
             </div>
             <div>
               <p className="text-[14px] font-medium text-[#F4F4F8]">Iniciar com o Windows</p>
-              <p className="mt-0.5 text-[12.5px] text-[#8888A0]">
+              <p
+                className={`mt-0.5 text-[12.5px] ${
+                  autostartFeedback?.startsWith("Não foi possível")
+                    ? "text-rose-300"
+                    : autostartWarning && !autostartFeedback
+                      ? "text-amber-300"
+                      : "text-[#8888A0]"
+                }`}
+              >
                 {autostartFeedback ??
+                  autostartWarning ??
                   "Mantém a Ilha Dinâmica leve no topo da tela e na bandeja do sistema desde o boot."}
               </p>
             </div>

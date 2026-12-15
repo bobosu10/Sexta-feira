@@ -15,6 +15,24 @@ const mockGetDashboardCounts = vi.fn().mockResolvedValue({
   financeGoals: 1,
 });
 const mockSetAutostartEnabled = vi.fn().mockResolvedValue(true);
+const mockGetAutostartStatus = vi.fn().mockResolvedValue({
+  enabled: false,
+  targetPath: null,
+  isDevTarget: false,
+  needsRepair: false,
+  disabledByTaskManager: false,
+  message: null,
+});
+const mockSetAutostartStatus = vi.fn().mockImplementation(async (active: boolean) => ({
+  enabled: active,
+  targetPath: active ? "E:\\PROJETOS\\Sexta-feira\\src-tauri\\target\\release\\sexta-feira.exe" : null,
+  isDevTarget: false,
+  needsRepair: false,
+  disabledByTaskManager: false,
+  message: active
+    ? "Inicialização automática ativada (standalone)."
+    : "Inicialização automática desativada.",
+}));
 const mockSendNotification = vi.fn().mockResolvedValue(true);
 const mockBroadcastSettings = vi.fn().mockResolvedValue(undefined);
 
@@ -28,7 +46,9 @@ vi.mock("@/lib/database", () => ({
 vi.mock("@/lib/tauriBridge", () => ({
   getAppVersion: vi.fn().mockResolvedValue("0.8.0"),
   getAutostartEnabled: vi.fn().mockResolvedValue(false),
+  getAutostartStatus: (...args: unknown[]) => mockGetAutostartStatus(...args),
   setAutostartEnabled: (...args: unknown[]) => mockSetAutostartEnabled(...args),
+  setAutostartStatus: (...args: unknown[]) => mockSetAutostartStatus(...args),
   sendDesktopNotification: (...args: unknown[]) => mockSendNotification(...args),
   broadcastSettings: (...args: unknown[]) => mockBroadcastSettings(...args),
   broadcastWorkoutTimer: vi.fn().mockResolvedValue(undefined),
@@ -135,7 +155,7 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     // 1. Iniciar com o Windows
     await user.click(switches[0]);
     await waitFor(() => {
-      expect(mockSetAutostartEnabled).toHaveBeenCalledWith(true);
+      expect(mockSetAutostartStatus).toHaveBeenCalledWith(true);
       expect(mockSetSetting).toHaveBeenCalledWith("autostart", "true");
     });
 
@@ -190,6 +210,37 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     await user.click(screen.getByRole("button", { name: /Atualizar dados do banco local/i }));
     await waitFor(() => {
       expect(mockGetDashboardCounts.mock.calls.length).toBeGreaterThan(beforeCalls);
+    });
+  });
+
+  it("exibe aviso de reparo quando o autostart aponta para binário dev e mostra erro claro se falhar", async () => {
+    mockGetAutostartStatus.mockResolvedValueOnce({
+      enabled: false,
+      targetPath: "E:\\PROJETOS\\Sexta-feira\\src-tauri\\target\\debug\\sexta-feira.exe",
+      isDevTarget: true,
+      needsRepair: true,
+      disabledByTaskManager: false,
+      message:
+        "A entrada atual no Windows aponta para o executável de desenvolvimento (target\\debug).",
+    });
+    mockSetAutostartStatus.mockRejectedValueOnce(
+      new Error("Execute 'pnpm build:standalone' para gerar o executável standalone.")
+    );
+
+    const user = userEvent.setup();
+    render(<HubApp initialTab="configuracoes" />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/aponta para o executável de desenvolvimento/i)
+      ).toBeInTheDocument();
+    });
+
+    const switches = screen.getAllByRole("switch");
+    await user.click(switches[0]);
+
+    await waitFor(() => {
+      expect(screen.getByText(/pnpm build:standalone/i)).toBeInTheDocument();
     });
   });
 });

@@ -36,7 +36,23 @@ vi.mock("@/lib/database", () => ({
 vi.mock("@/lib/tauriBridge", () => ({
   getAppVersion: vi.fn().mockResolvedValue("0.16.0"),
   getAutostartEnabled: vi.fn().mockResolvedValue(false),
+  getAutostartStatus: vi.fn().mockResolvedValue({
+    enabled: false,
+    targetPath: null,
+    isDevTarget: false,
+    needsRepair: false,
+    disabledByTaskManager: false,
+    message: null,
+  }),
   setAutostartEnabled: vi.fn().mockResolvedValue(true),
+  setAutostartStatus: vi.fn().mockResolvedValue({
+    enabled: true,
+    targetPath: null,
+    isDevTarget: false,
+    needsRepair: false,
+    disabledByTaskManager: false,
+    message: "Inicialização automática ativada.",
+  }),
   sendDesktopNotification: vi.fn().mockResolvedValue(true),
   broadcastSettings: (...args: unknown[]) => mockBroadcastSettings(...args),
   broadcastWorkoutTimer: vi.fn().mockResolvedValue(undefined),

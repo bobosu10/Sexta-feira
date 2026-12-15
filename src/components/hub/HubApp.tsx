@@ -30,12 +30,15 @@ import {
   broadcastSettings,
   getAppVersion,
   getAutostartEnabled,
+  getAutostartStatus,
   onHubClosing,
   onHubNavigate,
   onSettingsUpdated,
   openExternalUrl,
   sendDesktopNotification,
   setAutostartEnabled,
+  setAutostartStatus,
+  type AutostartStatus,
   type HubTabId,
 } from "@/lib/tauriBridge";
 import { type AssistantMode, useAssistantStore } from "@/stores/assistantStore";
@@ -73,6 +76,7 @@ export function HubApp({ initialTab }: HubAppProps) {
   const [autostartEnabled, setAutostartState] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
   const [autostartFeedback, setAutostartFeedback] = useState<string | null>(null);
+  const [autostartWarning, setAutostartWarning] = useState<string | null>(null);
   const [morningBriefingEnabled, setMorningBriefingEnabled] = useState(true);
   const [notificationFeedback, setNotificationFeedback] = useState<string | null>(null);
   const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
@@ -89,21 +93,40 @@ export function HubApp({ initialTab }: HubAppProps) {
   const refreshData = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [ver, dbCounts, autoOn, savedMuted, savedMorningBriefing, loadedAi, historyCount] =
-        await Promise.all([
-          getAppVersion(),
-          getDashboardCounts(),
-          getAutostartEnabled(),
-          getSetting("muted", "false"),
-          getSetting(MORNING_BRIEFING_SETTING_KEY, "true"),
-          loadAiConfig(),
-          countAiChatMessages(),
-          hydrateMascotAppearance(),
-        ]);
+      const [
+        ver,
+        dbCounts,
+        autoStatus,
+        savedMuted,
+        savedMorningBriefing,
+        loadedAi,
+        historyCount,
+      ] = await Promise.all([
+        getAppVersion(),
+        getDashboardCounts(),
+        typeof getAutostartStatus === "function"
+          ? getAutostartStatus()
+          : getAutostartEnabled().then(
+              (enabled): AutostartStatus => ({
+                enabled,
+                targetPath: null,
+                isDevTarget: false,
+                needsRepair: false,
+                disabledByTaskManager: false,
+                message: null,
+              })
+            ),
+        getSetting("muted", "false"),
+        getSetting(MORNING_BRIEFING_SETTING_KEY, "true"),
+        loadAiConfig(),
+        countAiChatMessages(),
+        hydrateMascotAppearance(),
+      ]);
 
       setVersion(ver);
       setCounts(dbCounts);
-      setAutostartState(autoOn);
+      setAutostartState(autoStatus.enabled);
+      setAutostartWarning(autoStatus.needsRepair ? autoStatus.message : null);
       setMuted(savedMuted === "true");
       setMorningBriefingEnabled(savedMorningBriefing !== "false");
       setAssistantMode(loadedAi.assistantMode);
@@ -180,12 +203,29 @@ export function HubApp({ initialTab }: HubAppProps) {
     setAutostartBusy(true);
     setAutostartFeedback(null);
     try {
-      const next = await setAutostartEnabled(!autostartEnabled);
+      const targetState = !autostartEnabled;
+      let next = targetState;
+      let feedbackMsg: string;
+      let nextWarning: string | null = null;
+
+      if (typeof setAutostartStatus === "function") {
+        const status = await setAutostartStatus(targetState);
+        next = status.enabled;
+        nextWarning = status.needsRepair ? status.message : null;
+        feedbackMsg =
+          status.message ??
+          (next ? "Inicialização automática ativada." : "Inicialização automática desativada.");
+      } else {
+        next = await setAutostartEnabled(targetState);
+        feedbackMsg = next
+          ? "Inicialização automática ativada."
+          : "Inicialização automática desativada.";
+      }
+
       setAutostartState(next);
+      setAutostartWarning(nextWarning);
       await setSetting("autostart", String(next));
-      setAutostartFeedback(
-        next ? "Inicialização automática ativada." : "Inicialização automática desativada."
-      );
+      setAutostartFeedback(feedbackMsg);
       soundEngine.play("tick", muted);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -571,6 +611,7 @@ export function HubApp({ initialTab }: HubAppProps) {
                   autostartEnabled={autostartEnabled}
                   autostartBusy={autostartBusy}
                   autostartFeedback={autostartFeedback}
+                  autostartWarning={autostartWarning}
                   muted={muted}
                   morningBriefingEnabled={morningBriefingEnabled}
                   assistantMode={assistantMode}

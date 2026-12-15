@@ -1,3 +1,4 @@
+mod autostart;
 mod spotify;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -689,6 +690,14 @@ fn setup_system_tray(
     shortcut_label: &str,
     click_through_flag: Arc<AtomicBool>,
 ) -> tauri::Result<()> {
+    setup_system_tray_with_handle(app.handle(), shortcut_label, click_through_flag)
+}
+
+fn setup_system_tray_with_handle(
+    app: &AppHandle,
+    shortcut_label: &str,
+    click_through_flag: Arc<AtomicBool>,
+) -> tauri::Result<()> {
     let toggle_label = format!("Chamar Sexta-Feira ({shortcut_label})");
     let toggle_island = MenuItem::with_id(
         app,
@@ -1087,9 +1096,27 @@ pub fn run() {
                 .build(),
         )
         .setup(move |app| {
+            autostart::repair_autostart_on_boot();
+
+            let launched_from_autostart = std::env::args().any(|arg| {
+                arg.eq_ignore_ascii_case("--autostart") || arg.eq_ignore_ascii_case("--hidden")
+            });
+
             if let Some(island) = app.get_webview_window("main") {
                 let _ = island.set_shadow(false);
                 position_island_top_center(&island);
+
+                // No boot frio do Windows, o monitor/shell pode ainda estar estabilizando:
+                // reposiciona suavemente a Ilha após 1.5s e 4s para garantir centralização exata.
+                if launched_from_autostart {
+                    let island_boot = island.clone();
+                    tauri::async_runtime::spawn(async move {
+                        for delay_ms in [1500_u64, 2500_u64] {
+                            std::thread::sleep(Duration::from_millis(delay_ms));
+                            position_island_top_center(&island_boot);
+                        }
+                    });
+                }
 
                 // Notifica o frontend ao perder foco (clicar fora da Ilha fecha o modo chat automaticamente)
                 let blur_handle = island.clone();
@@ -1131,7 +1158,29 @@ pub fn run() {
                 *guard = registered_label.clone();
             }
 
-            let _ = setup_system_tray(app, &registered_label, tray_click);
+            if setup_system_tray(app, &registered_label, Arc::clone(&tray_click)).is_err() {
+                // No boot frio do Windows, o Explorer/Shell pode ainda não estar pronto para registrar o ícone da bandeja.
+                let retry_app = app.handle().clone();
+                let retry_label = registered_label.clone();
+                let retry_click = Arc::clone(&tray_click);
+                tauri::async_runtime::spawn(async move {
+                    for delay_ms in [2000_u64, 4000_u64, 6000_u64] {
+                        std::thread::sleep(Duration::from_millis(delay_ms));
+                        if retry_app.tray_by_id("sexta_feira_tray").is_some() {
+                            break;
+                        }
+                        if setup_system_tray_with_handle(
+                            &retry_app,
+                            &retry_label,
+                            Arc::clone(&retry_click),
+                        )
+                        .is_ok()
+                        {
+                            break;
+                        }
+                    }
+                });
+            }
 
             Ok(())
         })
@@ -1142,6 +1191,8 @@ pub fn run() {
             set_island_layer,
             update_island_hitbox,
             open_hub_window,
+            autostart::get_autostart_status,
+            autostart::set_autostart_enabled,
             spotify::spotify_smtc_status,
             spotify::spotify_smtc_control,
             spotify::spotify_smtc_seek,

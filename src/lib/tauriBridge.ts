@@ -272,23 +272,91 @@ export async function onAgendaAlert(
   }
 }
 
-export async function getAutostartEnabled(): Promise<boolean> {
-  if (!isTauriRuntime()) return false;
-  try {
-    return await isEnabled();
-  } catch {
-    return false;
+export interface AutostartStatus {
+  enabled: boolean;
+  targetPath: string | null;
+  isDevTarget: boolean;
+  needsRepair: boolean;
+  disabledByTaskManager: boolean;
+  message: string | null;
+}
+
+export async function getAutostartStatus(): Promise<AutostartStatus> {
+  if (!isTauriRuntime()) {
+    return {
+      enabled: false,
+      targetPath: null,
+      isDevTarget: false,
+      needsRepair: false,
+      disabledByTaskManager: false,
+      message: null,
+    };
   }
+  try {
+    return await invoke<AutostartStatus>("get_autostart_status");
+  } catch {
+    try {
+      const enabled = await isEnabled();
+      return {
+        enabled,
+        targetPath: null,
+        isDevTarget: false,
+        needsRepair: false,
+        disabledByTaskManager: false,
+        message: null,
+      };
+    } catch {
+      return {
+        enabled: false,
+        targetPath: null,
+        isDevTarget: false,
+        needsRepair: false,
+        disabledByTaskManager: false,
+        message: null,
+      };
+    }
+  }
+}
+
+export async function getAutostartEnabled(): Promise<boolean> {
+  const status = await getAutostartStatus();
+  return status.enabled;
+}
+
+export async function setAutostartStatus(active: boolean): Promise<AutostartStatus> {
+  if (!isTauriRuntime()) {
+    return {
+      enabled: active,
+      targetPath: null,
+      isDevTarget: false,
+      needsRepair: false,
+      disabledByTaskManager: false,
+      message: active
+        ? "Inicialização automática ativada."
+        : "Inicialização automática desativada.",
+    };
+  }
+  return await invoke<AutostartStatus>("set_autostart_enabled", { active });
 }
 
 export async function setAutostartEnabled(active: boolean): Promise<boolean> {
   if (!isTauriRuntime()) return active;
-  if (active) {
-    await enable();
-  } else {
-    await disable();
+  try {
+    const status = await setAutostartStatus(active);
+    return status.enabled;
+  } catch (nativeErr) {
+    // Em plataformas não-Windows, faz fallback ao plugin padrão do Tauri
+    const errText = nativeErr instanceof Error ? nativeErr.message : String(nativeErr);
+    if (errText.includes("Autostart nativo implementado para Windows")) {
+      if (active) {
+        await enable();
+      } else {
+        await disable();
+      }
+      return await isEnabled();
+    }
+    throw nativeErr;
   }
-  return await isEnabled();
 }
 
 export async function sendDesktopNotification(title: string, body: string): Promise<boolean> {

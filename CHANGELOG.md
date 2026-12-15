@@ -8,6 +8,22 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.19.3] - 2026-12-14
+
+### Corrigido — Inicialização Automática com o Windows (`autostart`)
+- **Módulo nativo de autostart Windows (`src-tauri/src/autostart.rs`, `src-tauri/src/lib.rs`):**
+  - Substituído o registro cego do binário atual (`tauri-plugin-autostart` padrão gravava `target\debug\sexta-feira.exe` em `HKLM`, que falhava no boot do Windows por depender do servidor Vite em `http://localhost:1420` e não podia ser removido sem Administrador).
+  - Novo registro nativo sempre em **`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`** + aprovação garantida em **`StartupApproved\Run`** (sem precisar de Admin), com resolução automática do executável **standalone** (`target\release\sexta-feira.exe` ou versão instalada) e bloqueio explícito com mensagem clara caso só exista binário de debug.
+  - Auto-limpeza de entradas legadas em `HKLM` e auto-reparo automático ao iniciar pelo executável standalone.
+  - Adicionados 4 testes unitários Rust em `autostart::tests` (totalizando 15 testes Rust).
+- **Resiliência no boot frio do Windows (`src-tauri/src/lib.rs`):**
+  - Ao iniciar com `--autostart` / `--hidden`, a Ilha Dinâmica agenda reposicionamento suave no topo da tela (+1.5s e +4.0s) e o ícone da bandeja do sistema faz retry automático caso o shell/Explorer ainda esteja carregando no login do Windows.
+- **Diagnóstico visível no Hub + script `pnpm build:standalone` (`src/lib/tauriBridge.ts`, `HubApp.tsx`, `HubViews.tsx`, `package.json`):**
+  - A aba **Configurações** agora detecta e alerta em âmbar se a entrada do Windows estiver apontando para o executável de debug, ausente ou bloqueada no Gerenciador de Tarefas, além de exibir feedback detalhado sem falhas silenciosas.
+  - Adicionado script `pnpm build:standalone` (`tauri build --no-bundle`) para gerar rapidamente o executável independente `src-tauri/target/release/sexta-feira.exe`.
+
+---
+
 ## [0.19.2] - 2026-12-14
 
 ### Adicionado — Conexão Expressa às IAs (OpenRouter 1-Clique, IA Local e Auto-Detecção de Chave)
