@@ -4,6 +4,7 @@ import {
   ArrowUp,
   BellRing,
   Dumbbell,
+  Mail,
   Maximize2,
   Pause,
   Play,
@@ -34,6 +35,7 @@ import {
   type MorningBriefingStage,
 } from "@/components/island/IslandMorningBriefingView";
 import { IslandSpotifyMiniPlayer } from "@/components/island/IslandSpotifyMiniPlayer";
+import { IslandEmailView } from "@/components/island/IslandEmailView";
 import { IslandWhatsAppView } from "@/components/island/IslandWhatsAppView";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
 import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
@@ -66,6 +68,7 @@ import {
   onIslandHubReturned,
   onIslandShortcutToggle,
   onIslandSummon,
+  onEmailChanged,
   onSettingsUpdated,
   onWhatsAppChanged,
   openHubWindow,
@@ -84,6 +87,7 @@ import {
   useAssistantStore,
 } from "@/stores/assistantStore";
 import { openWhatsAppApp } from "@/lib/whatsapp/whatsappService";
+import { useEmailStore } from "@/stores/emailStore";
 import { useSpotifyStore } from "@/stores/spotifyStore";
 import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
 import { useWhatsAppStore } from "@/stores/whatsappStore";
@@ -139,7 +143,7 @@ export function DynamicIsland() {
   const [isHubReturning, setIsHubReturning] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [expandedView, setExpandedView] = useState<
-    "home" | "chat" | "music" | "whatsapp" | "briefing"
+    "home" | "chat" | "music" | "whatsapp" | "email" | "briefing"
   >("chat");
   const [isHomeExpanded, setIsHomeExpanded] = useState(false);
   const [showLyrics, setShowLyrics] = useState(false);
@@ -227,6 +231,13 @@ export function DynamicIsland() {
   const hasUnreadWhatsApp =
     whatsappConfig.showMessagesInNotch &&
     whatsappChats.some((c) => c.unreadCount > 0);
+  const emailAccounts = useEmailStore((s) => s.accounts);
+  const emailMessages = useEmailStore((s) => s.messages);
+  const emailSyncing = useEmailStore((s) => s.syncing);
+  const hydrateEmail = useEmailStore((s) => s.hydrate);
+  const syncEmail = useEmailStore((s) => s.syncActiveAccount);
+  const markEmailRead = useEmailStore((s) => s.markRead);
+  const emailUnreadCount = emailMessages.filter((m) => !m.isRead).length;
 
   const hasActiveTimer = workoutTimer.status !== "idle";
   const hasActiveAlert = activeAlert !== null;
@@ -286,15 +297,22 @@ export function DynamicIsland() {
     hydrate();
     void hydrateAiPermissions();
     void hydrateWhatsApp();
+    void hydrateEmail();
     void hydrateMascotAppearance();
     setAiPermissionGateEnabled(true);
 
     let unlisten: (() => void) | null = null;
     let unlistenWa: (() => void) | null = null;
+    let unlistenEmail: (() => void) | null = null;
     void onWhatsAppChanged(() => {
       void hydrateWhatsApp();
     }).then((fn) => {
       unlistenWa = fn;
+    });
+    void onEmailChanged(() => {
+      void hydrateEmail();
+    }).then((fn) => {
+      unlistenEmail = fn;
     });
     void onSettingsUpdated((payload) => {
       if (typeof payload.muted === "boolean") setMuted(payload.muted);
@@ -324,12 +342,14 @@ export function DynamicIsland() {
       setAiPermissionGateEnabled(false);
       if (unlisten) unlisten();
       if (unlistenWa) unlistenWa();
+      if (unlistenEmail) unlistenEmail();
     };
   }, [
     setAssistantMode,
     setMuted,
     hydrateAiPermissions,
     hydrateWhatsApp,
+    hydrateEmail,
     hydrateMascotAppearance,
     setAiPermissionGateEnabled,
   ]);
@@ -753,7 +773,9 @@ export function DynamicIsland() {
     }
   };
 
-  const handleSwitchView = (nextView: "home" | "chat" | "music" | "whatsapp" | "briefing") => {
+  const handleSwitchView = (
+    nextView: "home" | "chat" | "music" | "whatsapp" | "email" | "briefing"
+  ) => {
     if (nextView === "music" && !hasActiveSpotify) {
       handleQuickTab("spotify");
       return;
@@ -765,6 +787,9 @@ export function DynamicIsland() {
           void syncWhatsAppGowa(true);
         }
       });
+    }
+    if (nextView === "email") {
+      void hydrateEmail();
     }
     if (nextView === "briefing") {
       setBriefingStage("summary");
@@ -1435,11 +1460,14 @@ export function DynamicIsland() {
                       { id: "financeiro" as HubTabId, icon: TrendingUp, label: "Financeiro" },
                       { id: "spotify" as HubTabId, icon: SpotifyIcon, label: "Spotify" },
                       { id: "whatsapp" as HubTabId, icon: WhatsAppIcon, label: "WhatsApp" },
+                      { id: "email" as HubTabId, icon: Mail, label: "E-mail" },
                     ].map(({ id, icon: Icon, label }) => {
                       const isSpotifyLive = id === "spotify" && isSpotifyPlayingCompact;
                       const opensMusicView = id === "spotify" && hasActiveSpotify;
                       const isWhatsAppTab = id === "whatsapp";
                       const isWhatsAppActive = isWhatsAppTab && expandedView === "whatsapp";
+                      const isEmailTab = id === "email";
+                      const isEmailActive = isEmailTab && expandedView === "email";
                       return (
                         <button
                           key={id}
@@ -1449,31 +1477,47 @@ export function DynamicIsland() {
                               handleSwitchView("music");
                             } else if (isWhatsAppTab) {
                               handleSwitchView("whatsapp");
+                            } else if (isEmailTab) {
+                              handleSwitchView("email");
                             } else {
                               handleQuickTab(id);
                             }
                           }}
-                          aria-pressed={isWhatsAppTab ? isWhatsAppActive : undefined}
+                          aria-pressed={
+                            isWhatsAppTab
+                              ? isWhatsAppActive
+                              : isEmailTab
+                                ? isEmailActive
+                                : undefined
+                          }
                           title={
                             opensMusicView
                               ? "Abrir player do Spotify na Ilha"
                               : isWhatsAppTab
                                 ? "WhatsApp na Ilha"
-                                : `Abrir ${label} no Hub`
+                                : isEmailTab
+                                  ? emailUnreadCount > 0
+                                    ? `E-mail na Ilha (${emailUnreadCount} não lidos)`
+                                    : "E-mail na Ilha"
+                                  : `Abrir ${label} no Hub`
                           }
                           aria-label={
                             opensMusicView
                               ? "Abrir player do Spotify na Ilha"
                               : isWhatsAppTab
                                 ? "WhatsApp na Ilha"
-                                : `Abrir ${label} no Hub`
+                                : isEmailTab
+                                  ? "E-mail na Ilha"
+                                  : `Abrir ${label} no Hub`
                           }
                           className={`relative flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
                             isWhatsAppActive
                               ? "bg-[#25D366]/22 text-[#25D366]"
-                              : isSpotifyLive
-                                ? "bg-white/[0.14] text-white hover:bg-white/[0.2]"
-                                : "text-white/55 hover:bg-white/[0.09] hover:text-white"
+                              : isEmailActive
+                                ? "bg-sky-400/22 text-sky-300"
+                                : isSpotifyLive
+                                  ? "bg-white/[0.14] text-white hover:bg-white/[0.2]"
+                                  : "text-white/55 hover:bg-white/[0.09] hover:text-white"
                           }`}
                         >
                           <Icon className="h-4 w-4" strokeWidth={2.05} />
@@ -1482,6 +1526,14 @@ export function DynamicIsland() {
                           )}
                           {isWhatsAppTab && hasUnreadWhatsApp && (
                             <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#25D366]" />
+                          )}
+                          {isEmailTab && emailUnreadCount > 0 && (
+                            <span
+                              data-testid="island-email-unread-badge"
+                              className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-sky-400 px-1 text-[9px] font-bold tabular-nums text-[#09090D]"
+                            >
+                              {emailUnreadCount > 9 ? "9+" : emailUnreadCount}
+                            </span>
                           )}
                         </button>
                       );
@@ -1751,6 +1803,26 @@ export function DynamicIsland() {
                     }}
                     onOpenHubWhatsApp={() => handleQuickTab("whatsapp")}
                   />
+                ) : expandedView === "email" ? (
+                  <IslandEmailView
+                    mascotState={mascotState}
+                    isSpotifyPlaying={isSpotifyPlayingCompact}
+                    account={emailAccounts[0] ?? null}
+                    messages={emailMessages}
+                    syncing={emailSyncing}
+                    onSync={() => {
+                      soundEngine.play("tick", muted);
+                      void syncEmail().catch((err) => {
+                        const msg = err instanceof Error ? err.message : "Erro ao sincronizar e-mails.";
+                        showTransientError(msg);
+                      });
+                    }}
+                    onMarkRead={async (msg, read) => {
+                      await markEmailRead(msg, read);
+                      soundEngine.play("tick", muted);
+                    }}
+                    onOpenHubEmail={() => handleQuickTab("email")}
+                  />
                 ) : expandedView === "briefing" ? (
                   <IslandMorningBriefingView
                     key="view-briefing"
@@ -1769,6 +1841,7 @@ export function DynamicIsland() {
                     onRefineWithAi={() => void handleRefineBriefingWithAi()}
                     onOpenHubTab={(tab) => handleQuickTab(tab)}
                     onOpenWhatsAppView={() => handleSwitchView("whatsapp")}
+                    onOpenEmailView={() => handleSwitchView("email")}
                     onOpenChatView={() => handleSwitchView("chat")}
                   />
                 ) : (

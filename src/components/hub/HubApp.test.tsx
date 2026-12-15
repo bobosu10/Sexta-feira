@@ -72,6 +72,13 @@ vi.mock("@/lib/tauriBridge", () => ({
   onSpotifyChanged: vi.fn().mockResolvedValue(null),
   broadcastWhatsAppChanged: vi.fn().mockResolvedValue(undefined),
   onWhatsAppChanged: vi.fn().mockResolvedValue(null),
+  broadcastEmailChanged: vi.fn().mockResolvedValue(undefined),
+  onEmailChanged: vi.fn().mockResolvedValue(null),
+  fetchImapEmailsNative: vi.fn().mockResolvedValue([]),
+  markImapEmailReadNative: vi.fn().mockResolvedValue(true),
+  sendSmtpEmailNative: vi.fn().mockResolvedValue({ sent: true, message: "OK" }),
+  listenEmailOAuthCallback: vi.fn(),
+  cancelEmailOAuth: vi.fn().mockResolvedValue(undefined),
   startGowaGateway: vi.fn().mockResolvedValue({ started: false, installed: false, message: "" }),
   installGowaGateway: vi.fn().mockResolvedValue({ started: false, installed: false, message: "" }),
   cancelSpotifyOAuth: vi.fn().mockResolvedValue(undefined),
@@ -132,6 +139,11 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     await user.click(within(sidebarNav).getByRole("button", { name: /WhatsApp/i }));
     await waitFor(() => {
       expect(screen.getByTestId("whatsapp-gowa-settings-card")).toBeInTheDocument();
+    });
+
+    await user.click(within(sidebarNav).getByRole("button", { name: /E-mail/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId("email-hub-view")).toBeInTheDocument();
     });
 
     await user.click(within(sidebarNav).getByRole("button", { name: /Configurações/i }));

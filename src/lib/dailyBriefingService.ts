@@ -1,6 +1,7 @@
 import { listAgendaEvents } from "@/lib/agendaDb";
 import { expandEventsForRange, formatTimeHHMM, startOfLocalDay } from "@/lib/agendaUtils";
 import { fetchOpenMeteoWeather } from "@/lib/ai/localTools";
+import { getEmailInboxSummary } from "@/lib/email/emailService";
 import {
   listFinanceGoals,
   listFinanceInvestments,
@@ -171,20 +172,30 @@ export async function buildDailyBriefing(options?: {
     month: "long",
   });
 
-  const [events, plans, logs, transactions, investments, goals, weatherResult] = await Promise.all([
-    listAgendaEvents().catch(() => []),
-    listWorkoutPlans().catch(() => []),
-    listWorkoutLogs().catch(() => []),
-    listFinanceTransactions().catch(() => []),
-    listFinanceInvestments().catch(() => []),
-    listFinanceGoals().catch(() => []),
-    includeWeather
-      ? Promise.race([
-          fetchOpenMeteoWeather(city).catch(() => null),
-          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 4500)),
-        ])
-      : Promise.resolve(null),
-  ]);
+  const [events, plans, logs, transactions, investments, goals, emailSummary, weatherResult] =
+    await Promise.all([
+      listAgendaEvents().catch(() => []),
+      listWorkoutPlans().catch(() => []),
+      listWorkoutLogs().catch(() => []),
+      listFinanceTransactions().catch(() => []),
+      listFinanceInvestments().catch(() => []),
+      listFinanceGoals().catch(() => []),
+      getEmailInboxSummary().catch(() => ({
+        connected: false,
+        accountEmail: null,
+        totalCount: 0,
+        unreadCount: 0,
+        importantUnreadCount: 0,
+        prioritySubjects: [],
+        recentUnread: [],
+      })),
+      includeWeather
+        ? Promise.race([
+            fetchOpenMeteoWeather(city).catch(() => null),
+            new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 4500)),
+          ])
+        : Promise.resolve(null),
+    ]);
 
   const todayOccs = expandEventsForRange(events, today, today);
   const pendingTasksToday = todayOccs.filter((o) => o.event.isTask && !o.event.completed).length;
@@ -264,9 +275,9 @@ export async function buildDailyBriefing(options?: {
       previewSenders: unreadChats.slice(0, 3).map((c) => c.name),
     },
     email: {
-      connected: false,
-      unreadCount: 0,
-      prioritySubjects: [],
+      connected: emailSummary.connected,
+      unreadCount: emailSummary.unreadCount,
+      prioritySubjects: emailSummary.prioritySubjects,
     },
   };
 

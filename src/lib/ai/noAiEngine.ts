@@ -375,6 +375,45 @@ export async function runNoAiCommand(
     return { reply: res.summary, executedTools: ["create_workout_plan"] };
   }
 
+  // 8b. Comandos de E-mail ("meus emails", "buscar email <termo>", "enviar email para ...")
+  if (/^(?:abrir\s+)?(?:e-?mail|caixa de entrada)$/i.test(normalized)) {
+    return {
+      reply: "Abrindo a aba E-mail no Hub.",
+      actionTab: "email",
+      executedTools: [],
+    };
+  }
+
+  if (
+    /(?:meus\s+e-?mails?|e-?mails?\s+nao\s+lidos?|resum(?:ir|o)\s+(?:dos?\s+)?(?:meus\s+)?(?:e-?mails?|caixa de entrada)|tenho\s+e-?mails?)/i.test(
+      normalized
+    )
+  ) {
+    const res = await executeLocalTool("get_email_summary", {});
+    return { reply: res.summary, executedTools: ["get_email_summary"] };
+  }
+
+  const emailSearchMatch = text.match(
+    /^(?:buscar|pesquisar|procurar)\s+e-?mails?\s+(?:sobre\s+|de\s+)?(.+)$/i
+  );
+  if (emailSearchMatch) {
+    const query = emailSearchMatch[1].trim();
+    const res = await executeLocalTool("search_emails", { query });
+    return { reply: res.summary, executedTools: ["search_emails"] };
+  }
+
+  const emailSendMatch = text.match(
+    /^(?:enviar|mandar)\s+e-?mail\s+para\s+([^\s]+@[^\s]+)\s+assunto\s+(.+?)\s+(?:mensagem|texto|corpo)\s+(.+)$/i
+  );
+  if (emailSendMatch) {
+    const res = await executeLocalTool("send_email", {
+      to: emailSendMatch[1].trim(),
+      subject: emailSendMatch[2].trim(),
+      body: emailSendMatch[3].trim(),
+    });
+    return { reply: res.summary, executedTools: ["send_email"] };
+  }
+
   // 9. Busca rapida nos dados locais ("buscar <termo>")
   const searchMatch = text.match(/^(?:buscar|pesquisar|procurar)\s+(.+)$/i);
   if (searchMatch) {

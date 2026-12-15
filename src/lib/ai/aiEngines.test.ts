@@ -10,7 +10,10 @@ import {
 } from "./cloudAiEngine";
 import { evaluateSafeMath, runNoAiCommand } from "./noAiEngine";
 import { transcribeWithCloudAi } from "@/lib/voiceEngine";
-import { useAiActivityStore } from "@/stores/aiActivityStore";
+import {
+  doesToolRequirePermission,
+  useAiActivityStore,
+} from "@/stores/aiActivityStore";
 import { INITIAL_WORKOUT_TIMER, useWorkoutTimerStore } from "@/stores/workoutTimerStore";
 
 vi.mock("@/lib/database", () => ({
@@ -32,6 +35,12 @@ vi.mock("@/lib/tauriBridge", () => ({
   broadcastAgendaChanged: vi.fn().mockResolvedValue(undefined),
   broadcastWorkoutTimer: vi.fn().mockResolvedValue(undefined),
   broadcastSpotifyChanged: vi.fn().mockResolvedValue(undefined),
+  broadcastEmailChanged: vi.fn().mockResolvedValue(undefined),
+  fetchImapEmailsNative: vi.fn().mockResolvedValue([]),
+  markImapEmailReadNative: vi.fn().mockResolvedValue(true),
+  sendSmtpEmailNative: vi.fn().mockResolvedValue({ sent: true, message: "OK" }),
+  listenEmailOAuthCallback: vi.fn(),
+  cancelEmailOAuth: vi.fn().mockResolvedValue(undefined),
   getSpotifySmtcStatus: (...args: unknown[]) => mockGetSpotifySmtcStatus(...args),
   controlSpotifySmtc: (...args: unknown[]) => mockControlSpotifySmtc(...args),
   seekSpotifySmtc: vi.fn().mockResolvedValue(true),
@@ -485,5 +494,23 @@ describe("Inteligência Híbrida — Modo Sem IA (Alexa) + IA na Nuvem com Tool 
     const nextRes = await runNoAiCommand("próxima música");
     expect(nextRes.executedTools).toContain("control_spotify");
     expect(mockControlSpotifySmtc).toHaveBeenCalledWith("next");
+  });
+
+  it("reconhece comandos de E-mail no Modo Sem IA e protege send_email com permissão obrigatória", async () => {
+    const openEmail = await runNoAiCommand("abrir email");
+    expect(openEmail.actionTab).toBe("email");
+
+    const summaryRes = await runNoAiCommand("resumir meus emails");
+    expect(summaryRes.executedTools).toContain("get_email_summary");
+    expect(summaryRes.reply).toMatch(/conta de e-mail conectada/i);
+
+    expect(
+      doesToolRequirePermission("send_email", {
+        to: "ana@empresa.com",
+        subject: "Olá",
+        body: "Tudo bem?",
+      })
+    ).toBe(true);
+    expect(doesToolRequirePermission("get_email_summary", {})).toBe(false);
   });
 });

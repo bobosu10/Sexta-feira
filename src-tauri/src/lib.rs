@@ -1,4 +1,5 @@
 mod autostart;
+mod email;
 mod spotify;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -118,6 +119,7 @@ fn normalize_hub_tab(tab: Option<&str>) -> &'static str {
         Some("financeiro") => "financeiro",
         Some("spotify") => "spotify",
         Some("whatsapp") => "whatsapp",
+        Some("email") => "email",
         Some("configuracoes") => "configuracoes",
         _ => "inicio",
     }
@@ -675,6 +677,47 @@ fn build_migrations() -> Vec<Migration> {
         "#,
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 7,
+            description: "adiciona_contas_e_mensagens_email",
+            sql: r#"
+            CREATE TABLE IF NOT EXISTS email_accounts (
+                id TEXT PRIMARY KEY,
+                provider TEXT NOT NULL,
+                auth_mode TEXT NOT NULL,
+                email_address TEXT NOT NULL,
+                display_name TEXT NOT NULL DEFAULT '',
+                imap_host TEXT NOT NULL DEFAULT '',
+                imap_port INTEGER NOT NULL DEFAULT 993,
+                smtp_host TEXT NOT NULL DEFAULT '',
+                smtp_port INTEGER NOT NULL DEFAULT 587,
+                client_id TEXT NOT NULL DEFAULT '',
+                last_sync_at TEXT,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS email_messages (
+                id TEXT PRIMARY KEY,
+                account_id TEXT NOT NULL,
+                remote_id TEXT NOT NULL,
+                sender_name TEXT NOT NULL,
+                sender_email TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                snippet TEXT NOT NULL DEFAULT '',
+                body_text TEXT NOT NULL DEFAULT '',
+                received_at TEXT NOT NULL,
+                is_read INTEGER NOT NULL DEFAULT 0,
+                is_important INTEGER NOT NULL DEFAULT 0,
+                folder TEXT NOT NULL DEFAULT 'INBOX',
+                FOREIGN KEY (account_id) REFERENCES email_accounts(id) ON DELETE CASCADE
+            );
+            CREATE INDEX IF NOT EXISTS idx_email_messages_received_at
+                ON email_messages (received_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_email_messages_account_read
+                ON email_messages (account_id, is_read);
+        "#,
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -720,6 +763,7 @@ fn setup_system_tray_with_handle(
         MenuItem::with_id(app, "tray_tab_financeiro", "Financeiro", true, None::<&str>)?;
     let tab_spotify = MenuItem::with_id(app, "tray_tab_spotify", "Spotify", true, None::<&str>)?;
     let tab_whatsapp = MenuItem::with_id(app, "tray_tab_whatsapp", "WhatsApp", true, None::<&str>)?;
+    let tab_email = MenuItem::with_id(app, "tray_tab_email", "E-mail", true, None::<&str>)?;
     let tab_config = MenuItem::with_id(
         app,
         "tray_tab_config",
@@ -741,6 +785,7 @@ fn setup_system_tray_with_handle(
             &tab_financeiro,
             &tab_spotify,
             &tab_whatsapp,
+            &tab_email,
             &tab_config,
             &sep2,
             &quit,
@@ -761,6 +806,7 @@ fn setup_system_tray_with_handle(
             "tray_tab_financeiro" => spawn_open_hub(app, "financeiro"),
             "tray_tab_spotify" => spawn_open_hub(app, "spotify"),
             "tray_tab_whatsapp" => spawn_open_hub(app, "whatsapp"),
+            "tray_tab_email" => spawn_open_hub(app, "email"),
             "tray_tab_config" => spawn_open_hub(app, "configuracoes"),
             "tray_quit" => {
                 app.exit(0);
@@ -1084,6 +1130,9 @@ pub fn run() {
         .manage(spotify::SpotifyOAuthCancelState(Arc::new(AtomicBool::new(
             false,
         ))))
+        .manage(email::EmailOAuthCancelState(Arc::new(AtomicBool::new(
+            false,
+        ))))
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
@@ -1193,6 +1242,11 @@ pub fn run() {
             open_hub_window,
             autostart::get_autostart_status,
             autostart::set_autostart_enabled,
+            email::email_oauth_listen,
+            email::email_oauth_cancel,
+            email::email_imap_fetch,
+            email::email_imap_mark_read,
+            email::email_smtp_send,
             spotify::spotify_smtc_status,
             spotify::spotify_smtc_control,
             spotify::spotify_smtc_seek,
@@ -1222,6 +1276,7 @@ mod tests {
         assert_eq!(normalize_hub_tab(Some("financeiro")), "financeiro");
         assert_eq!(normalize_hub_tab(Some("spotify")), "spotify");
         assert_eq!(normalize_hub_tab(Some("whatsapp")), "whatsapp");
+        assert_eq!(normalize_hub_tab(Some("email")), "email");
         assert_eq!(normalize_hub_tab(Some("configuracoes")), "configuracoes");
         assert_eq!(normalize_hub_tab(Some("invalida")), "inicio");
         assert_eq!(normalize_hub_tab(None), "inicio");
@@ -1291,7 +1346,7 @@ mod tests {
     #[test]
     fn migrations_include_all_core_tables() {
         let migrations = build_migrations();
-        assert_eq!(migrations.len(), 6);
+        assert_eq!(migrations.len(), 7);
         let sql_v1 = migrations[0].sql;
         for table in [
             "app_settings",
@@ -1340,5 +1395,10 @@ mod tests {
             sql_v6.contains("ai_chat_messages"),
             "Tabela ausente na migracao v6: ai_chat_messages"
         );
+
+        let sql_v7 = migrations[6].sql;
+        for table in ["email_accounts", "email_messages"] {
+            assert!(sql_v7.contains(table), "Tabela ausente na migracao v7: {table}");
+        }
     }
 }

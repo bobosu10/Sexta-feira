@@ -7,6 +7,8 @@ import { soundEngine } from "@/lib/soundEngine";
 import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
 import { useAiActivityStore } from "@/stores/aiActivityStore";
 import { useAssistantStore } from "@/stores/assistantStore";
+import { saveEmailAccount, upsertEmailMessages } from "@/lib/email/emailDb";
+import { useEmailStore } from "@/stores/emailStore";
 import { useSpotifyStore } from "@/stores/spotifyStore";
 import { EMPTY_GOWA_STATUS, useWhatsAppStore } from "@/stores/whatsappStore";
 import { DEFAULT_WHATSAPP_CONFIG } from "@/lib/whatsapp/whatsappDb";
@@ -80,6 +82,13 @@ vi.mock("@/lib/tauriBridge", () => ({
   onSpotifyChanged: vi.fn().mockResolvedValue(null),
   broadcastWhatsAppChanged: vi.fn().mockResolvedValue(undefined),
   onWhatsAppChanged: vi.fn().mockResolvedValue(null),
+  broadcastEmailChanged: vi.fn().mockResolvedValue(undefined),
+  onEmailChanged: vi.fn().mockResolvedValue(null),
+  fetchImapEmailsNative: vi.fn().mockResolvedValue([]),
+  markImapEmailReadNative: vi.fn().mockResolvedValue(true),
+  sendSmtpEmailNative: vi.fn().mockResolvedValue({ sent: true, message: "OK" }),
+  listenEmailOAuthCallback: vi.fn(),
+  cancelEmailOAuth: vi.fn().mockResolvedValue(undefined),
   startGowaGateway: vi.fn().mockResolvedValue({ started: false, installed: false, message: "" }),
   installGowaGateway: vi.fn().mockResolvedValue({ started: false, installed: false, message: "" }),
   cancelSpotifyOAuth: vi.fn().mockResolvedValue(undefined),
@@ -116,6 +125,15 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     useAgendaAlertStore.setState({ activeAlert: null });
     useAiActivityStore.getState().resetActivity();
     useAiActivityStore.setState({ alwaysAllowedTools: [], permissionGateEnabled: false });
+    window.localStorage.clear();
+    useEmailStore.setState({
+      accounts: [],
+      messages: [],
+      loading: false,
+      syncing: false,
+      error: null,
+      hydrated: false,
+    });
     useSpotifyStore.setState({
       auth: { ...EMPTY_SPOTIFY_AUTH },
       playback: { ...EMPTY_SPOTIFY_PLAYBACK },
@@ -971,7 +989,7 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
         expect(within(summary).getByText(/Agenda hoje/i)).toBeInTheDocument();
         expect(within(summary).getByText(/Treino do dia/i)).toBeInTheDocument();
         expect(within(summary).getByText(/Financeiro/i)).toBeInTheDocument();
-        expect(within(summary).getByText(/E-mail · Etapa 19/i)).toBeInTheDocument();
+        expect(within(summary).getByText(/Conectar E-mail/i)).toBeInTheDocument();
       });
 
       // Concluir recolhe de volta para o modo compacto
@@ -981,5 +999,50 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       getContextSpy.mockRestore();
       fetchSpy.mockRestore();
     }
+  });
+
+  it("exibe atalho de E-mail na Ilha com contador de não lidos e abre visão rápida de E-mail", async () => {
+    await saveEmailAccount({
+      id: "email_gmail_lucas",
+      provider: "gmail",
+      authMode: "imap",
+      emailAddress: "lucas@gmail.com",
+      displayName: "Lucas",
+      imapHost: "imap.gmail.com",
+      imapPort: 993,
+      smtpHost: "smtp.gmail.com",
+      smtpPort: 587,
+      clientId: "",
+      lastSyncAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+    await upsertEmailMessages([
+      {
+        id: "email_gmail_lucas_1",
+        accountId: "email_gmail_lucas",
+        remoteId: "1",
+        senderName: "Nubank",
+        senderEmail: "aviso@nubank.com.br",
+        subject: "Fatura fechada",
+        snippet: "Disponível para pagamento",
+        bodyText: "Disponível para pagamento",
+        receivedAt: new Date().toISOString(),
+        isRead: false,
+        isImportant: true,
+        folder: "INBOX",
+      },
+    ]);
+
+    const user = userEvent.setup();
+    useAssistantStore.setState({ mascotState: "idle", isExpanded: true });
+    render(<DynamicIsland />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("island-email-unread-badge")).toHaveTextContent("1");
+    });
+
+    await user.click(screen.getByRole("button", { name: /E-mail na Ilha/i }));
+    const emailView = await screen.findByTestId("island-email-view");
+    expect(within(emailView).getByText(/Fatura fechada/i)).toBeInTheDocument();
   });
 });

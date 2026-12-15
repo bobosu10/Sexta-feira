@@ -8,6 +8,24 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.20.0] - 2026-12-14
+
+### Adicionado — Etapa 19: Conexão com E-mail (Gmail, Outlook & IMAP)
+- **Backend nativo Rust + Migração SQLite v7 (`src-tauri/src/email.rs`, `src-tauri/src/lib.rs`):**
+  - Novos comandos Tauri `email_oauth_listen` / `email_oauth_cancel` (callback local efêmero `127.0.0.1:43823` com validação CSRF), `email_imap_fetch`, `email_imap_mark_read` e `email_smtp_send` rodando em `spawn_blocking` com TLS nativo no Windows e credenciais passadas via variáveis de ambiente isoladas.
+  - Migração SQLite v7 criando as tabelas `email_accounts` e `email_messages` (16 tabelas totais) para cache/índice offline-first + novo atalho `E-mail` na System Tray.
+- **Camada de serviço, OAuth PKCE e Store (`src/lib/email/emailDb.ts`, `emailService.ts`, `src/stores/emailStore.ts`):**
+  - Suporte completo a **Gmail** e **Outlook / Microsoft 365** (OAuth 2.0 PKCE + Gmail API / Microsoft Graph) e **IMAP/SMTP com Senha de App** com presets prontos para Gmail, Outlook, iCloud Mail, Yahoo e servidor próprio.
+  - Classificação automática de e-mails prioritários, busca offline instantânea e sincronização cross-window (`email:changed`).
+- **Nova aba dedicada `E-mail` no Hub + visão compacta e badge na Ilha (`EmailView.tsx`, `IslandEmailView.tsx`, `HubSidebar.tsx`, `DynamicIsland.tsx`):**
+  - Caixa de entrada em 2 colunas no Hub com filtros (`Todos`, `Não lidos`, `Importantes`), busca, painel de leitura, marcar como lido/importante, resposta rápida inline e compositor de novo e-mail.
+  - Novo botão **E-mail** na barra superior da Ilha Dinâmica com badge numérico de não lidos abrindo a prévia compacta rolável com resposta rápida e marcar como lido em 1 clique.
+- **Integração com Briefing Matinal e Inteligência Híbrida (`dailyBriefingService.ts`, `IslandMorningBriefingView.tsx`, `localTools.ts`, `noAiEngine.ts`, `aiActivityStore.ts`):**
+  - E-mails não lidos e assuntos prioritários plugados automaticamente no **Briefing de Início do Dia** (com leitura por voz e card clicável).
+  - Comandos no Modo Sem IA (`"meus emails"`, `"buscar email <termo>"`, `"enviar email para ..."`) e 3 novas tools na IA na Nuvem (`get_email_summary`, `search_emails` e `send_email` protegida por `Deny`/`Allow`/`Always`).
+
+---
+
 ## [0.19.3] - 2026-12-14
 
 ### Corrigido — Inicialização Automática com o Windows (`autostart`)

@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Database,
   Dumbbell,
+  Mail,
   Settings,
   TrendingUp,
 } from "lucide-react";
@@ -27,6 +28,7 @@ export const HUB_NAV_ITEMS: HubNavItem[] = [
   { id: "financeiro", label: "Financeiro", subtitle: "Caixa & Investimentos", icon: TrendingUp },
   { id: "spotify", label: "Spotify", subtitle: "Player & Controle", icon: SpotifyIcon },
   { id: "whatsapp", label: "WhatsApp", subtitle: "Mensagens & Contatos", icon: WhatsAppIcon },
+  { id: "email", label: "E-mail", subtitle: "Gmail, Outlook & IMAP", icon: Mail },
   { id: "configuracoes", label: "Configurações", subtitle: "Sistema, IA & Sons", icon: Settings },
 ];
 
@@ -113,7 +115,9 @@ export function HubSidebar({
                       ? "text-[#1DB954]"
                       : item.id === "whatsapp"
                         ? "text-[#25D366]"
-                        : "text-violet-300"
+                        : item.id === "email"
+                          ? "text-sky-400"
+                          : "text-violet-300"
                     : "text-[#7B7B93] group-hover:text-[#D1D1E0]"
                 }`}
                 strokeWidth={1.85}

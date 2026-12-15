@@ -46,6 +46,7 @@ import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
 import { HUB_NAV_ITEMS, HubSidebar } from "./HubSidebar";
 import { ConfiguracoesView, InicioView } from "./HubViews";
 import { AgendaView } from "./agenda/AgendaView";
+import { EmailView } from "./email/EmailView";
 import { FinanceiroView } from "./financeiro/FinanceiroView";
 import { SpotifyView } from "./spotify/SpotifyView";
 import { TreinosView } from "./treinos/TreinosView";
@@ -605,6 +606,7 @@ export function HubApp({ initialTab }: HubAppProps) {
               {activeTab === "financeiro" && <FinanceiroView onDataChanged={refreshData} />}
               {activeTab === "spotify" && <SpotifyView />}
               {activeTab === "whatsapp" && <WhatsAppView />}
+              {activeTab === "email" && <EmailView />}
               {activeTab === "configuracoes" && (
                 <ConfiguracoesView
                   counts={counts}

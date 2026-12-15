@@ -9,6 +9,11 @@ import {
   type AgendaRecurrence,
 } from "@/lib/agendaUtils";
 import {
+  getEmailInboxSummary,
+  searchCachedEmails,
+  sendEmailFromAccount,
+} from "@/lib/email/emailService";
+import {
   applyInvestmentContribution,
   listFinanceInvestments,
   listFinanceTransactions,
@@ -229,6 +234,44 @@ export const LOCAL_TOOL_DEFINITIONS: LocalToolDefinition[] = [
         },
       },
       required: ["recipient", "message"],
+    },
+  },
+  {
+    name: "get_email_summary",
+    description:
+      "Consulta o resumo da caixa de entrada de E-mail conectada (total de não lidos, e-mails prioritários e assuntos recentes).",
+    parameters: {
+      type: "object",
+      properties: {},
+    },
+  },
+  {
+    name: "search_emails",
+    description:
+      "Busca e-mails sincronizados no cache local por remetente, assunto ou trecho da mensagem.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Termo de busca (remetente, assunto ou palavra-chave).",
+        },
+      },
+      required: ["query"],
+    },
+  },
+  {
+    name: "send_email",
+    description:
+      "Envia um e-mail usando a conta conectada (Gmail, Outlook ou IMAP/SMTP). Exige aprovação do usuário.",
+    parameters: {
+      type: "object",
+      properties: {
+        to: { type: "string", description: "Endereço de e-mail do destinatário." },
+        subject: { type: "string", description: "Assunto do e-mail." },
+        body: { type: "string", description: "Texto da mensagem a enviar." },
+      },
+      required: ["to", "subject", "body"],
     },
   },
 ];
@@ -640,6 +683,71 @@ export async function executeLocalTool(
           ok: true,
           summary: res.summary,
           data: res.message,
+        });
+      }
+
+      case "get_email_summary": {
+        const summary = await getEmailInboxSummary();
+        if (!summary.connected) {
+          return finalize({
+            toolName,
+            ok: true,
+            summary:
+              "Nenhuma conta de e-mail conectada ainda. Abra a aba E-mail no Hub para conectar Gmail, Outlook ou IMAP.",
+            data: summary,
+          });
+        }
+        const topLine =
+          summary.prioritySubjects.length > 0
+            ? ` Destaques: ${summary.prioritySubjects.join(" · ")}.`
+            : "";
+        return finalize({
+          toolName,
+          ok: true,
+          summary: `Conta ${summary.accountEmail}: ${summary.unreadCount} e-mail(s) não lido(s) (${summary.importantUnreadCount} prioritário(s)) de ${summary.totalCount} em cache.${topLine}`,
+          data: summary,
+        });
+      }
+
+      case "search_emails": {
+        const query = String(args.query ?? "").trim();
+        const hits = await searchCachedEmails(query, 5);
+        if (hits.length === 0) {
+          return finalize({
+            toolName,
+            ok: true,
+            summary: `Nenhum e-mail encontrado no cache local para "${query}".`,
+            data: [],
+          });
+        }
+        const preview = hits
+          .map((m) => `${m.senderName}: "${m.subject}"${m.isRead ? "" : " (não lido)"}`)
+          .join(" · ");
+        return finalize({
+          toolName,
+          ok: true,
+          summary: `Encontrei ${hits.length} e-mail(s) para "${query}": ${preview}.`,
+          data: hits,
+        });
+      }
+
+      case "send_email": {
+        const to = String(args.to ?? "").trim();
+        const subject = String(args.subject ?? "").trim();
+        const body = String(args.body ?? "").trim();
+        if (!to || !subject || !body) {
+          return finalize({
+            toolName,
+            ok: false,
+            summary: "Informe destinatário, assunto e mensagem para enviar o e-mail.",
+          });
+        }
+        const res = await sendEmailFromAccount({ to, subject, body });
+        return finalize({
+          toolName,
+          ok: res.ok,
+          summary: res.message,
+          data: res,
         });
       }
 

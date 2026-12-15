@@ -41,6 +41,7 @@ interface IslandMorningBriefingViewProps {
   onRefineWithAi: () => void;
   onOpenHubTab: (tab: HubTabId) => void;
   onOpenWhatsAppView: () => void;
+  onOpenEmailView?: () => void;
   onOpenChatView: () => void;
 }
 
@@ -66,6 +67,7 @@ export function IslandMorningBriefingView({
   onRefineWithAi,
   onOpenHubTab,
   onOpenWhatsAppView,
+  onOpenEmailView,
   onOpenChatView,
 }: IslandMorningBriefingViewProps) {
   const { promptQuestion, periodLabel } = getTimeGreeting();
@@ -384,16 +386,27 @@ export function IslandMorningBriefingView({
               )}
             </button>
 
-            <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#1C1C24] px-3 py-2.5 text-white/50">
+            <button
+              type="button"
+              onClick={() => (onOpenEmailView ? onOpenEmailView() : onOpenHubTab("email"))}
+              className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl bg-[#212129] px-3 py-2.5 text-left transition-colors hover:bg-[#292934]"
+            >
               <div className="flex min-w-0 items-center gap-2">
-                <Mail className="h-3.5 w-3.5 shrink-0 text-violet-300/75" />
-                <span className="truncate text-[11px]">
+                <Mail className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                <span className="truncate text-[11.5px] font-medium text-[#E8E8F4]">
                   {snapshot.email.connected
-                    ? `${snapshot.email.unreadCount} e-mails prioritários`
-                    : "E-mail · Etapa 19"}
+                    ? snapshot.email.unreadCount > 0
+                      ? `${snapshot.email.unreadCount} e-mail${snapshot.email.unreadCount === 1 ? "" : "s"} não lido${snapshot.email.unreadCount === 1 ? "" : "s"}`
+                      : "E-mail em dia"
+                    : "Conectar E-mail"}
                 </span>
               </div>
-            </div>
+              {snapshot.email.connected && snapshot.email.unreadCount > 0 && (
+                <span className="tabular-nums rounded-full bg-sky-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
+                  {snapshot.email.unreadCount}
+                </span>
+              )}
+            </button>
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-0.5">

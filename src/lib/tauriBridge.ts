@@ -17,6 +17,7 @@ export type HubTabId =
   | "financeiro"
   | "spotify"
   | "whatsapp"
+  | "email"
   | "configuracoes";
 
 export interface SmtcStatus {
@@ -551,4 +552,110 @@ export async function installGowaGateway(): Promise<GowaStartGatewayResult> {
     };
   }
   return await invoke<GowaStartGatewayResult>("install_gowa_gateway");
+}
+
+export interface EmailOAuthCallbackResult {
+  code: string;
+  state: string;
+}
+
+export interface ImapFetchedEmailPayload {
+  remoteId: string;
+  senderName: string;
+  senderEmail: string;
+  subject: string;
+  snippet: string;
+  receivedAt: string;
+  isRead: boolean;
+  isImportant: boolean;
+}
+
+export interface SmtpSendPayload {
+  host: string;
+  port: number;
+  username: string;
+  password: string;
+  fromName?: string;
+  to: string;
+  subject: string;
+  body: string;
+}
+
+export interface SmtpSendResultPayload {
+  sent: boolean;
+  message: string;
+}
+
+export async function listenEmailOAuthCallback(
+  port: number,
+  expectedState: string,
+  timeoutSecs = 180
+): Promise<EmailOAuthCallbackResult> {
+  if (!isTauriRuntime()) {
+    throw new Error("Login OAuth local de E-mail requer o aplicativo desktop Sexta-Feira.");
+  }
+  return await invoke<EmailOAuthCallbackResult>("email_oauth_listen", {
+    port,
+    expectedState,
+    timeoutSecs,
+  });
+}
+
+export async function cancelEmailOAuth(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke("email_oauth_cancel");
+  } catch {
+    // Sem fluxo OAuth ativo
+  }
+}
+
+export async function fetchImapEmailsNative(req: {
+  host: string;
+  port: number;
+  username: string;
+  password: string;
+  limit?: number;
+}): Promise<ImapFetchedEmailPayload[]> {
+  if (!isTauriRuntime()) {
+    throw new Error("Sincronização IMAP nativa requer o aplicativo desktop Sexta-Feira.");
+  }
+  return await invoke<ImapFetchedEmailPayload[]>("email_imap_fetch", { req });
+}
+
+export async function markImapEmailReadNative(req: {
+  host: string;
+  port: number;
+  username: string;
+  password: string;
+  uid: string;
+  read: boolean;
+}): Promise<boolean> {
+  if (!isTauriRuntime()) return false;
+  return await invoke<boolean>("email_imap_mark_read", { req });
+}
+
+export async function sendSmtpEmailNative(req: SmtpSendPayload): Promise<SmtpSendResultPayload> {
+  if (!isTauriRuntime()) {
+    throw new Error("Envio SMTP nativo requer o aplicativo desktop Sexta-Feira.");
+  }
+  return await invoke<SmtpSendResultPayload>("email_smtp_send", { req });
+}
+
+export async function broadcastEmailChanged(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await emit("email:changed", { updatedAt: Date.now() });
+  } catch {
+    // Sem ouvintes ativos
+  }
+}
+
+export async function onEmailChanged(handler: () => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen("email:changed", () => handler());
+  } catch {
+    return null;
+  }
 }

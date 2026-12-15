@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.19.3`  
+> **Versão atual:** `0.20.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -144,9 +144,9 @@
 - [x] Testar entrada de voz real (microfone + transcrição Gemini/OpenAI/Whisper local) integrada às respostas ao vivo das IAs e cobrir fluxos com testes automatizados (`pnpm verify`)
 
 ## Etapa 19 — Conexão com E-mail (Gmail, Outlook & IMAP) (`v0.20.0`) · *Complexidade: Média*
-- [ ] Implementar camada de conexão com E-mail suportando **Gmail / Outlook** (OAuth 2.0 PKCE reutilizando callback local efêmero no Rust) e **IMAP/SMTP com Senha de App** para qualquer provedor (iCloud, Yahoo, domínio próprio), com cache/índice offline-first no SQLite
-- [ ] Adicionar nova aba dedicada **E-mail** no Hub (caixa de entrada filtrada por não lidos/importantes, prévia rápida, marcar como lido e resposta rápida) e atalho/contador na Ilha Dinâmica
-- [ ] Integrar automaticamente os **e-mails não lidos e prioritários** ao **Briefing de Início do Dia** (Etapa 17) e à Inteligência Híbrida (resumir caixa de entrada, buscar e-mail específico e rascunho/envio protegido por `Deny`/`Allow`/`Always`) + testes automatizados (`pnpm verify`)
+- [x] Implementar camada de conexão com E-mail suportando **Gmail / Outlook** (OAuth 2.0 PKCE reutilizando callback local efêmero no Rust) e **IMAP/SMTP com Senha de App** para qualquer provedor (iCloud, Yahoo, domínio próprio), com cache/índice offline-first no SQLite
+- [x] Adicionar nova aba dedicada **E-mail** no Hub (caixa de entrada filtrada por não lidos/importantes, prévia rápida, marcar como lido e resposta rápida) e atalho/contador na Ilha Dinâmica
+- [x] Integrar automaticamente os **e-mails não lidos e prioritários** ao **Briefing de Início do Dia** (Etapa 17) e à Inteligência Híbrida (resumir caixa de entrada, buscar e-mail específico e rascunho/envio protegido por `Deny`/`Allow`/`Always`) + testes automatizados (`pnpm verify`)
 
 ## Etapa 20 — Financeiro Avançado: Conexão Bancária e Metas Pessoais (`v0.21.0`) · *Complexidade: Média–Alta*
 - [ ] Implementar módulo completo de **Metas Pessoais** (Casa, Carro, Viagem, Reserva de Emergência, Estudos, personalizada): ícone/capa, valor alvo, valor acumulado, prazo desejado, cálculo automático de quanto guardar por mês, histórico de aportes e barra de progresso visual persistidos no SQLite
