@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Database,
   Dumbbell,
+  LogOut,
   Mail,
   Settings,
   TrendingUp,
@@ -12,6 +13,7 @@ import {
 import { SolidCalendarIcon, SolidHomeIcon, WhatsAppIcon } from "@/components/icons/SolidIcons";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
+import { getUserInitials, type AuthUserPublic } from "@/lib/auth/authService";
 import type { HubTabId } from "@/lib/tauriBridge";
 
 export interface HubNavItem {
@@ -37,8 +39,10 @@ interface HubSidebarProps {
   collapsed: boolean;
   version: string;
   dbConnected: boolean;
+  authUser?: AuthUserPublic | null;
   onSelectTab: (tab: HubTabId) => void;
   onToggleCollapse: () => void;
+  onLogout?: () => void;
 }
 
 export function HubSidebar({
@@ -46,8 +50,10 @@ export function HubSidebar({
   collapsed,
   version,
   dbConnected,
+  authUser,
   onSelectTab,
   onToggleCollapse,
+  onLogout,
 }: HubSidebarProps) {
   return (
     <aside
@@ -134,8 +140,38 @@ export function HubSidebar({
         })}
       </nav>
 
-      {/* Rodape com status do banco local */}
-      <div className="px-3.5 py-3">
+      {/* Rodape com perfil autenticado + status do banco local */}
+      <div className="flex flex-col gap-2 px-3.5 py-3">
+        {authUser && (
+          <div
+            data-testid="sidebar-auth-profile"
+            className={`flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-2.5 py-2 ${
+              collapsed ? "justify-center" : ""
+            }`}
+          >
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-500/25 text-[11px] font-semibold text-violet-200">
+              {getUserInitials(authUser.name)}
+            </div>
+            {!collapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[12px] font-medium text-[#E8E8F4]">{authUser.name}</p>
+                <p className="truncate text-[10.5px] text-[#7D7D94]">{authUser.email}</p>
+              </div>
+            )}
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Sair da conta"
+                aria-label="Sair da conta"
+                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#8888A0] transition-colors hover:bg-rose-500/15 hover:text-rose-300"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+
         <div
           className={`flex items-center gap-2.5 rounded-xl bg-white/[0.03] px-2.5 py-2 ${
             collapsed ? "justify-center" : ""

@@ -659,3 +659,21 @@ export async function onEmailChanged(handler: () => void): Promise<UnlistenFn | 
     return null;
   }
 }
+
+export async function broadcastAuthChanged(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await emit("auth:changed", { updatedAt: Date.now() });
+  } catch {
+    // Sem ouvintes ativos
+  }
+}
+
+export async function onAuthChanged(handler: () => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen("auth:changed", () => handler());
+  } catch {
+    return null;
+  }
+}

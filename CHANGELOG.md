@@ -8,6 +8,22 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.21.0] - 2026-12-17
+
+### Adicionado — Etapa 20: Tela de Login, Registro e Recuperação de Senha ("Esqueci minha senha")
+- **Migração SQLite v8 + criptografia PBKDF2 (`src-tauri/src/lib.rs`, `src/lib/auth/authDb.ts`, `authService.ts`, `src/stores/authStore.ts`):**
+  - Novas tabelas `auth_users` e `auth_sessions` no SQLite (18 tabelas totais) armazenando senhas e chaves de recuperação apenas como hash PBKDF2-SHA256 (`100.000` iterações + salt aleatório).
+  - **Sessão persistente (login único):** autentica uma única vez e restaura automaticamente a sessão ao abrir o app ou reiniciar o Windows — exigindo login novamente somente se o usuário clicar explicitamente em **Sair da conta (Logout)**.
+  - Sincronização cross-window `auth:changed` entre Ilha Dinâmica e Hub (`src/lib/tauriBridge.ts`).
+- **Telas de Login, Registro e Esqueci minha senha (`src/components/auth/AuthScreen.tsx`, `HubApp.tsx`, `DynamicIsland.tsx`):**
+  - Tela de Login com link para Registro (criação de conta + geração de Chave de Recuperação offline `SF-XXXX-XXXX-XXXX`) e opção **"Esqueci minha senha"** com suporte a redefinição via Chave de Recuperação offline ou código de 6 dígitos enviado pelo e-mail conectado na Etapa 19.
+  - Banner pós-cadastro para copiar a Chave de Recuperação e cartão de bloqueio limpo na Ilha Dinâmica quando deslogado.
+- **Perfil autenticado, Logout e saudação personalizada (`HubSidebar.tsx`, `HubViews.tsx`, `dailyBriefingService.ts`):**
+  - Avatar com iniciais, nome, e-mail e botão **Sair da conta** no rodapé da Sidebar e na seção **Conta & Sessão** das Configurações.
+  - Saudação personalizada com o primeiro nome do usuário no Início do Hub e no Briefing Matinal.
+
+---
+
 ## [0.20.1] - 2026-12-17
 
 ### Melhorado — Aceleração de Inicialização (Cold-Start Rust, SQLite, Vite & Ilha) + Roadmap

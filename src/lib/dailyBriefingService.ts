@@ -15,6 +15,7 @@ import {
 } from "@/lib/financeUtils";
 import { listWorkoutLogs, listWorkoutPlans } from "@/lib/workoutsDb";
 import { formatShortDate } from "@/lib/workoutUtils";
+import { useAuthStore } from "@/stores/authStore";
 import { useWhatsAppStore } from "@/stores/whatsappStore";
 
 export const MORNING_BRIEFING_SETTING_KEY = "morning_briefing_enabled";
@@ -166,6 +167,8 @@ export async function buildDailyBriefing(options?: {
   const includeWeather = options?.includeWeather ?? true;
 
   const { greeting, periodLabel } = getTimeGreeting(now);
+  const authName = useAuthStore.getState().user?.name?.trim().split(/\s+/)[0] ?? null;
+  const personalizedGreeting = authName ? `${greeting}, ${authName}` : greeting;
   const dateLabel = now.toLocaleDateString("pt-BR", {
     weekday: "long",
     day: "2-digit",
@@ -219,7 +222,7 @@ export async function buildDailyBriefing(options?: {
 
   const baseSnapshot: Omit<DailyBriefingSnapshot, "spokenText"> = {
     generatedAtIso: now.toISOString(),
-    greeting,
+    greeting: personalizedGreeting,
     periodLabel,
     dateLabel,
     weather: weatherResult

@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.20.1`  
+> **Versão atual:** `0.21.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -149,9 +149,9 @@
 - [x] Integrar automaticamente os **e-mails não lidos e prioritários** ao **Briefing de Início do Dia** (Etapa 17) e à Inteligência Híbrida (resumir caixa de entrada, buscar e-mail específico e rascunho/envio protegido por `Deny`/`Allow`/`Always`) + testes automatizados (`pnpm verify`)
 
 ## Etapa 20 — Tela de Login, Registro e Recuperação de Senha ("Esqueci minha senha") (`v0.21.0`) · *Complexidade: Baixa–Média*
-- [ ] Criar fluxo de autenticação com **Tela de Login**, link direto para **Tela de Registro** (criação de conta com nome, e-mail e senha com hash criptográfico seguro PBKDF2/WebCrypto + salt) e fluxo completo de **"Esqueci minha senha"** (redefinição via código de recuperação local ou envio de código pelo e-mail conectado na Etapa 19)
-- [ ] **Sessão persistente (login único):** autenticar **apenas uma vez** salvando o token/sessão localmente no SQLite; ao reiniciar o app ou o Windows, entrar direto no Sexta-Feira sem pedir login novamente — exigindo novo login **somente** quando o usuário clicar explicitamente em **Sair (Logout)** nas Configurações / perfil da sidebar
-- [ ] Integrar nome/avatar do usuário autenticado à saudação do Hub, Briefing Matinal e sidebar + testes automatizados cobrindo cadastro, login único persistido, logout e redefinição de senha (`pnpm verify`)
+- [x] Criar fluxo de autenticação com **Tela de Login**, link direto para **Tela de Registro** (criação de conta com nome, e-mail e senha com hash criptográfico seguro PBKDF2/WebCrypto + salt) e fluxo completo de **"Esqueci minha senha"** (redefinição via código de recuperação local ou envio de código pelo e-mail conectado na Etapa 19)
+- [x] **Sessão persistente (login único):** autenticar **apenas uma vez** salvando o token/sessão localmente no SQLite; ao reiniciar o app ou o Windows, entrar direto no Sexta-Feira sem pedir login novamente — exigindo novo login **somente** quando o usuário clicar explicitamente em **Sair (Logout)** nas Configurações / perfil da sidebar
+- [x] Integrar nome/avatar do usuário autenticado à saudação do Hub, Briefing Matinal e sidebar + testes automatizados cobrindo cadastro, login único persistido, logout e redefinição de senha (`pnpm verify`)
 
 ## Etapa 21 — Financeiro Avançado: Cartões, Faturas, Conexão Bancária e Metas Pessoais (`v0.22.0`) · *Complexidade: Média–Alta*
 - [ ] Evoluir o layout da aba **Financeiro** inspirado em `ref-12-hub-financeiro-inspiracao.jpg` (adaptado ao tema escuro soft do Sexta-Feira): gráfico mensal diário de Entradas/Saídas, painel lateral de **Lançamentos** (filtros Todos/Entradas/Saídas + `+ Nova saída` / `+ Nova entrada`), **Gastos por categoria** com barras de orçamento, seção visual de **Cartões** (cartões com bandeira, vencimento, limite e linha de **Próximas Faturas** mês a mês) e painel de **Metas**

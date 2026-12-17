@@ -717,6 +717,35 @@ fn build_migrations() -> Vec<Migration> {
         "#,
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 8,
+            description: "adiciona_autenticacao_e_sessao_persistente",
+            sql: r#"
+            CREATE TABLE IF NOT EXISTS auth_users (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                password_salt TEXT NOT NULL,
+                recovery_hash TEXT NOT NULL,
+                recovery_salt TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS auth_sessions (
+                token TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                last_seen_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES auth_users(id) ON DELETE CASCADE
+            );
+            CREATE INDEX IF NOT EXISTS idx_auth_sessions_active
+                ON auth_sessions (is_active, last_seen_at DESC);
+        "#,
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -1354,7 +1383,7 @@ mod tests {
     #[test]
     fn migrations_include_all_core_tables() {
         let migrations = build_migrations();
-        assert_eq!(migrations.len(), 7);
+        assert_eq!(migrations.len(), 8);
         let sql_v1 = migrations[0].sql;
         for table in [
             "app_settings",
@@ -1407,6 +1436,11 @@ mod tests {
         let sql_v7 = migrations[6].sql;
         for table in ["email_accounts", "email_messages"] {
             assert!(sql_v7.contains(table), "Tabela ausente na migracao v7: {table}");
+        }
+
+        let sql_v8 = migrations[7].sql;
+        for table in ["auth_users", "auth_sessions"] {
+            assert!(sql_v8.contains(table), "Tabela ausente na migracao v8: {table}");
         }
     }
 }

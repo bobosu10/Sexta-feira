@@ -34,6 +34,7 @@ vi.mock("@/lib/database", () => ({
 }));
 
 vi.mock("@/lib/tauriBridge", () => ({
+  isTauriRuntime: () => false,
   getAppVersion: vi.fn().mockResolvedValue("0.16.0"),
   getAutostartEnabled: vi.fn().mockResolvedValue(false),
   getAutostartStatus: vi.fn().mockResolvedValue({
@@ -78,6 +79,8 @@ vi.mock("@/lib/tauriBridge", () => ({
   onWhatsAppChanged: vi.fn().mockResolvedValue(null),
   broadcastEmailChanged: vi.fn().mockResolvedValue(undefined),
   onEmailChanged: vi.fn().mockResolvedValue(null),
+  broadcastAuthChanged: vi.fn().mockResolvedValue(undefined),
+  onAuthChanged: vi.fn().mockResolvedValue(null),
   fetchImapEmailsNative: vi.fn().mockResolvedValue([]),
   markImapEmailReadNative: vi.fn().mockResolvedValue(true),
   sendSmtpEmailNative: vi.fn().mockResolvedValue({ sent: true, message: "OK" }),

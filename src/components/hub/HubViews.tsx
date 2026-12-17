@@ -17,13 +17,16 @@ import {
   KeyRound,
   Laptop,
   Loader2,
+  LogOut,
   PlugZap,
   Power,
   Save,
+  ShieldCheck,
   Sparkles,
   Sunrise,
   Trash2,
   TrendingUp,
+  UserCheck,
   Volume2,
   VolumeX,
   Wand2,
@@ -32,6 +35,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
+import type { AuthUserPublic } from "@/lib/auth/authService";
 import {
   AI_PROVIDER_ORDER,
   AI_PROVIDER_PRESETS,
@@ -57,15 +61,18 @@ export function InicioView({
   counts,
   autostartEnabled,
   assistantMode,
+  userName,
   onNavigate,
 }: SharedViewProps & {
   autostartEnabled: boolean;
   assistantMode: AssistantMode;
+  userName?: string | null;
 }) {
   const muted = useAssistantStore((s) => s.muted);
   const [showCustomizer, setShowCustomizer] = useState(false);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+  const firstName = userName?.trim().split(/\s+/)[0] ?? null;
 
   const cards = [
     {
@@ -143,7 +150,7 @@ export function InicioView({
                       Central Pessoal · Sexta-Feira
                     </p>
                     <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-[#F4F4F8]">
-                      {greeting}! Tudo pronto no seu espaço.
+                      {firstName ? `${greeting}, ${firstName}!` : `${greeting}!`} Tudo pronto no seu espaço.
                     </h1>
                     <p className="mt-1 text-[13.5px] text-[#9898AD]">
                       A Ilha Dinâmica continua leve no topo da tela. Ao fechar este Hub, a memória
@@ -275,6 +282,9 @@ interface ConfiguracoesViewProps {
   autostartBusy: boolean;
   autostartFeedback: string | null;
   autostartWarning?: string | null;
+  authUser?: AuthUserPublic | null;
+  onLogout?: () => void;
+  onOpenLogin?: () => void;
   muted: boolean;
   morningBriefingEnabled: boolean;
   assistantMode: AssistantMode;
@@ -316,6 +326,9 @@ export function ConfiguracoesView({
   autostartBusy,
   autostartFeedback,
   autostartWarning,
+  authUser,
+  onLogout,
+  onOpenLogin,
   muted,
   morningBriefingEnabled,
   assistantMode,
@@ -362,6 +375,45 @@ export function ConfiguracoesView({
           Preferências salvas localmente no SQLite e sincronizadas em tempo real com a Ilha Dinâmica.
         </p>
       </div>
+
+      {/* Conta e Sessao */}
+      <section className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#111119] p-5">
+        <div className="flex items-start gap-3.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
+            {authUser ? <UserCheck className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
+          </div>
+          <div>
+            <p className="text-[14px] font-medium text-[#F4F4F8]">
+              {authUser ? `Conta conectada · ${authUser.name}` : "Conta e Login único"}
+            </p>
+            <p className="mt-0.5 text-[12.5px] text-[#8888A0]">
+              {authUser
+                ? `${authUser.email} · Sessão permanente ativa até você clicar em Sair.`
+                : "Crie sua conta local para proteger o acesso com login feito apenas uma vez."}
+            </p>
+          </div>
+        </div>
+
+        {authUser && onLogout ? (
+          <button
+            type="button"
+            onClick={onLogout}
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-rose-500/14 px-4 text-[12.5px] font-medium text-rose-200 transition-colors hover:bg-rose-500/24"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sair da conta</span>
+          </button>
+        ) : onOpenLogin ? (
+          <button
+            type="button"
+            onClick={onOpenLogin}
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-violet-500/18 px-4 text-[12.5px] font-medium text-violet-200 transition-colors hover:bg-violet-500/28"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>Entrar / Criar conta</span>
+          </button>
+        ) : null}
+      </section>
 
       {/* Sistema e Windows */}
       <section className="flex flex-col divide-y divide-white/[0.06] rounded-2xl border border-white/[0.07] bg-[#111119]">

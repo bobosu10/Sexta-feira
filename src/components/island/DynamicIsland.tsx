@@ -81,6 +81,7 @@ import {
   onIslandHubReturned,
   onIslandShortcutToggle,
   onIslandSummon,
+  onAuthChanged,
   onEmailChanged,
   onSettingsUpdated,
   onWhatsAppChanged,
@@ -100,6 +101,7 @@ import {
   useAssistantStore,
 } from "@/stores/assistantStore";
 import { openWhatsAppApp } from "@/lib/whatsapp/whatsappService";
+import { useAuthStore } from "@/stores/authStore";
 import { useEmailStore } from "@/stores/emailStore";
 import { useSpotifyStore } from "@/stores/spotifyStore";
 import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
@@ -251,6 +253,8 @@ export function DynamicIsland() {
   const syncEmail = useEmailStore((s) => s.syncActiveAccount);
   const markEmailRead = useEmailStore((s) => s.markRead);
   const emailUnreadCount = emailMessages.filter((m) => !m.isRead).length;
+  const authStatus = useAuthStore((s) => s.status);
+  const hydrateAuth = useAuthStore((s) => s.hydrate);
 
   const hasActiveTimer = workoutTimer.status !== "idle";
   const hasActiveAlert = activeAlert !== null;
@@ -309,6 +313,7 @@ export function DynamicIsland() {
 
     hydrate();
     void hydrateMascotAppearance();
+    void hydrateAuth();
     setAiPermissionGateEnabled(true);
 
     // Fase 2 deferida: módulos secundários (permissões, WhatsApp, E-mail) e pré-aquecimento
@@ -326,6 +331,7 @@ export function DynamicIsland() {
     let unlisten: (() => void) | null = null;
     let unlistenWa: (() => void) | null = null;
     let unlistenEmail: (() => void) | null = null;
+    let unlistenAuth: (() => void) | null = null;
     void onWhatsAppChanged(() => {
       void hydrateWhatsApp();
     }).then((fn) => {
@@ -336,6 +342,13 @@ export function DynamicIsland() {
     }).then((fn) => {
       unlistenEmail = fn;
     });
+    if (typeof onAuthChanged === "function") {
+      void onAuthChanged(() => {
+        void hydrateAuth();
+      }).then((fn) => {
+        unlistenAuth = fn;
+      });
+    }
     void onSettingsUpdated((payload) => {
       if (typeof payload.muted === "boolean") setMuted(payload.muted);
       if (payload.assistantMode) {
@@ -366,6 +379,7 @@ export function DynamicIsland() {
       if (unlisten) unlisten();
       if (unlistenWa) unlistenWa();
       if (unlistenEmail) unlistenEmail();
+      if (unlistenAuth) unlistenAuth();
     };
   }, [
     setAssistantMode,
@@ -373,6 +387,7 @@ export function DynamicIsland() {
     hydrateAiPermissions,
     hydrateWhatsApp,
     hydrateEmail,
+    hydrateAuth,
     hydrateMascotAppearance,
     setAiPermissionGateEnabled,
   ]);
@@ -1769,7 +1784,32 @@ export function DynamicIsland() {
 
               {/* Conteúdo principal alternável entre Visão Casinha (Central de IA) e Visão Chat */}
               <AnimatePresence mode="wait" initial={false}>
-                {expandedView === "home" ? (
+                {authStatus === "unauthenticated" ? (
+                  <div
+                    data-testid="island-auth-locked"
+                    className="flex items-center gap-4 rounded-2xl bg-[#212129] px-4 py-4"
+                  >
+                    <MascotRenderer state="waving" size={58} interactive trackPointer />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14px] font-semibold text-[#F4F4F8]">
+                        Faça login na Sexta-Feira
+                      </p>
+                      <p className="mt-0.5 text-[11.5px] text-white/60">
+                        Login feito apenas 1 vez — você permanecerá conectado até clicar em Sair.
+                      </p>
+                      <div className="mt-2.5">
+                        <LiquidGlassButton
+                          variant="accent"
+                          accentRgb="139, 92, 246"
+                          onClick={handleOpenHub}
+                          className="inline-flex h-8 items-center rounded-full px-4 text-[12px] font-semibold"
+                        >
+                          Entrar ou Criar conta
+                        </LiquidGlassButton>
+                      </div>
+                    </div>
+                  </div>
+                ) : expandedView === "home" ? (
                   <IslandAiHomeView
                     mascotState={mascotState}
                     assistantMode={assistantMode}

@@ -1,7 +1,7 @@
 {
   "name": "sexta-feira",
   "private": true,
-  "version": "0.20.1",
+  "version": "0.21.0",
   "type": "module",
   "description": "Assistente virtual desktop leve em formato de Ilha Dinamica e Hub pessoal (Tauri v2 + React)",
   "scripts": {

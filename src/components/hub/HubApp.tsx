@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { RefreshCw } from "lucide-react";
+import { Copy, KeyRound, RefreshCw, X } from "lucide-react";
+import { AuthScreen } from "@/components/auth/AuthScreen";
 import {
   DEFAULT_AI_CONFIG,
   EMPTY_PROVIDER_API_KEYS,
@@ -31,6 +32,7 @@ import {
   getAppVersion,
   getAutostartEnabled,
   getAutostartStatus,
+  onAuthChanged,
   onHubClosing,
   onHubNavigate,
   onSettingsUpdated,
@@ -42,6 +44,7 @@ import {
   type HubTabId,
 } from "@/lib/tauriBridge";
 import { type AssistantMode, useAssistantStore } from "@/stores/assistantStore";
+import { useAuthStore } from "@/stores/authStore";
 import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
 import { HUB_NAV_ITEMS, HubSidebar } from "./HubSidebar";
 import { ConfiguracoesView, InicioView } from "./HubViews";
@@ -68,7 +71,17 @@ const EMPTY_COUNTS: DashboardCounts = {
 
 export function HubApp({ initialTab }: HubAppProps) {
   const { muted, assistantMode, setMuted, setAssistantMode } = useAssistantStore();
+  const {
+    status: authStatus,
+    user: authUser,
+    lastRecoveryKey,
+    hydrate: hydrateAuth,
+    logout: logoutAuth,
+    clearLastRecoveryKey,
+  } = useAuthStore();
   const hydrateMascotAppearance = useMascotCustomizationStore((s) => s.hydrate);
+  const [recoveryCopied, setRecoveryCopied] = useState(false);
+  const [showManualAuth, setShowManualAuth] = useState(false);
   const [activeTab, setActiveTab] = useState<HubTabId>(initialTab);
   const [collapsed, setCollapsed] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
@@ -139,8 +152,24 @@ export function HubApp({ initialTab }: HubAppProps) {
   }, [hydrateMascotAppearance, setAssistantMode, setMuted]);
 
   useEffect(() => {
+    void hydrateAuth();
     void refreshData();
-  }, [refreshData]);
+  }, [hydrateAuth, refreshData]);
+
+  // Sincroniza estado de login/logout entre Ilha e Hub
+  useEffect(() => {
+    let unlistenAuth: (() => void) | null = null;
+    if (typeof onAuthChanged === "function") {
+      void onAuthChanged(() => {
+        void hydrateAuth();
+      }).then((fn) => {
+        unlistenAuth = fn;
+      });
+    }
+    return () => {
+      if (unlistenAuth) unlistenAuth();
+    };
+  }, [hydrateAuth]);
 
   // Relogio discreto no cabecalho
   useEffect(() => {
@@ -536,6 +565,22 @@ export function HubApp({ initialTab }: HubAppProps) {
 
   const currentNav = HUB_NAV_ITEMS.find((n) => n.id === activeTab) ?? HUB_NAV_ITEMS[0];
 
+  const handleLogout = async () => {
+    await logoutAuth();
+    soundEngine.play("close", muted);
+  };
+
+  if (authStatus === "unauthenticated" || showManualAuth) {
+    return (
+      <AuthScreen
+        onAuthenticated={() => {
+          setShowManualAuth(false);
+          void refreshData();
+        }}
+      />
+    );
+  }
+
   return (
     <motion.div
       data-testid="hub-root-shell"
@@ -555,8 +600,10 @@ export function HubApp({ initialTab }: HubAppProps) {
         collapsed={collapsed}
         version={version}
         dbConnected={counts.engine === "sqlite"}
+        authUser={authUser}
         onSelectTab={handleSelectTab}
         onToggleCollapse={() => setCollapsed((c) => !c)}
+        onLogout={() => void handleLogout()}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -585,6 +632,44 @@ export function HubApp({ initialTab }: HubAppProps) {
 
         {/* Area principal com transicao fluida */}
         <main className="flex-1 overflow-y-auto px-7 py-6">
+          {lastRecoveryKey && (
+            <div
+              data-testid="recovery-key-banner"
+              className="mx-auto mb-5 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl bg-violet-500/14 px-4 py-3 text-[12.5px] text-violet-100"
+            >
+              <div className="flex items-center gap-2.5">
+                <KeyRound className="h-4 w-4 shrink-0 text-violet-300" />
+                <span>
+                  Guarde sua <strong>Chave de Recuperação</strong> caso esqueça sua senha:{" "}
+                  <code className="rounded-md bg-black/35 px-2 py-0.5 font-mono text-[12px] text-violet-200">
+                    {lastRecoveryKey}
+                  </code>
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(lastRecoveryKey);
+                    setRecoveryCopied(true);
+                  }}
+                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full bg-white/12 px-3 text-[11.5px] font-medium text-white hover:bg-white/20"
+                >
+                  <Copy className="h-3 w-3" />
+                  <span>{recoveryCopied ? "Copiada!" : "Copiar chave"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={clearLastRecoveryKey}
+                  aria-label="Fechar aviso de chave de recuperação"
+                  className="rounded-full p-1 text-white/70 hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeTab}
@@ -598,6 +683,7 @@ export function HubApp({ initialTab }: HubAppProps) {
                   counts={counts}
                   autostartEnabled={autostartEnabled}
                   assistantMode={assistantMode}
+                  userName={authUser?.name ?? null}
                   onNavigate={handleSelectTab}
                 />
               )}
@@ -614,6 +700,9 @@ export function HubApp({ initialTab }: HubAppProps) {
                   autostartBusy={autostartBusy}
                   autostartFeedback={autostartFeedback}
                   autostartWarning={autostartWarning}
+                  authUser={authUser}
+                  onLogout={() => void handleLogout()}
+                  onOpenLogin={() => setShowManualAuth(true)}
                   muted={muted}
                   morningBriefingEnabled={morningBriefingEnabled}
                   assistantMode={assistantMode}
