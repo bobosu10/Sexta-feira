@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.21.1`  
+> **Versão atual:** `0.21.2`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 

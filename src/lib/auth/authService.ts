@@ -437,14 +437,36 @@ async function computePkceChallenge(verifier: string): Promise<string> {
   return bytesToBase64Url(new Uint8Array(digest));
 }
 
+export function getBundledGoogleOAuthConfig(): {
+  clientId: string;
+  clientSecret: string;
+} {
+  return {
+    clientId: (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "").trim(),
+    clientSecret: (import.meta.env.VITE_GOOGLE_CLIENT_SECRET ?? "").trim(),
+  };
+}
+
 export async function loadSavedGoogleOAuthConfig(): Promise<{
   clientId: string;
   clientSecret: string;
+  fromBuildEnv: boolean;
 }> {
+  // 1. Prioriza credenciais oficiais do app embutidas via .env.local (modo comercial 1-clique)
+  const bundled = getBundledGoogleOAuthConfig();
+  if (bundled.clientId) {
+    return {
+      clientId: bundled.clientId,
+      clientSecret: bundled.clientSecret,
+      fromBuildEnv: true,
+    };
+  }
+
+  // 2. Fallback para credenciais salvas anteriormente no SQLite local
   let clientId = (await getSetting(GOOGLE_OAUTH_CLIENT_ID_KEY, "")).trim();
   const clientSecret = (await getSetting(GOOGLE_OAUTH_CLIENT_SECRET_KEY, "")).trim();
 
-  // Reaproveita automaticamente o Client ID se o usuário já conectou Gmail via OAuth na Etapa 19
+  // 3. Reaproveita automaticamente o Client ID se o usuário já conectou Gmail via OAuth na Etapa 19
   if (!clientId) {
     const emailAccounts = await listEmailAccounts().catch(() => []);
     const gmailOAuth = emailAccounts.find(
@@ -454,7 +476,7 @@ export async function loadSavedGoogleOAuthConfig(): Promise<{
       clientId = gmailOAuth.clientId.trim();
     }
   }
-  return { clientId, clientSecret };
+  return { clientId, clientSecret, fromBuildEnv: false };
 }
 
 /**

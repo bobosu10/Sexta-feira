@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.21.1`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.21.0`; commit local `v0.21.1` pendente de push quando solicitado)
-- **Última entrega concluída:** **Refinamento de Autenticação (`v0.21.1`)** — validação de senha forte (maiúscula + número + símbolo + 6+ caracteres) com checklist ao vivo, remoção definitiva do ícone duplicado `::-ms-reveal` do Edge/WebView2 e opção expressa **Entrar / Criar conta com o Google** via OAuth 2.0 PKCE com sessão única persistente; validado via `pnpm verify` (22 arquivos / 87 testes Vitest + build + 18 testes Rust).
+- **Versão:** `0.21.2`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.21.0`; commits locais `v0.21.1`–`v0.21.2` pendentes de push quando solicitado)
+- **Última entrega concluída:** **Google OAuth 1-Clique estilo app comercial (`v0.21.2`)** — suporte a `VITE_GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_SECRET` via `.env.local` (ignorado no Git) + `.env.example` documentado, permitindo clicar em **Entrar / Criar conta com o Google** direto no navegador sem exibir painel de configuração; validado via `pnpm verify` (22 arquivos / 88 testes Vitest + build + 18 testes Rust).
 - **Próximo passo exato:** **Etapa 21 — Financeiro Avançado: Cartões, Faturas, Conexão Bancária e Metas Pessoais (`v0.22.0`)** — layout evoluído inspirado em `ref-12-hub-financeiro-inspiracao.jpg` (gráfico diário Entradas/Saídas, Lançamentos laterais, Gastos por categoria, Cartões visuais + Próximas Faturas e Metas Pessoais completas no SQLite) + importação OFX/CSV e conector Open Finance Brasil.
-- **Pendências:** Push manual para `origin` (`v0.21.1`) quando autorizado pelo usuário.
+- **Pendências:** Push manual para `origin` (`v0.21.1`–`v0.21.2`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

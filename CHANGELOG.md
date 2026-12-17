@@ -8,6 +8,15 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.21.2] - 2026-12-17
+
+### Adicionado — Google OAuth 1-Clique no Estilo App Comercial (`.env.local`)
+- **Credenciais oficiais do app embutidas no build (`.env.example`, `src/vite-env.d.ts`, `src/lib/auth/authService.ts`, `src/components/auth/AuthScreen.tsx`):**
+  - `getBundledGoogleOAuthConfig()` e `loadSavedGoogleOAuthConfig()` passam a priorizar `VITE_GOOGLE_CLIENT_ID` e `VITE_GOOGLE_CLIENT_SECRET` definidos localmente em `.env.local` (ignorado no `.gitignore`).
+  - Quando preenchido em `.env.local`, clicar em **"Entrar com o Google"** ou **"Criar conta com o Google"** abre diretamente a seleção de Conta Google no navegador em **1 clique**, sem exibir painel de configuração de Client ID.
+
+---
+
 ## [0.21.1] - 2026-12-17
 
 ### Melhorado e Corrigido — Senha Forte, Olhinho Duplicado no WebView2 e Login/Registro com Google

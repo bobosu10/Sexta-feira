@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   authenticateWithGoogleOAuth,
+  loadSavedGoogleOAuthConfig,
   loginAuthAccount,
   logoutAuthAccount,
   registerAuthAccount,
@@ -190,5 +191,18 @@ describe("authService — senha forte, login único persistido, esqueci senha e 
     expect(second.isNewAccount).toBe(false);
     expect(second.user.id).toBe(first.user.id);
     expect(second.recoveryKey).toBeNull();
+  });
+
+  it("carrega credenciais Google OAuth embutidas via VITE_GOOGLE_CLIENT_ID (.env.local) em modo 1-clique", async () => {
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "bundled-client.apps.googleusercontent.com");
+    vi.stubEnv("VITE_GOOGLE_CLIENT_SECRET", "bundled-secret-123");
+    try {
+      const cfg = await loadSavedGoogleOAuthConfig();
+      expect(cfg.fromBuildEnv).toBe(true);
+      expect(cfg.clientId).toBe("bundled-client.apps.googleusercontent.com");
+      expect(cfg.clientSecret).toBe("bundled-secret-123");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

@@ -18,6 +18,7 @@ import {
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import {
+  getBundledGoogleOAuthConfig,
   GOOGLE_AUTH_REDIRECT_URI,
   loadSavedGoogleOAuthConfig,
   requestPasswordResetEmailCode,
@@ -72,9 +73,10 @@ export function AuthScreen({ initialMode, onAuthenticated }: AuthScreenProps) {
   const [recoveryToken, setRecoveryToken] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  // Estado da opção expressa Google OAuth 2.0 PKCE
-  const [googleClientId, setGoogleClientId] = useState("");
-  const [googleClientSecret, setGoogleClientSecret] = useState("");
+  // Estado da opção expressa Google OAuth 2.0 PKCE (já nasce pronto se .env.local estiver preenchido)
+  const bundledGoogle = getBundledGoogleOAuthConfig();
+  const [googleClientId, setGoogleClientId] = useState(bundledGoogle.clientId);
+  const [googleClientSecret, setGoogleClientSecret] = useState(bundledGoogle.clientSecret);
   const [showGoogleConfig, setShowGoogleConfig] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [redirectCopied, setRedirectCopied] = useState(false);
