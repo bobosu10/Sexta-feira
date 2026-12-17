@@ -1,4 +1,5 @@
 import { getDb, getSetting, setSetting } from "@/lib/database";
+import { sanitizeExternalText } from "@/lib/security/inputGuards";
 
 export type EmailProviderId = "gmail" | "outlook" | "icloud" | "yahoo" | "imap";
 export type EmailAuthMode = "oauth" | "imap";
@@ -279,12 +280,21 @@ export async function listEmailMessages(accountId?: string, limit = 80): Promise
 export async function upsertEmailMessages(messages: EmailMessage[]): Promise<void> {
   if (messages.length === 0) return;
 
+  const sanitizedMessages: EmailMessage[] = messages.map((msg) => ({
+    ...msg,
+    senderName: sanitizeExternalText(msg.senderName, 140) || "Desconhecido",
+    senderEmail: sanitizeExternalText(msg.senderEmail, 254),
+    subject: sanitizeExternalText(msg.subject, 240) || "(Sem assunto)",
+    snippet: sanitizeExternalText(msg.snippet, 400),
+    bodyText: sanitizeExternalText(msg.bodyText, 12_000),
+  }));
+
   const db = await getDb();
   if (!db) {
     const existing = readStorageJson<EmailMessage[]>(MESSAGES_STORAGE_KEY, []);
     const byId = new Map<string, EmailMessage>();
     for (const item of existing) byId.set(item.id, item);
-    for (const item of messages) byId.set(item.id, item);
+    for (const item of sanitizedMessages) byId.set(item.id, item);
     const merged = Array.from(byId.values())
       .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))
       .slice(0, 150);
@@ -292,7 +302,7 @@ export async function upsertEmailMessages(messages: EmailMessage[]): Promise<voi
     return;
   }
 
-  for (const msg of messages) {
+  for (const msg of sanitizedMessages) {
     await db.execute(
       `INSERT INTO email_messages (
         id, account_id, remote_id, sender_name, sender_email, subject, snippet,

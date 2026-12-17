@@ -1,4 +1,10 @@
 import Database from "@tauri-apps/plugin-sql";
+import {
+  isEncryptedSecretValue,
+  isSensitiveSettingKey,
+  protectSecretValue,
+  unprotectSecretValue,
+} from "./security/secretVault";
 import { isTauriRuntime } from "./tauriBridge";
 
 const DB_URL = "sqlite:sexta_feira.db";
@@ -50,23 +56,63 @@ export function invalidateSettingsCache(): void {
   settingsPreloadPromise = null;
 }
 
+async function migratePlaintextSettingToVault(key: string, plaintext: string): Promise<void> {
+  if (!isTauriRuntime() || !plaintext || isEncryptedSecretValue(plaintext)) return;
+  try {
+    const encrypted = await protectSecretValue(plaintext);
+    if (!isEncryptedSecretValue(encrypted)) return;
+    const db = await getDb();
+    if (!db) return;
+    const now = new Date().toISOString();
+    await db.execute(
+      `UPDATE app_settings SET value = $1, updated_at = $2 WHERE key = $3`,
+      [encrypted, now, key]
+    );
+    if (settingsCache) {
+      settingsCache.set(key, encrypted);
+    }
+  } catch {
+    // Mantém leitura resiliente caso a migração falhe momentaneamente
+  }
+}
+
 export async function getSetting(key: string, fallback: string): Promise<string> {
   try {
+    let rawValue: string | undefined;
+
     if (isTauriRuntime()) {
       await preloadSettingsCache();
-      if (settingsCache) {
-        return settingsCache.has(key) ? settingsCache.get(key)! : fallback;
+      if (settingsCache && settingsCache.has(key)) {
+        rawValue = settingsCache.get(key);
       }
     }
-    const db = await getDb();
-    if (!db) {
-      return window.localStorage.getItem(FALLBACK_PREFIX + key) ?? fallback;
+
+    if (rawValue === undefined) {
+      const db = await getDb();
+      if (!db) {
+        rawValue = window.localStorage.getItem(FALLBACK_PREFIX + key) ?? undefined;
+      } else {
+        const rows = await db.select<Array<{ value: string }>>(
+          "SELECT value FROM app_settings WHERE key = $1 LIMIT 1",
+          [key]
+        );
+        rawValue = rows[0]?.value;
+      }
     }
-    const rows = await db.select<Array<{ value: string }>>(
-      "SELECT value FROM app_settings WHERE key = $1 LIMIT 1",
-      [key]
-    );
-    return rows[0]?.value ?? fallback;
+
+    if (rawValue === undefined) {
+      return fallback;
+    }
+
+    if (isSensitiveSettingKey(key) && rawValue) {
+      if (isEncryptedSecretValue(rawValue)) {
+        return await unprotectSecretValue(rawValue);
+      }
+      // Migração transparente de segredos legados em texto simples para Windows DPAPI
+      void migratePlaintextSettingToVault(key, rawValue);
+    }
+
+    return rawValue;
   } catch {
     return fallback;
   }
@@ -74,20 +120,31 @@ export async function getSetting(key: string, fallback: string): Promise<string>
 
 export async function setSetting(key: string, value: string): Promise<void> {
   const now = new Date().toISOString();
+  let valueToStore = value;
+
+  if (isSensitiveSettingKey(key) && value) {
+    try {
+      valueToStore = await protectSecretValue(value);
+    } catch {
+      // Se DPAPI falhar inesperadamente, evita travar o fluxo de configuração
+      valueToStore = value;
+    }
+  }
+
   if (settingsCache) {
-    settingsCache.set(key, value);
+    settingsCache.set(key, valueToStore);
   }
   try {
     const db = await getDb();
     if (!db) {
-      window.localStorage.setItem(FALLBACK_PREFIX + key, value);
+      window.localStorage.setItem(FALLBACK_PREFIX + key, valueToStore);
       return;
     }
     await db.execute(
       `INSERT INTO app_settings (key, value, updated_at)
        VALUES ($1, $2, $3)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-      [key, value, now]
+      [key, valueToStore, now]
     );
   } catch {
     // Mantem operacao resiliente mesmo se o DB estiver ocupado
@@ -104,6 +161,17 @@ export interface DashboardCounts {
   financeGoals: number;
 }
 
+const DASHBOARD_COUNT_QUERIES = {
+  workout_plans: "SELECT COUNT(*) as total FROM workout_plans",
+  workout_logs: "SELECT COUNT(*) as total FROM workout_logs",
+  agenda_events: "SELECT COUNT(*) as total FROM agenda_events",
+  finance_transactions: "SELECT COUNT(*) as total FROM finance_transactions",
+  finance_investments: "SELECT COUNT(*) as total FROM finance_investments",
+  finance_goals: "SELECT COUNT(*) as total FROM finance_goals",
+} as const;
+
+type DashboardCountTable = keyof typeof DASHBOARD_COUNT_QUERIES;
+
 export async function getDashboardCounts(): Promise<DashboardCounts> {
   try {
     const db = await getDb();
@@ -119,10 +187,8 @@ export async function getDashboardCounts(): Promise<DashboardCounts> {
       };
     }
 
-    const countTable = async (table: string): Promise<number> => {
-      const rows = await db.select<Array<{ total: number }>>(
-        `SELECT COUNT(*) as total FROM ${table}`
-      );
+    const countTable = async (table: DashboardCountTable): Promise<number> => {
+      const rows = await db.select<Array<{ total: number }>>(DASHBOARD_COUNT_QUERIES[table]);
       return Number(rows[0]?.total ?? 0);
     };
 

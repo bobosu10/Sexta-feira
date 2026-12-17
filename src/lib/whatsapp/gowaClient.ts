@@ -1,3 +1,5 @@
+import { validateSafeHttpUrl } from "@/lib/security/inputGuards";
+
 export interface GowaConnectionConfig {
   gowaUrl: string;
   gowaUsername: string;
@@ -57,7 +59,11 @@ function buildHeaders(config: GowaConnectionConfig, json = false): Record<string
 }
 
 function cleanBaseUrl(url: string): string {
-  return (url.trim() || "http://localhost:3000").replace(/\/+$/, "");
+  const candidate = (url.trim() || "http://127.0.0.1:3000").replace(/\/+$/, "");
+  return validateSafeHttpUrl(candidate, {
+    loopbackOnly: true,
+    label: "URL do gateway GOWA",
+  });
 }
 
 function extractPhoneFromJid(jid: string): string {

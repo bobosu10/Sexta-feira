@@ -1,6 +1,7 @@
 mod autostart;
 mod email;
 mod spotify;
+mod vault;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -936,14 +937,55 @@ fn gowa_install_dir() -> Result<std::path::PathBuf, String> {
     Ok(std::path::PathBuf::from(base).join("Sexta-Feira").join("gowa"))
 }
 
-fn find_gowa_binary(custom_path: Option<&str>) -> Option<std::path::PathBuf> {
+fn validate_gowa_port(port: u16) -> Result<u16, String> {
+    if port < 1024 {
+        return Err("Porta do gateway GOWA deve ser uma porta local não privilegiada (1024–65535).".into());
+    }
+    Ok(port)
+}
+
+fn validate_gowa_binary_path(raw: &str) -> Result<std::path::PathBuf, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("Caminho do binário GOWA vazio.".into());
+    }
+    if trimmed.chars().any(|c| c.is_control() || matches!(c, '"' | '|' | '&' | ';' | '<' | '>')) {
+        return Err("Caminho do binário GOWA contém caracteres inválidos.".into());
+    }
+    let path = std::path::PathBuf::from(trimmed);
+    if path
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err("Caminho do binário GOWA não pode conter travessia de diretório ('..').".into());
+    }
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .unwrap_or_default();
+    let allowed = matches!(
+        file_name.as_str(),
+        "gowa.exe" | "whatsapp.exe" | "gowa" | "whatsapp"
+    );
+    if !allowed {
+        return Err(
+            "Binário não permitido: informe apenas o executável oficial do GOWA (gowa.exe / whatsapp.exe)."
+                .into(),
+        );
+    }
+    Ok(path)
+}
+
+fn find_gowa_binary(custom_path: Option<&str>) -> Result<Option<std::path::PathBuf>, String> {
     if let Some(raw) = custom_path {
         let trimmed = raw.trim();
         if !trimmed.is_empty() {
-            let p = std::path::PathBuf::from(trimmed);
+            let p = validate_gowa_binary_path(trimmed)?;
             if p.is_file() {
-                return Some(p);
+                return Ok(Some(p));
             }
+            return Ok(None);
         }
     }
 
@@ -951,7 +993,7 @@ fn find_gowa_binary(custom_path: Option<&str>) -> Option<std::path::PathBuf> {
         for name in ["gowa.exe", "whatsapp.exe", "gowa", "whatsapp"] {
             let candidate = install_dir.join(name);
             if candidate.is_file() {
-                return Some(candidate);
+                return Ok(Some(candidate));
             }
         }
         if let Ok(entries) = std::fs::read_dir(&install_dir) {
@@ -964,7 +1006,7 @@ fn find_gowa_binary(custom_path: Option<&str>) -> Option<std::path::PathBuf> {
                         .map(|e| e.eq_ignore_ascii_case("exe"))
                         .unwrap_or(false)
                 {
-                    return Some(path);
+                    return Ok(Some(path));
                 }
             }
         }
@@ -974,12 +1016,12 @@ fn find_gowa_binary(custom_path: Option<&str>) -> Option<std::path::PathBuf> {
         for name in ["gowa.exe", "gowa", "whatsapp.exe"] {
             let candidate = cwd.join(name);
             if candidate.is_file() {
-                return Some(candidate);
+                return Ok(Some(candidate));
             }
         }
     }
 
-    None
+    Ok(None)
 }
 
 #[tauri::command]
@@ -987,7 +1029,7 @@ async fn start_gowa_gateway(
     binary_path: Option<String>,
     port: Option<u16>,
 ) -> Result<GowaStartResult, String> {
-    let target_port = port.unwrap_or(3000);
+    let target_port = validate_gowa_port(port.unwrap_or(3000))?;
 
     tauri::async_runtime::spawn_blocking(move || {
         // Se a porta local já está respondendo, evita duplicar o processo GOWA
@@ -999,7 +1041,7 @@ async fn start_gowa_gateway(
             });
         }
 
-        let resolved = find_gowa_binary(binary_path.as_deref());
+        let resolved = find_gowa_binary(binary_path.as_deref())?;
         let work_dir = resolved
             .as_ref()
             .and_then(|p| p.parent().map(|d| d.to_path_buf()))
@@ -1355,6 +1397,9 @@ pub fn run() {
             spotify::spotify_oauth_cancel,
             spotify::openrouter_oauth_listen,
             spotify::open_external_url,
+            vault::vault_protect_secret,
+            vault::vault_unprotect_secret,
+            vault::vault_status,
             start_gowa_gateway,
             install_gowa_gateway
         ])
@@ -1439,6 +1484,18 @@ mod tests {
     fn resolves_mutually_exclusive_island_layer_flags() {
         assert_eq!(resolve_island_layer_flags(true), (true, false));
         assert_eq!(resolve_island_layer_flags(false), (false, true));
+    }
+
+    #[test]
+    fn validates_gowa_binary_path_and_port_against_injection() {
+        assert!(validate_gowa_binary_path("C:\\Tools\\gowa.exe").is_ok());
+        assert!(validate_gowa_binary_path("C:\\Tools\\whatsapp.exe").is_ok());
+        assert!(validate_gowa_binary_path("C:\\Windows\\System32\\cmd.exe").is_err());
+        assert!(validate_gowa_binary_path("C:\\Tools\\..\\gowa.exe").is_err());
+        assert!(validate_gowa_binary_path("gowa.exe & calc.exe").is_err());
+        assert!(validate_gowa_port(3000).is_ok());
+        assert!(validate_gowa_port(80).is_err());
+        assert!(validate_gowa_port(0).is_err());
     }
 
     #[test]

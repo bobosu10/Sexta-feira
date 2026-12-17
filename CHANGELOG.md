@@ -8,6 +8,27 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.23.0] - 2026-12-17
+
+### Segurança e Blindagem — Etapa 22: Auditoria de Código, Cofre DPAPI e Hardening Tauri v2
+- **Cofre seguro de segredos no Windows (DPAPI) (`src-tauri/src/vault.rs`, `src/lib/security/secretVault.ts`, `src/lib/database.ts`, `src/lib/auth/authDb.ts`):**
+  - Criptografia nativa `CryptProtectData` / `CryptUnprotectData` (`Win32_Security_Cryptography`) com entropia dedicada (`sexta-feira-dpapi-vault-v1`), prefixo `dpapi:v1:` e limpeza de buffers sensíveis em memória após uso.
+  - Proteção e migração automática transparente no SQLite para todas as chaves e tokens sensíveis: chaves de API de IA, tokens OAuth do Spotify, segredos de E-mail (`email_secret_*`), Google OAuth Client Secret, credenciais Open Finance Brasil, senha GOWA / API Key Bridge e token de sessão (`auth_sessions.token`).
+  - Sanitização centralizada de segredos em logs e mensagens de erro (`src/lib/security/sanitize.ts`) redigindo `Bearer`/`Basic`, `AIza...`, `sk-...`, `gsk_...`, blobs `dpapi:v1:` e campos `client_secret`/`api_key`/`password`.
+- **Hardening Tauri v2, CSP e comandos Rust (IPC) (`src-tauri/tauri.conf.json`, `src-tauri/src/lib.rs`, `src-tauri/src/spotify.rs`, `src-tauri/src/email.rs`):**
+  - Aplicada **Content Security Policy (CSP)** restritiva em `tauri.conf.json` (substituindo `csp: null`) com `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'` e `'wasm-unsafe-eval'` restrito ao worker local.
+  - Corrigido XSS refletido nas páginas HTML de callback OAuth (`spotify_oauth_listen`, `openrouter_oauth_listen`, `email_oauth_listen`) com `escape_html` + headers `X-Content-Type-Options: nosniff`, `Content-Security-Policy` e `Cache-Control: no-store`.
+  - Blindado `start_gowa_gateway` contra *command injection* e *path traversal* (allowlist de executáveis `gowa.exe`/`whatsapp.exe`, bloqueio de `..` e portas privilegiadas `< 1024`).
+  - Reforçada validação de `open_external_url` (bloqueio de bypass `http://127.0.0.1.evil.com`, credenciais embutidas e caracteres de controle), bloqueio de SSRF local/privado em `validate_mail_host` e limpeza de CRLF em headers SMTP.
+- **Segurança de SQLite, parsers e entradas externas (`src/lib/database.ts`, `src/lib/security/inputGuards.ts`, `cloudAiEngine.ts`, `financeBankSync.ts`, `gowaClient.ts`, `emailDb.ts`):**
+  - Removida a última interpolação de tabela em `getDashboardCounts()` com mapa de queries estáticas (100% das queries SQLite estáticas/parametrizadas).
+  - Validação anti-SSRF/HTTPS (`validateSafeHttpUrl`) em URLs de IA customizada e loopback estrito no gateway GOWA; limite de 5 MB / 5.000 lançamentos e neutralização de XSS/CSV Formula Injection em extratos OFX/CSV e e-mails persistidos.
+- **Auditoria e testes de regressão (`src/lib/security/security.test.ts`):**
+  - `pnpm audit --audit-level=moderate`: **0 vulnerabilidades conhecidas**; varredura de segredos confirmou 0 chaves/arquivos `.db`/`.env` reais versionados.
+  - `pnpm verify` verde: **24 arquivos / 98 testes Vitest** + build Vite/`tsc` + **22 testes Rust** (incluindo roundtrip real Windows DPAPI).
+
+---
+
 ## [0.22.0] - 2026-12-17
 
 ### Adicionado — Etapa 21: Financeiro Avançado (Cartões, Faturas, Conexão Bancária e Metas Pessoais)

@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.22.0`  
+> **Versão atual:** `0.23.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -162,10 +162,10 @@
 - [x] Integrar consultas de metas, cartões e saldos sincronizados à Inteligência Híbrida (Modo Sem IA + IA na Nuvem) e ao Briefing Matinal + testes automatizados (`pnpm verify`)
 
 ## Etapa 22 — Auditoria e Blindagem de Segurança do Código e Dados (`v0.23.0`) · *Complexidade: Alta*
-- [ ] **Cofre seguro de segredos no Windows (DPAPI / Credential Manager):** proteger todas as chaves e tokens (chaves de API de IA, tokens OAuth do Spotify, tokens/senhas de E-mail, sessão de login, credenciais Open Finance/bancárias e tokens do GOWA) via criptografia nativa do Windows no backend Rust, removendo armazenamento em texto simples e sanitizando segredos em logs/erros
-- [ ] **Hardening Tauri v2, CSP e comandos Rust (IPC):** auditar `src-tauri/capabilities/default.json` pelo princípio do menor privilégio, aplicar Content Security Policy (`csp`) restritiva em `tauri.conf.json`, reforçar validação de protocolos/origens (`https://`, `whatsapp://`, loopback `127.0.0.1`) e blindar comandos contra *command injection* e *path traversal*
-- [ ] **Segurança de SQLite, parsers e entradas externas:** revisar todas as queries SQL (100% parametrizadas), endurecer validação de imports bancários (OFX/CSV), e-mails HTML/texto, backups e payloads de APIs externas (prevenção de XSS, SSRF e injection) e reforçar travas de permissão (`Deny`/`Allow`/`Always`) em ações sensíveis da IA
-- [ ] **Auditoria de dependências e testes de segurança:** rodar auditoria no frontend (`pnpm audit`) e backend Rust (`cargo audit`), verificar que nenhum segredo/dado pessoal vaza no build ou repositório e adicionar testes automatizados de regressão de segurança (`pnpm verify`)
+- [x] **Cofre seguro de segredos no Windows (DPAPI / Credential Manager):** proteger todas as chaves e tokens (chaves de API de IA, tokens OAuth do Spotify, tokens/senhas de E-mail, sessão de login, credenciais Open Finance/bancárias e tokens do GOWA) via criptografia nativa do Windows no backend Rust, removendo armazenamento em texto simples e sanitizando segredos em logs/erros
+- [x] **Hardening Tauri v2, CSP e comandos Rust (IPC):** auditar `src-tauri/capabilities/default.json` pelo princípio do menor privilégio, aplicar Content Security Policy (`csp`) restritiva em `tauri.conf.json`, reforçar validação de protocolos/origens (`https://`, `whatsapp://`, loopback `127.0.0.1`) e blindar comandos contra *command injection* e *path traversal*
+- [x] **Segurança de SQLite, parsers e entradas externas:** revisar todas as queries SQL (100% parametrizadas), endurecer validação de imports bancários (OFX/CSV), e-mails HTML/texto, backups e payloads de APIs externas (prevenção de XSS, SSRF e injection) e reforçar travas de permissão (`Deny`/`Allow`/`Always`) em ações sensíveis da IA
+- [x] **Auditoria de dependências e testes de segurança:** rodar auditoria no frontend (`pnpm audit`) e backend Rust (`cargo audit`), verificar que nenhum segredo/dado pessoal vaza no build ou repositório e adicionar testes automatizados de regressão de segurança (`pnpm verify`)
 
 ## Etapa 23 — Revisão Geral de Ideias, UX e Redesign Bento do Hub (`v0.24.0`) · *Complexidade: Alta (Transversal)*
 - [ ] Evoluir as páginas **Início** (`ref-14-hub-inicio-inspiracao.jpg`) e **Agenda** (`ref-13-hub-agenda-inspiracao.jpg`) com estética Bento Grid editorial de alta densidade limpa: banner de saudação personalizada com pílulas de ação rápida (`+ Tarefa`, `+ Gasto`, `+ Compromisso`, `+ Nota`), cards visuais expressivos (Financeiro, Treinos/Conteúdo, Mini-calendário lateral, Tarefas com contadores Atrasadas/Hoje/Fazendo/Feitas) e calendário mensal com destaques de feriados/datas especiais e legenda de categorias

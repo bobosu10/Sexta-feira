@@ -217,17 +217,54 @@ pub fn parse_oauth_callback_request(
     })
 }
 
+pub fn escape_html(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
 pub fn validate_external_url(url: &str) -> Result<(), String> {
     let trimmed = url.trim();
-    if trimmed.starts_with("https://")
-        || trimmed.starts_with("http://127.0.0.1")
-        || trimmed.starts_with("spotify:")
-        || trimmed.starts_with("whatsapp:")
-    {
-        Ok(())
-    } else {
-        Err("URL externa não permitida (apenas https://, spotify: ou whatsapp:).".into())
+    if trimmed.is_empty() || trimmed.len() > 2048 {
+        return Err("URL externa vazia ou longa demais.".into());
     }
+    if trimmed
+        .chars()
+        .any(|c| c.is_control() || matches!(c, '"' | '<' | '>' | '`' | ' '))
+    {
+        return Err("URL externa contém caracteres inválidos.".into());
+    }
+
+    if let Some(rest) = trimmed.strip_prefix("https://") {
+        let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+        if authority.is_empty() || authority.contains('@') {
+            return Err("URL https:// com host inválido ou credenciais embutidas.".into());
+        }
+        return Ok(());
+    }
+
+    if let Some(rest) = trimmed.strip_prefix("http://127.0.0.1") {
+        // Evita bypass como http://127.0.0.1.attacker.com
+        if rest.is_empty() || rest.starts_with(':') || rest.starts_with('/') {
+            return Ok(());
+        }
+        return Err("Host loopback inválido na URL externa.".into());
+    }
+
+    if trimmed.starts_with("spotify:") || trimmed.starts_with("whatsapp://") {
+        return Ok(());
+    }
+
+    Err("URL externa não permitida (apenas https://, http://127.0.0.1, spotify: ou whatsapp://).".into())
 }
 
 #[cfg(windows)]
@@ -865,11 +902,13 @@ pub async fn spotify_oauth_listen(
                         ),
                     };
 
+                    let safe_title = escape_html(title);
+                    let safe_body = escape_html(body);
                     let html = format!(
-                        r#"<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Sexta-Feira · Spotify</title><style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090D;color:#F4F4F8;font-family:system-ui,-apple-system,sans-serif}}.card{{max-width:420px;padding:28px 30px;border-radius:20px;background:#12121B;border:1px solid rgba(29,185,84,.35);box-shadow:0 20px 50px rgba(0,0,0,.5);text-align:center}}h1{{font-size:18px;margin:0 0 10px;color:#1DB954}}p{{font-size:14px;line-height:1.5;margin:0;color:#C8C8D8}}</style></head><body><div class="card"><h1>{title}</h1><p>{body}</p></div></body></html>"#
+                        r#"<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Sexta-Feira · Spotify</title><style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090D;color:#F4F4F8;font-family:system-ui,-apple-system,sans-serif}}.card{{max-width:420px;padding:28px 30px;border-radius:20px;background:#12121B;border:1px solid rgba(29,185,84,.35);box-shadow:0 20px 50px rgba(0,0,0,.5);text-align:center}}h1{{font-size:18px;margin:0 0 10px;color:#1DB954}}p{{font-size:14px;line-height:1.5;margin:0;color:#C8C8D8}}</style></head><body><div class="card"><h1>{safe_title}</h1><p>{safe_body}</p></div></body></html>"#
                     );
                     let response = format!(
-                        "{status_line}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}",
+                        "{status_line}\r\nContent-Type: text/html; charset=utf-8\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}",
                         html.len()
                     );
                     let _ = stream.write_all(response.as_bytes());
@@ -951,11 +990,13 @@ pub async fn openrouter_oauth_listen(
                         ),
                     };
 
+                    let safe_title = escape_html(title);
+                    let safe_body = escape_html(body);
                     let html = format!(
-                        r#"<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Sexta-Feira · OpenRouter</title><style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090D;color:#F4F4F8;font-family:system-ui,-apple-system,sans-serif}}.card{{max-width:420px;padding:28px 30px;border-radius:20px;background:#12121B;border:1px solid rgba(139,92,246,.42);box-shadow:0 20px 50px rgba(0,0,0,.5);text-align:center}}h1{{font-size:18px;margin:0 0 10px;color:#A78BFA}}p{{font-size:14px;line-height:1.5;margin:0;color:#C8C8D8}}</style></head><body><div class="card"><h1>{title}</h1><p>{body}</p></div></body></html>"#
+                        r#"<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Sexta-Feira · OpenRouter</title><style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090D;color:#F4F4F8;font-family:system-ui,-apple-system,sans-serif}}.card{{max-width:420px;padding:28px 30px;border-radius:20px;background:#12121B;border:1px solid rgba(139,92,246,.42);box-shadow:0 20px 50px rgba(0,0,0,.5);text-align:center}}h1{{font-size:18px;margin:0 0 10px;color:#A78BFA}}p{{font-size:14px;line-height:1.5;margin:0;color:#C8C8D8}}</style></head><body><div class="card"><h1>{safe_title}</h1><p>{safe_body}</p></div></body></html>"#
                     );
                     let response = format!(
-                        "{status_line}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}",
+                        "{status_line}\r\nContent-Type: text/html; charset=utf-8\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}",
                         html.len()
                     );
                     let _ = stream.write_all(response.as_bytes());
@@ -1088,5 +1129,16 @@ mod tests {
         assert!(validate_external_url("http://127.0.0.1:43821/callback").is_ok());
         assert!(validate_external_url("file:///C:/Windows/cmd.exe").is_err());
         assert!(validate_external_url("javascript:alert(1)").is_err());
+        assert!(validate_external_url("http://127.0.0.1.evil.com/steal").is_err());
+        assert!(validate_external_url("https://user:pass@evil.com/").is_err());
+        assert!(validate_external_url("https://example.com/\r\ninjected").is_err());
+    }
+
+    #[test]
+    fn escapes_html_in_oauth_responses() {
+        assert_eq!(
+            escape_html("<script>alert('xss')</script>"),
+            "&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;"
+        );
     }
 }

@@ -69,7 +69,7 @@ pub struct SmtpSendResult {
     pub message: String,
 }
 
-/// Valida nome de host IMAP/SMTP impedindo caracteres de controle, espaços ou injeção.
+/// Valida nome de host IMAP/SMTP impedindo caracteres de controle, espaços, injeção e SSRF local/privado.
 pub fn validate_mail_host(host: &str) -> Result<String, String> {
     let trimmed = host.trim();
     if trimmed.is_empty() || trimmed.len() > 253 {
@@ -81,7 +81,35 @@ pub fn validate_mail_host(host: &str) -> Result<String, String> {
     if !valid_chars || !trimmed.contains('.') {
         return Err("Formato de servidor de e-mail inválido (ex.: imap.gmail.com).".into());
     }
+    let lower = trimmed.to_ascii_lowercase();
+    if lower == "localhost"
+        || lower.ends_with(".localhost")
+        || lower.ends_with(".local")
+        || lower.ends_with(".internal")
+        || lower.starts_with("127.")
+        || lower.starts_with("10.")
+        || lower.starts_with("169.254.")
+        || lower.starts_with("192.168.")
+        || lower == "0.0.0.0"
+    {
+        return Err("Servidor de e-mail não pode apontar para endereço local ou privado (SSRF bloqueado).".into());
+    }
     Ok(trimmed.to_string())
+}
+
+pub fn escape_html_email(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
 }
 
 pub fn validate_mail_port(port: u16) -> Result<u16, String> {
@@ -281,11 +309,13 @@ pub async fn email_oauth_listen(
                         ),
                     };
 
+                    let safe_title = escape_html_email(title);
+                    let safe_body = escape_html_email(body);
                     let html = format!(
-                        r#"<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Sexta-Feira · E-mail</title><style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090D;color:#F4F4F8;font-family:system-ui,-apple-system,sans-serif}}.card{{max-width:420px;padding:28px 30px;border-radius:20px;background:#12121B;border:1px solid rgba(56,189,248,.35);box-shadow:0 20px 50px rgba(0,0,0,.5);text-align:center}}h1{{font-size:18px;margin:0 0 10px;color:#38BDF8}}p{{font-size:14px;line-height:1.5;margin:0;color:#C8C8D8}}</style></head><body><div class="card"><h1>{title}</h1><p>{body}</p></div></body></html>"#
+                        r#"<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Sexta-Feira · E-mail</title><style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090D;color:#F4F4F8;font-family:system-ui,-apple-system,sans-serif}}.card{{max-width:420px;padding:28px 30px;border-radius:20px;background:#12121B;border:1px solid rgba(56,189,248,.35);box-shadow:0 20px 50px rgba(0,0,0,.5);text-align:center}}h1{{font-size:18px;margin:0 0 10px;color:#38BDF8}}p{{font-size:14px;line-height:1.5;margin:0;color:#C8C8D8}}</style></head><body><div class="card"><h1>{safe_title}</h1><p>{safe_body}</p></div></body></html>"#
                     );
                     let response = format!(
-                        "{status_line}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}",
+                        "{status_line}\r\nContent-Type: text/html; charset=utf-8\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}",
                         html.len()
                     );
                     let _ = stream.write_all(response.as_bytes());
@@ -666,7 +696,11 @@ pub async fn email_smtp_send(req: SmtpSendRequest) -> Result<SmtpSendResult, Str
     let port = validate_mail_port(req.port)?;
     let username = validate_email_address(&req.username)?;
     let to = validate_email_address(&req.to)?;
-    let subject = req.subject.trim().to_string();
+    let subject = req
+        .subject
+        .replace(['\r', '\n', '\0'], " ")
+        .trim()
+        .to_string();
     let body = req.body.trim().to_string();
     if req.password.is_empty() {
         return Err("Senha de App SMTP não informada.".into());
@@ -674,7 +708,12 @@ pub async fn email_smtp_send(req: SmtpSendRequest) -> Result<SmtpSendResult, Str
     if subject.is_empty() || body.is_empty() {
         return Err("Informe assunto e mensagem antes de enviar o e-mail.".into());
     }
-    let from_name = req.from_name.unwrap_or_default().trim().to_string();
+    let from_name = req
+        .from_name
+        .unwrap_or_default()
+        .replace(['\r', '\n', '\0'], " ")
+        .trim()
+        .to_string();
     let password = req.password;
 
     #[cfg(not(windows))]
@@ -753,6 +792,14 @@ mod tests {
         assert!(validate_mail_host("outlook.office365.com").is_ok());
         assert!(validate_mail_host("bad host; whoami").is_err());
         assert!(validate_mail_host("localhost").is_err());
+        assert!(validate_mail_host("127.0.0.1").is_err());
+        assert!(validate_mail_host("169.254.169.254").is_err());
+        assert!(validate_mail_host("192.168.1.1").is_err());
+        assert!(validate_mail_host("metadata.google.internal").is_err());
+        assert_eq!(
+            escape_html_email("<img src=x onerror=alert(1)>"),
+            "&lt;img src=x onerror=alert(1)&gt;"
+        );
 
         assert!(validate_email_address("lucas@gmail.com").is_ok());
         assert!(validate_email_address("invalido").is_err());

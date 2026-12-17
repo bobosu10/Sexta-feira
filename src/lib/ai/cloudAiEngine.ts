@@ -8,6 +8,8 @@ import {
   executeLocalTool,
   LOCAL_TOOL_DEFINITIONS,
 } from "./localTools";
+import { validateSafeHttpUrl } from "@/lib/security/inputGuards";
+import { sanitizeSecretText } from "@/lib/security/sanitize";
 
 export type AssistantPhase = "thinking" | "typing";
 
@@ -94,16 +96,16 @@ export function resolveGeminiThinkingConfig(
 }
 
 function extractApiErrorDetail(rawText: string): string {
-  const trimmed = rawText.trim();
+  const trimmed = sanitizeSecretText(rawText.trim());
   if (!trimmed) return "";
   try {
     const parsed = JSON.parse(trimmed) as {
       error?: { message?: string } | string;
       message?: string;
     };
-    if (typeof parsed.error === "string") return parsed.error.slice(0, 160);
-    if (parsed.error?.message) return parsed.error.message.slice(0, 160);
-    if (parsed.message) return parsed.message.slice(0, 160);
+    if (typeof parsed.error === "string") return sanitizeSecretText(parsed.error).slice(0, 160);
+    if (parsed.error?.message) return sanitizeSecretText(parsed.error.message).slice(0, 160);
+    if (parsed.message) return sanitizeSecretText(parsed.message).slice(0, 160);
   } catch {
     // Texto simples
   }
@@ -228,7 +230,11 @@ function buildThinkingSystemHint(level: AiConfig["thinkingLevel"]): string {
 
 function normalizeCustomBaseUrl(raw: string): string {
   const clean = raw.trim().replace(/\/+$/, "");
-  return clean || "http://localhost:11434/v1";
+  if (!clean) return "http://localhost:11434/v1";
+  return validateSafeHttpUrl(clean, {
+    allowHttpLoopback: true,
+    label: "URL do provedor de IA",
+  });
 }
 
 async function runGeminiProvider(

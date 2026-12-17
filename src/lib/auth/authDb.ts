@@ -1,4 +1,10 @@
 import { getDb } from "@/lib/database";
+import {
+  isEncryptedSecretValue,
+  protectSecretValue,
+  unprotectSecretValue,
+} from "@/lib/security/secretVault";
+import { isTauriRuntime } from "@/lib/tauriBridge";
 
 export interface AuthUserRecord {
   id: string;
@@ -180,11 +186,12 @@ export async function createActiveSession(session: AuthSessionRecord): Promise<A
     return session;
   }
 
+  const storedToken = await protectSecretValue(session.token);
   await db.execute(`UPDATE auth_sessions SET is_active = 0 WHERE is_active = 1`);
   await db.execute(
     `INSERT INTO auth_sessions (token, user_id, is_active, created_at, last_seen_at)
      VALUES ($1, $2, 1, $3, $4)`,
-    [session.token, session.userId, session.createdAt, session.lastSeenAt]
+    [storedToken, session.userId, session.createdAt, session.lastSeenAt]
   );
   return session;
 }
@@ -214,8 +221,23 @@ export async function getActiveSession(): Promise<AuthSessionRecord | null> {
     );
     const row = rows[0];
     if (!row) return null;
+
+    let plainToken = row.token;
+    if (isEncryptedSecretValue(row.token)) {
+      plainToken = await unprotectSecretValue(row.token);
+    } else if (isTauriRuntime() && row.token) {
+      // Migração transparente de token legado em texto simples para DPAPI
+      const protectedTok = await protectSecretValue(row.token);
+      if (isEncryptedSecretValue(protectedTok)) {
+        await db.execute(`UPDATE auth_sessions SET token = $1 WHERE token = $2`, [
+          protectedTok,
+          row.token,
+        ]);
+      }
+    }
+
     return {
-      token: row.token,
+      token: plainToken,
       userId: row.user_id,
       isActive: Boolean(row.is_active),
       createdAt: row.created_at,
@@ -238,7 +260,10 @@ export async function touchActiveSession(token: string, nowIso: string): Promise
     return;
   }
 
-  await db.execute(`UPDATE auth_sessions SET last_seen_at = $1 WHERE token = $2`, [nowIso, token]);
+  const active = await getActiveSession();
+  if (active && active.token === token) {
+    await db.execute(`UPDATE auth_sessions SET last_seen_at = $1 WHERE is_active = 1`, [nowIso]);
+  }
 }
 
 export async function deactivateAllSessions(): Promise<void> {

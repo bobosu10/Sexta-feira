@@ -9,6 +9,12 @@ import type {
   FinanceBankAccount,
   TransactionKind,
 } from "./financeUtils";
+import {
+  MAX_BANK_STATEMENT_TRANSACTIONS,
+  assertStatementSizeWithinLimit,
+  sanitizeExternalText,
+} from "./security/inputGuards";
+import { sanitizeErrorMessage } from "./security/sanitize";
 
 export const OPEN_FINANCE_CONFIG_KEY = "finance_open_finance_config";
 
@@ -266,14 +272,17 @@ export function parseOfxStatement(
   content: string,
   fallbackInstitution = "Extrato OFX"
 ): ParsedBankStatement {
+  assertStatementSizeWithinLimit(content);
   const bankId = extractOfxTag(content, "BANKID") ?? "";
   const org = extractOfxTag(content, "ORG");
   const acctId = extractOfxTag(content, "ACCTID");
-  const institutionName =
+  const institutionName = sanitizeExternalText(
     (org && org.length > 1 ? org : null) ??
-    BANK_CODE_MAP[bankId.replace(/^0+/, "")] ??
-    BANK_CODE_MAP[bankId] ??
-    fallbackInstitution;
+      BANK_CODE_MAP[bankId.replace(/^0+/, "")] ??
+      BANK_CODE_MAP[bankId] ??
+      fallbackInstitution,
+    80
+  );
 
   const balAmtRaw = extractOfxTag(content, "BALAMT");
   const detectedBalance = balAmtRaw ? parseFlexibleNumber(balAmtRaw) : null;
@@ -288,6 +297,7 @@ export function parseOfxStatement(
 
   const transactions: ParsedBankTransaction[] = [];
   for (const block of blocks) {
+    if (transactions.length >= MAX_BANK_STATEMENT_TRANSACTIONS) break;
     const rawDate = extractOfxTag(block, "DTPOSTED");
     const rawAmt = extractOfxTag(block, "TRNAMT");
     const rawType = (extractOfxTag(block, "TRNTYPE") ?? "").toUpperCase();
@@ -299,7 +309,8 @@ export function parseOfxStatement(
     const signedAmt = rawAmt ? parseFlexibleNumber(rawAmt) : null;
     if (!date || signedAmt === null || signedAmt === 0) continue;
 
-    const description = (memo || name || "Lançamento bancário").replace(/\s+/g, " ").trim();
+    const description =
+      sanitizeExternalText(memo || name || "Lançamento bancário", 140) || "Lançamento bancário";
     const kind: TransactionKind =
       signedAmt > 0 && rawType !== "DEBIT" ? "income" : "expense";
     const amount = Number(Math.abs(signedAmt).toFixed(2));
@@ -371,6 +382,7 @@ export function parseCsvStatement(
   content: string,
   fallbackInstitution = "Extrato CSV"
 ): ParsedBankStatement {
+  assertStatementSizeWithinLimit(content);
   const clean = content.replace(/^\uFEFF/, "").trim();
   const lines = clean
     .split(/\r?\n/)
@@ -436,6 +448,7 @@ export function parseCsvStatement(
   const transactions: ParsedBankTransaction[] = [];
 
   for (let i = startRow; i < lines.length; i += 1) {
+    if (transactions.length >= MAX_BANK_STATEMENT_TRANSACTIONS) break;
     const cols = splitCsvLine(lines[i], delimiter);
     if (cols.length < 2) continue;
 
@@ -448,7 +461,8 @@ export function parseCsvStatement(
       if (bal !== null) detectedBalance = bal;
     }
 
-    const description = (cols[idxDesc] || "Lançamento importado").replace(/\s+/g, " ").trim();
+    const description =
+      sanitizeExternalText(cols[idxDesc] || "Lançamento importado", 140) || "Lançamento importado";
 
     // No CSV de fatura do Nubank, compras vêm positivas e pagamentos vêm negativos
     const kind: TransactionKind = isNubankCardCsv
@@ -707,10 +721,7 @@ export async function testOpenFinanceConnection(
   } catch (err) {
     return {
       ok: false,
-      message:
-        err instanceof Error
-          ? err.message
-          : "Não foi possível contatar o conector Open Finance.",
+      message: sanitizeErrorMessage(err, "Não foi possível contatar o conector Open Finance."),
     };
   }
 }
@@ -931,7 +942,7 @@ export async function syncOpenFinanceNow(
   } catch (err) {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : "Erro ao sincronizar via Open Finance.",
+      message: sanitizeErrorMessage(err, "Erro ao sincronizar via Open Finance."),
       accountsSynced: 0,
       importedTransactions: 0,
       skippedDuplicates: 0,
