@@ -8,6 +8,26 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.22.0] - 2026-12-17
+
+### Adicionado — Etapa 21: Financeiro Avançado (Cartões, Faturas, Conexão Bancária e Metas Pessoais)
+- **Migração SQLite v9 (`src-tauri/src/lib.rs`, `src/lib/financeDb.ts`, `src/lib/financeUtils.ts`):**
+  - Novas tabelas `finance_cards`, `finance_goal_contributions` e `finance_bank_accounts` (21 tabelas totais) e colunas de status (`paid`/`pending` para `A pagar`), vínculo de cartão/fatura (`card_id`, `invoice_month`), conta bancária (`bank_account_id`), hash de deduplicação (`external_hash`) e metadados ricos de metas (`category`, `accent_color`, `notes`).
+- **Novo layout Bento da aba Financeiro (`CashflowTab.tsx`, `CardsSection.tsx`, `GoalsPanel.tsx`, `FinanceiroView.tsx`):**
+  - Inspirado em `ref-12-hub-financeiro-inspiracao.jpg` adaptado ao tema escuro soft do Sexta-Feira: seletor mensal no topo, **Saldo do Mês** com indicadores `Entradas` / `Saídas` / `A pagar` e **gráfico mensal diário (dias 1–31)**.
+  - Painel lateral de **Lançamentos** (filtros Todos/Entradas/Saídas, botões pontilhados `+ Nova saída` / `+ Nova entrada`, alternância em 1 clique `A pagar` ↔ `Pago` e vínculo opcional ao cartão), **Gastos por categoria** com editor inline de **Orçamento** e painel de **Metas**.
+  - **Cartões visuais + Próximas Faturas:** cartões estilizados (temas Nubank Roxo, Empresa Grafite, Inter, Itaú, C6, Esmeralda e Sexta-Feira Violeta) com chip, bandeira, vencimento, limite livre, faixa de **Próximas Faturas** (4 meses), gaveta `Ver fatura`, lançamento rápido na fatura e quitação em 1 clique.
+- **Metas Pessoais completas (`GoalsPanel.tsx`, `PortfolioTab.tsx`):**
+  - Categorias dedicadas (Reserva de Emergência, Casa, Carro, Viagem, Estudos e Personalizada) com ícones, cálculo automático de **quanto guardar por mês** até o prazo e **histórico persistido de aportes** expansível.
+- **Conexão Bancária: Importação OFX/CSV + Open Finance Brasil (`src/lib/financeBankSync.ts`, `BankSyncTab.tsx`):**
+  - Parser local 100% offline-first para extratos **OFX (SGML/XML)** e **CSV** (Nubank, Inter, Itaú, Bradesco, BB, Santander e genéricos) com categorização automática inteligente, detecção de saldo e deduplicação via hash determinístico.
+  - Conector configurável **Open Finance Brasil (Pluggy e Belvo)** com credenciais salvas apenas localmente, teste de conexão e sincronização de contas, saldos e transações.
+- **Inteligência Híbrida e Briefing Matinal (`localTools.ts`, `noAiEngine.ts`, `aiActivityStore.ts`, `dailyBriefingService.ts`, `IslandMorningBriefingView.tsx`):**
+  - Novas tools `get_finance_overview` (cartões/faturas, metas e saldos bancários) e `contribute_finance_goal` (protegida por `Deny`/`Allow`/`Always`), comandos offline no Modo Sem IA (`"minhas faturas"`, `"minhas metas"`, `"saldo dos bancos"`, `"aportar 500 na meta ..."`) e resumo enriquecido no Briefing Matinal.
+- **Verificação:** `pnpm verify` verde — 23 arquivos / 93 testes Vitest (incluindo `financeBankSync.test.ts` e `FinanceiroView.test.tsx` expandido) + build Vite/`tsc` + 18 testes Rust (incluindo migração v9).
+
+---
+
 ## [0.21.2] - 2026-12-17
 
 ### Adicionado — Google OAuth 1-Clique no Estilo App Comercial (`.env.local`)

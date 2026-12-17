@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HubApp } from "@/components/hub/HubApp";
@@ -89,6 +89,8 @@ vi.mock("@/lib/soundEngine", () => ({
 describe("AuthScreen + HubApp — fluxo ponta a ponta de Registro, Login único, Logout e Esqueci Senha", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "");
+    vi.stubEnv("VITE_GOOGLE_CLIENT_SECRET", "");
     window.localStorage.clear();
     useAuthStore.setState({
       status: "unauthenticated",
@@ -96,6 +98,10 @@ describe("AuthScreen + HubApp — fluxo ponta a ponta de Registro, Login único,
       hasAnyAccount: false,
       lastRecoveryKey: null,
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("navega entre Login, Registro e Esqueci minha senha na AuthScreen", async () => {

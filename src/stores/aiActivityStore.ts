@@ -28,6 +28,7 @@ export const MUTATING_TOOL_NAMES: ReadonlySet<string> = new Set([
   "schedule_agenda_event",
   "register_finance_transaction",
   "register_investment_contribution",
+  "contribute_finance_goal",
   "create_workout_plan",
   "start_island_timer",
   "control_spotify",
@@ -75,6 +76,21 @@ export function formatToolPermissionPreview(
       return {
         title: "Registrar aporte",
         commandPreview: `invest.buy ${sym} × ${qty}`,
+      };
+    }
+    case "contribute_finance_goal": {
+      const title = String(args.goal_title ?? "Meta").trim();
+      const amount = Number(args.amount || 0).toFixed(2);
+      return {
+        title: "Aportar em meta pessoal",
+        commandPreview: `goal.deposit "${title}" + R$ ${amount}`,
+      };
+    }
+    case "get_finance_overview": {
+      const focus = String(args.focus ?? "all").trim();
+      return {
+        title: "Consultar panorama financeiro",
+        commandPreview: `finance.overview(${focus})`,
       };
     }
     case "create_workout_plan": {

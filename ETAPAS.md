@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.21.2`  
+> **Versão atual:** `0.22.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -154,12 +154,12 @@
 - [x] Integrar nome/avatar do usuário autenticado à saudação do Hub, Briefing Matinal e sidebar + testes automatizados cobrindo cadastro, login único persistido, logout e redefinição de senha (`pnpm verify`)
 
 ## Etapa 21 — Financeiro Avançado: Cartões, Faturas, Conexão Bancária e Metas Pessoais (`v0.22.0`) · *Complexidade: Média–Alta*
-- [ ] Evoluir o layout da aba **Financeiro** inspirado em `ref-12-hub-financeiro-inspiracao.jpg` (adaptado ao tema escuro soft do Sexta-Feira): gráfico mensal diário de Entradas/Saídas, painel lateral de **Lançamentos** (filtros Todos/Entradas/Saídas + `+ Nova saída` / `+ Nova entrada`), **Gastos por categoria** com barras de orçamento, seção visual de **Cartões** (cartões com bandeira, vencimento, limite e linha de **Próximas Faturas** mês a mês) e painel de **Metas**
-- [ ] Implementar módulo completo de **Metas Pessoais** (Casa, Carro, Viagem, Reserva de Emergência, Estudos, personalizada): ícone/capa, valor alvo, valor acumulado, prazo desejado, cálculo automático de quanto guardar por mês, histórico de aportes e barra de progresso visual persistidos no SQLite
-- [ ] Implementar **Conexão Bancária no Financeiro**:
+- [x] Evoluir o layout da aba **Financeiro** inspirado em `ref-12-hub-financeiro-inspiracao.jpg` (adaptado ao tema escuro soft do Sexta-Feira): gráfico mensal diário de Entradas/Saídas, painel lateral de **Lançamentos** (filtros Todos/Entradas/Saídas + `+ Nova saída` / `+ Nova entrada`), **Gastos por categoria** com barras de orçamento, seção visual de **Cartões** (cartões com bandeira, vencimento, limite e linha de **Próximas Faturas** mês a mês) e painel de **Metas**
+- [x] Implementar módulo completo de **Metas Pessoais** (Casa, Carro, Viagem, Reserva de Emergência, Estudos, personalizada): ícone/capa, valor alvo, valor acumulado, prazo desejado, cálculo automático de quanto guardar por mês, histórico de aportes e barra de progresso visual persistidos no SQLite
+- [x] Implementar **Conexão Bancária no Financeiro**:
   - Importação local rápida de extratos bancários (**OFX / CSV** — Nubank, Inter, Itaú, Bradesco, BB, etc.) com deduplicação inteligente e categorização automática, funcionando 100% offline-first mesmo sem API externa
   - Integração segura com **Open Finance Brasil** (via conector configurável Pluggy/Belvo com credenciais mantidas apenas localmente no PC) para sincronizar saldos, contas correntes, faturas e lançamentos
-- [ ] Integrar consultas de metas, cartões e saldos sincronizados à Inteligência Híbrida (Modo Sem IA + IA na Nuvem) e ao Briefing Matinal + testes automatizados (`pnpm verify`)
+- [x] Integrar consultas de metas, cartões e saldos sincronizados à Inteligência Híbrida (Modo Sem IA + IA na Nuvem) e ao Briefing Matinal + testes automatizados (`pnpm verify`)
 
 ## Etapa 22 — Auditoria e Blindagem de Segurança do Código e Dados (`v0.23.0`) · *Complexidade: Alta*
 - [ ] **Cofre seguro de segredos no Windows (DPAPI / Credential Manager):** proteger todas as chaves e tokens (chaves de API de IA, tokens OAuth do Spotify, tokens/senhas de E-mail, sessão de login, credenciais Open Finance/bancárias e tokens do GOWA) via criptografia nativa do Windows no backend Rust, removendo armazenamento em texto simples e sanitizando segredos em logs/erros

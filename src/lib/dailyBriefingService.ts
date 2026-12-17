@@ -3,13 +3,18 @@ import { expandEventsForRange, formatTimeHHMM, startOfLocalDay } from "@/lib/age
 import { fetchOpenMeteoWeather } from "@/lib/ai/localTools";
 import { getEmailInboxSummary } from "@/lib/email/emailService";
 import {
+  listFinanceBankAccounts,
+  listFinanceCards,
   listFinanceGoals,
   listFinanceInvestments,
   listFinanceTransactions,
 } from "@/lib/financeDb";
 import {
+  calculateCardInvoiceSummary,
   calculateCashflowSummary,
+  calculateGoalProgress,
   calculatePortfolioSummary,
+  calculateSyncedBankBalance,
   formatBRL,
   getMonthKey,
 } from "@/lib/financeUtils";
@@ -60,8 +65,14 @@ export interface DailyBriefingSnapshot {
     monthBalance: number;
     monthIncome: number;
     monthExpense: number;
+    pendingBillsAmount: number;
+    cardsInvoiceTotal: number;
+    bankAccountsBalance: number;
+    bankAccountsCount: number;
     portfolioValue: number;
     activeGoalsCount: number;
+    topGoalTitle: string | null;
+    topGoalPct: number | null;
   };
   whatsapp: {
     unreadChatsCount: number;
@@ -132,8 +143,23 @@ function buildSpokenBriefing(snapshot: Omit<DailyBriefingSnapshot, "spokenText">
     parts.push(`Para treinar, sua ficha sugerida é ${snapshot.workouts.suggestedPlanName}.`);
   }
 
+  const extraFinanceSpoken: string[] = [];
+  if (snapshot.finance.cardsInvoiceTotal > 0) {
+    extraFinanceSpoken.push(`faturas de cartões em ${formatBRL(snapshot.finance.cardsInvoiceTotal)}`);
+  }
+  if (snapshot.finance.bankAccountsCount > 0) {
+    extraFinanceSpoken.push(`saldos bancários em ${formatBRL(snapshot.finance.bankAccountsBalance)}`);
+  }
+  if (snapshot.finance.topGoalTitle && snapshot.finance.topGoalPct !== null) {
+    extraFinanceSpoken.push(
+      `meta ${snapshot.finance.topGoalTitle} em ${snapshot.finance.topGoalPct}%`
+    );
+  }
+  const financeExtraText =
+    extraFinanceSpoken.length > 0 ? `, com ${extraFinanceSpoken.join(" e ")}` : "";
+
   parts.push(
-    `No financeiro, o saldo do mês está em ${formatBRL(snapshot.finance.monthBalance)} e a carteira soma ${formatBRL(snapshot.finance.portfolioValue)}.`
+    `No financeiro, o saldo do mês está em ${formatBRL(snapshot.finance.monthBalance)} e a carteira soma ${formatBRL(snapshot.finance.portfolioValue)}${financeExtraText}.`
   );
 
   if (snapshot.whatsapp.unreadMessagesCount > 0) {
@@ -175,36 +201,57 @@ export async function buildDailyBriefing(options?: {
     month: "long",
   });
 
-  const [events, plans, logs, transactions, investments, goals, emailSummary, weatherResult] =
-    await Promise.all([
-      listAgendaEvents().catch(() => []),
-      listWorkoutPlans().catch(() => []),
-      listWorkoutLogs().catch(() => []),
-      listFinanceTransactions().catch(() => []),
-      listFinanceInvestments().catch(() => []),
-      listFinanceGoals().catch(() => []),
-      getEmailInboxSummary().catch(() => ({
-        connected: false,
-        accountEmail: null,
-        totalCount: 0,
-        unreadCount: 0,
-        importantUnreadCount: 0,
-        prioritySubjects: [],
-        recentUnread: [],
-      })),
-      includeWeather
-        ? Promise.race([
-            fetchOpenMeteoWeather(city).catch(() => null),
-            new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 4500)),
-          ])
-        : Promise.resolve(null),
-    ]);
+  const [
+    events,
+    plans,
+    logs,
+    transactions,
+    investments,
+    goals,
+    cards,
+    bankAccounts,
+    emailSummary,
+    weatherResult,
+  ] = await Promise.all([
+    listAgendaEvents().catch(() => []),
+    listWorkoutPlans().catch(() => []),
+    listWorkoutLogs().catch(() => []),
+    listFinanceTransactions().catch(() => []),
+    listFinanceInvestments().catch(() => []),
+    listFinanceGoals().catch(() => []),
+    typeof listFinanceCards === "function" ? listFinanceCards().catch(() => []) : Promise.resolve([]),
+    typeof listFinanceBankAccounts === "function"
+      ? listFinanceBankAccounts().catch(() => [])
+      : Promise.resolve([]),
+    getEmailInboxSummary().catch(() => ({
+      connected: false,
+      accountEmail: null,
+      totalCount: 0,
+      unreadCount: 0,
+      importantUnreadCount: 0,
+      prioritySubjects: [],
+      recentUnread: [],
+    })),
+    includeWeather
+      ? Promise.race([
+          fetchOpenMeteoWeather(city).catch(() => null),
+          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 4500)),
+        ])
+      : Promise.resolve(null),
+  ]);
 
   const todayOccs = expandEventsForRange(events, today, today);
   const pendingTasksToday = todayOccs.filter((o) => o.event.isTask && !o.event.completed).length;
 
   const cashflow = calculateCashflowSummary(transactions, monthKey);
   const portfolio = calculatePortfolioSummary(investments);
+  const cardsInvoiceTotal = cards.reduce(
+    (sum, c) => sum + calculateCardInvoiceSummary(c, transactions, monthKey).currentInvoiceTotal,
+    0
+  );
+  const bankAccountsBalance = calculateSyncedBankBalance(bankAccounts);
+  const topGoal = goals[0] ?? null;
+  const topGoalPct = topGoal ? Math.round(calculateGoalProgress(topGoal, now).pct) : null;
 
   // Sugere a próxima ficha de treino (alternando em relação à última sessão registrada, se houver)
   const lastLog = logs[0] ?? null;
@@ -269,8 +316,14 @@ export async function buildDailyBriefing(options?: {
       monthBalance: cashflow.balance,
       monthIncome: cashflow.income,
       monthExpense: cashflow.expense,
+      pendingBillsAmount: cashflow.pendingExpense,
+      cardsInvoiceTotal: Number(cardsInvoiceTotal.toFixed(2)),
+      bankAccountsBalance: Number(bankAccountsBalance.toFixed(2)),
+      bankAccountsCount: bankAccounts.length,
       portfolioValue: portfolio.totalValue,
       activeGoalsCount: goals.length,
+      topGoalTitle: topGoal?.title ?? null,
+      topGoalPct,
     },
     whatsapp: {
       unreadChatsCount: unreadChats.length,

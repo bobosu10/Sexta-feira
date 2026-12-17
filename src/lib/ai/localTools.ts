@@ -14,15 +14,22 @@ import {
   sendEmailFromAccount,
 } from "@/lib/email/emailService";
 import {
+  addGoalContribution,
   applyInvestmentContribution,
+  listFinanceBankAccounts,
+  listFinanceCards,
+  listFinanceGoals,
   listFinanceInvestments,
   listFinanceTransactions,
   saveFinanceInvestment,
   saveFinanceTransaction,
 } from "@/lib/financeDb";
 import {
+  calculateCardInvoiceSummary,
   calculateCashflowSummary,
+  calculateGoalProgress,
   calculatePortfolioSummary,
+  calculateSyncedBankBalance,
   formatBRL,
   getMonthKey,
   type AssetClass,
@@ -137,6 +144,35 @@ export const LOCAL_TOOL_DEFINITIONS: LocalToolDefinition[] = [
         price: { type: "number", description: "Preço unitário pago em reais." },
       },
       required: ["symbol", "quantity", "price"],
+    },
+  },
+  {
+    name: "get_finance_overview",
+    description:
+      "Consulta o panorama financeiro completo do usuário: saldo do mês, contas a pagar, cartões de crédito com fatura atual e limite livre, saldos bancários sincronizados, metas pessoais (progresso e quanto guardar por mês) e carteira de investimentos.",
+    parameters: {
+      type: "object",
+      properties: {
+        focus: {
+          type: "string",
+          description: "Foco opcional da consulta.",
+          enum: ["all", "cards", "goals", "banks"],
+        },
+      },
+    },
+  },
+  {
+    name: "contribute_finance_goal",
+    description:
+      "Registra um aporte financeiro em uma meta pessoal existente (ex.: Reserva de Emergência, Viagem, Casa).",
+    parameters: {
+      type: "object",
+      properties: {
+        goal_title: { type: "string", description: "Nome ou trecho do nome da meta pessoal." },
+        amount: { type: "number", description: "Valor do aporte em reais (positivo)." },
+        note: { type: "string", description: "Observação opcional sobre o aporte." },
+      },
+      required: ["goal_title", "amount"],
     },
   },
   {
@@ -412,24 +448,39 @@ export async function executeLocalTool(
         const today = startOfLocalDay(now);
         const monthKey = getMonthKey(now);
 
-        const [events, transactions, investments, plans, logs] = await Promise.all([
-          listAgendaEvents(),
-          listFinanceTransactions(),
-          listFinanceInvestments(),
-          listWorkoutPlans(),
-          listWorkoutLogs(),
-        ]);
+        const [events, transactions, investments, cards, goals, bankAccounts, plans, logs] =
+          await Promise.all([
+            listAgendaEvents(),
+            listFinanceTransactions(),
+            listFinanceInvestments(),
+            listFinanceCards(),
+            listFinanceGoals(),
+            listFinanceBankAccounts(),
+            listWorkoutPlans(),
+            listWorkoutLogs(),
+          ]);
 
         const todayOccs = expandEventsForRange(events, today, today);
         const cashflow = calculateCashflowSummary(transactions, monthKey);
         const portfolio = calculatePortfolioSummary(investments);
+        const cardsInvoiceTotal = cards.reduce(
+          (sum, c) => sum + calculateCardInvoiceSummary(c, transactions, monthKey).currentInvoiceTotal,
+          0
+        );
+        const bankBalance = calculateSyncedBankBalance(bankAccounts);
 
         const agendaText =
           todayOccs.length > 0
             ? `${todayOccs.length} item(ns) hoje (próximo: ${todayOccs[0].event.title} às ${formatTimeHHMM(todayOccs[0].startDate)})`
             : "agenda livre hoje";
 
-        const financeText = `saldo do mês ${formatBRL(cashflow.balance)} · carteira ${formatBRL(portfolio.totalValue)}`;
+        const extraFinParts: string[] = [];
+        if (cardsInvoiceTotal > 0) extraFinParts.push(`faturas ${formatBRL(cardsInvoiceTotal)}`);
+        if (bankAccounts.length > 0) extraFinParts.push(`bancos ${formatBRL(bankBalance)}`);
+        if (goals.length > 0) extraFinParts.push(`${goals.length} meta(s)`);
+        const extraFin = extraFinParts.length > 0 ? ` · ${extraFinParts.join(" · ")}` : "";
+
+        const financeText = `saldo do mês ${formatBRL(cashflow.balance)} · carteira ${formatBRL(portfolio.totalValue)}${extraFin}`;
         const workoutText = `${plans.length} ficha(s), ${logs.length} sessão(ões) registradas`;
 
         return finalize({
@@ -444,7 +495,11 @@ export async function executeLocalTool(
             })),
             monthIncome: cashflow.income,
             monthExpense: cashflow.expense,
+            monthPendingExpense: cashflow.pendingExpense,
             monthBalance: cashflow.balance,
+            cardsInvoiceTotal,
+            bankBalance,
+            goalsCount: goals.length,
             portfolioValue: portfolio.totalValue,
             workoutPlansCount: plans.length,
             workoutLogsCount: logs.length,
@@ -537,6 +592,132 @@ export async function executeLocalTool(
           ok: true,
           summary: `Aporte registrado em ${saved.symbol}: ${saved.quantity} un. · PM ${formatBRL(saved.avgPrice)}.`,
           data: saved,
+        });
+      }
+
+      case "get_finance_overview": {
+        const focus = String(args.focus ?? "all").trim().toLowerCase();
+        const monthKey = getMonthKey(new Date());
+        const [transactions, investments, cards, goals, bankAccounts] = await Promise.all([
+          listFinanceTransactions(),
+          listFinanceInvestments(),
+          listFinanceCards(),
+          listFinanceGoals(),
+          listFinanceBankAccounts(),
+        ]);
+
+        const cashflow = calculateCashflowSummary(transactions, monthKey);
+        const portfolio = calculatePortfolioSummary(investments);
+        const cardSummaries = cards.map((c) => calculateCardInvoiceSummary(c, transactions, monthKey));
+        const totalInvoice = cardSummaries.reduce((s, c) => s + c.currentInvoiceTotal, 0);
+        const bankBalance = calculateSyncedBankBalance(bankAccounts);
+
+        const goalItems = goals.map((g) => {
+          const prog = calculateGoalProgress(g);
+          return {
+            title: g.title,
+            current: g.currentAmount,
+            target: g.targetAmount,
+            pct: Math.round(prog.pct),
+            recommendedMonthly: prog.recommendedMonthlyAmount,
+          };
+        });
+
+        let summaryText = "";
+        if (focus === "cards") {
+          if (cardSummaries.length === 0) {
+            summaryText = "Nenhum cartão cadastrado ainda. Cadastre seus cartões na aba Financeiro.";
+          } else {
+            const list = cardSummaries
+              .map(
+                (cs) =>
+                  `${cs.card.name}: fatura ${formatBRL(cs.currentInvoiceTotal)} (limite livre ${formatBRL(cs.availableLimit)}, vence dia ${cs.card.dueDay})`
+              )
+              .join(" · ");
+            summaryText = `Cartões (${cardSummaries.length}): ${list}. Total em faturas do mês: ${formatBRL(totalInvoice)}.`;
+          }
+        } else if (focus === "goals") {
+          if (goalItems.length === 0) {
+            summaryText = "Você ainda não criou metas pessoais no Financeiro.";
+          } else {
+            const list = goalItems
+              .map(
+                (g) =>
+                  `${g.title}: ${g.pct}% (${formatBRL(g.current)}/${formatBRL(g.target)})${
+                    g.recommendedMonthly ? ` · guardar ${formatBRL(g.recommendedMonthly)}/mês` : ""
+                  }`
+              )
+              .join(" · ");
+            summaryText = `Metas pessoais (${goalItems.length}): ${list}.`;
+          }
+        } else if (focus === "banks") {
+          if (bankAccounts.length === 0) {
+            summaryText =
+              "Nenhuma conta bancária sincronizada ainda. Importe um extrato OFX/CSV ou conecte o Open Finance na aba Financeiro.";
+          } else {
+            const list = bankAccounts
+              .map((a) => `${a.institutionName} (${a.accountName}): ${formatBRL(a.balance)}`)
+              .join(" · ");
+            summaryText = `Contas bancárias (${bankAccounts.length}): ${list}. Saldo total: ${formatBRL(bankBalance)}.`;
+          }
+        } else {
+          summaryText = `Financeiro do mês: saldo ${formatBRL(cashflow.balance)} (entradas ${formatBRL(cashflow.income)}, saídas ${formatBRL(cashflow.expense)}, a pagar ${formatBRL(cashflow.pendingExpense)}), faturas de cartões ${formatBRL(totalInvoice)}, contas bancárias ${formatBRL(bankBalance)}, carteira ${formatBRL(portfolio.totalValue)} e ${goals.length} meta(s).`;
+        }
+
+        return finalize({
+          toolName,
+          ok: true,
+          summary: summaryText,
+          data: {
+            monthBalance: cashflow.balance,
+            monthIncome: cashflow.income,
+            monthExpense: cashflow.expense,
+            pendingExpense: cashflow.pendingExpense,
+            cards: cardSummaries.map((cs) => ({
+              name: cs.card.name,
+              invoiceTotal: cs.currentInvoiceTotal,
+              availableLimit: cs.availableLimit,
+              dueDay: cs.card.dueDay,
+            })),
+            bankAccounts: bankAccounts.map((a) => ({
+              institution: a.institutionName,
+              accountName: a.accountName,
+              balance: a.balance,
+            })),
+            bankBalance,
+            goals: goalItems,
+            portfolioValue: portfolio.totalValue,
+          },
+        });
+      }
+
+      case "contribute_finance_goal": {
+        const queryTitle = String(args.goal_title ?? "").trim().toLowerCase();
+        const amount = Number(args.amount);
+        const note = typeof args.note === "string" ? args.note : "";
+        if (!queryTitle || !Number.isFinite(amount) || amount <= 0) {
+          return finalize({
+            toolName,
+            ok: false,
+            summary: "Informe o nome da meta e um valor de aporte maior que zero.",
+          });
+        }
+        const goals = await listFinanceGoals();
+        const targetGoal = goals.find((g) => g.title.toLowerCase().includes(queryTitle));
+        if (!targetGoal) {
+          return finalize({
+            toolName,
+            ok: false,
+            summary: `Não encontrei nenhuma meta com "${String(args.goal_title)}".`,
+          });
+        }
+        const updated = await addGoalContribution(targetGoal, amount, note);
+        const { pct } = calculateGoalProgress(updated);
+        return finalize({
+          toolName,
+          ok: true,
+          summary: `Aporte de ${formatBRL(amount)} registrado na meta "${updated.title}" (${Math.round(pct)}% concluída · ${formatBRL(updated.currentAmount)} de ${formatBRL(updated.targetAmount)}).`,
+          data: updated,
         });
       }
 

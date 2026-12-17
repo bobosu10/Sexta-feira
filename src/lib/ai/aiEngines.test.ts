@@ -513,4 +513,52 @@ describe("Inteligência Híbrida — Modo Sem IA (Alexa) + IA na Nuvem com Tool 
     ).toBe(true);
     expect(doesToolRequirePermission("get_email_summary", {})).toBe(false);
   });
+
+  it("consulta cartões, metas, bancos e aporta em meta no Modo Sem IA com trava de permissão", async () => {
+    const { saveFinanceCard, saveFinanceGoal, saveFinanceBankAccount } = await import(
+      "@/lib/financeDb"
+    );
+    await saveFinanceCard({
+      name: "Nubank",
+      holderName: "Lucas",
+      brand: "mastercard",
+      creditLimit: 5000,
+      closingDay: 25,
+      dueDay: 2,
+      theme: "nubank_purple",
+    });
+    await saveFinanceGoal({
+      title: "Viagem Europa",
+      targetAmount: 10000,
+      currentAmount: 2000,
+      category: "viagem",
+    });
+    await saveFinanceBankAccount({
+      provider: "manual_import",
+      institutionName: "Inter",
+      accountName: "Conta Corrente",
+      balance: 3250,
+    });
+
+    const cardsRes = await runNoAiCommand("como estão minhas faturas?");
+    expect(cardsRes.executedTools).toContain("get_finance_overview");
+    expect(cardsRes.reply).toContain("Nubank");
+
+    const goalsRes = await runNoAiCommand("minhas metas");
+    expect(goalsRes.executedTools).toContain("get_finance_overview");
+    expect(goalsRes.reply).toContain("Viagem Europa");
+
+    const bankRes = await runNoAiCommand("qual o saldo dos bancos?");
+    expect(bankRes.executedTools).toContain("get_finance_overview");
+    expect(bankRes.reply).toContain("Inter");
+
+    const depositRes = await runNoAiCommand("aportar 500 na meta Viagem Europa");
+    expect(depositRes.executedTools).toContain("contribute_finance_goal");
+    expect(depositRes.reply).toContain("25%");
+
+    expect(
+      doesToolRequirePermission("contribute_finance_goal", { goal_title: "Viagem", amount: 100 })
+    ).toBe(true);
+    expect(doesToolRequirePermission("get_finance_overview", { focus: "cards" })).toBe(false);
+  });
 });

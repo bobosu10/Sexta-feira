@@ -746,6 +746,67 @@ fn build_migrations() -> Vec<Migration> {
         "#,
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 9,
+            description: "adiciona_cartoes_metas_avancadas_e_bancos",
+            sql: r#"
+            ALTER TABLE finance_transactions ADD COLUMN status TEXT NOT NULL DEFAULT 'paid';
+            ALTER TABLE finance_transactions ADD COLUMN card_id TEXT;
+            ALTER TABLE finance_transactions ADD COLUMN invoice_month TEXT;
+            ALTER TABLE finance_transactions ADD COLUMN bank_account_id TEXT;
+            ALTER TABLE finance_transactions ADD COLUMN external_hash TEXT;
+
+            ALTER TABLE finance_goals ADD COLUMN category TEXT NOT NULL DEFAULT 'personalizada';
+            ALTER TABLE finance_goals ADD COLUMN accent_color TEXT NOT NULL DEFAULT '#8B5CF6';
+            ALTER TABLE finance_goals ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+
+            CREATE TABLE IF NOT EXISTS finance_goal_contributions (
+                id TEXT PRIMARY KEY,
+                goal_id TEXT NOT NULL,
+                amount REAL NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                contributed_at TEXT NOT NULL,
+                FOREIGN KEY (goal_id) REFERENCES finance_goals(id) ON DELETE CASCADE
+            );
+            CREATE INDEX IF NOT EXISTS idx_finance_goal_contrib_goal_id
+                ON finance_goal_contributions (goal_id, contributed_at DESC);
+
+            CREATE TABLE IF NOT EXISTS finance_cards (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                holder_name TEXT NOT NULL DEFAULT '',
+                brand TEXT NOT NULL DEFAULT 'mastercard',
+                issuer TEXT NOT NULL DEFAULT 'nubank',
+                last4 TEXT NOT NULL DEFAULT '0000',
+                credit_limit REAL NOT NULL DEFAULT 0,
+                closing_day INTEGER NOT NULL DEFAULT 1,
+                due_day INTEGER NOT NULL DEFAULT 10,
+                theme TEXT NOT NULL DEFAULT 'nubank_purple',
+                is_business INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS finance_bank_accounts (
+                id TEXT PRIMARY KEY,
+                provider TEXT NOT NULL DEFAULT 'manual_import',
+                institution_name TEXT NOT NULL,
+                account_name TEXT NOT NULL,
+                account_type TEXT NOT NULL DEFAULT 'checking',
+                balance REAL NOT NULL DEFAULT 0,
+                currency TEXT NOT NULL DEFAULT 'BRL',
+                external_item_id TEXT,
+                external_account_id TEXT,
+                last_sync_at TEXT,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_finance_tx_external_hash
+                ON finance_transactions (external_hash);
+            CREATE INDEX IF NOT EXISTS idx_finance_tx_card_invoice
+                ON finance_transactions (card_id, invoice_month);
+        "#,
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -1383,7 +1444,7 @@ mod tests {
     #[test]
     fn migrations_include_all_core_tables() {
         let migrations = build_migrations();
-        assert_eq!(migrations.len(), 8);
+        assert_eq!(migrations.len(), 9);
         let sql_v1 = migrations[0].sql;
         for table in [
             "app_settings",
@@ -1441,6 +1502,18 @@ mod tests {
         let sql_v8 = migrations[7].sql;
         for table in ["auth_users", "auth_sessions"] {
             assert!(sql_v8.contains(table), "Tabela ausente na migracao v8: {table}");
+        }
+
+        let sql_v9 = migrations[8].sql;
+        for token in [
+            "finance_cards",
+            "finance_goal_contributions",
+            "finance_bank_accounts",
+            "invoice_month",
+            "external_hash",
+            "accent_color",
+        ] {
+            assert!(sql_v9.contains(token), "Estrutura ausente na migracao v9: {token}");
         }
     }
 }

@@ -42,14 +42,42 @@ vi.mock("@/lib/workoutsDb", () => ({
 
 vi.mock("@/lib/financeDb", () => ({
   listFinanceTransactions: vi.fn().mockResolvedValue([
-    { id: "t-1", kind: "income", category: "Salário", description: "Salário", amount: 5000, date: "2026-12-05" },
-    { id: "t-2", kind: "expense", category: "Moradia", description: "Aluguel", amount: 1500, date: "2026-12-10" },
+    { id: "t-1", kind: "income", category: "Salário", description: "Salário", amount: 5000, date: "2026-12-05", status: "paid" },
+    { id: "t-2", kind: "expense", category: "Moradia", description: "Aluguel", amount: 1500, date: "2026-12-10", status: "pending", cardId: "c-1", invoiceMonth: "2026-12" },
   ]),
   listFinanceInvestments: vi.fn().mockResolvedValue([
     { id: "i-1", symbol: "PETR4", name: "Petrobras", assetClass: "acoes", quantity: 100, avgPrice: 30, currentPrice: 35 },
   ]),
   listFinanceGoals: vi.fn().mockResolvedValue([
     { id: "g-1", title: "Reserva", targetAmount: 10000, currentAmount: 4000, deadline: null },
+  ]),
+  listFinanceCards: vi.fn().mockResolvedValue([
+    {
+      id: "c-1",
+      name: "Nubank",
+      holderName: "Lucas",
+      brand: "mastercard",
+      issuer: "nu",
+      last4: "4242",
+      creditLimit: 8000,
+      closingDay: 25,
+      dueDay: 2,
+      theme: "nubank_purple",
+      isBusiness: false,
+      createdAt: "2026-12-01T00:00:00.000Z",
+    },
+  ]),
+  listFinanceBankAccounts: vi.fn().mockResolvedValue([
+    {
+      id: "b-1",
+      provider: "manual_import",
+      institutionName: "Nubank",
+      accountName: "Conta Corrente",
+      accountType: "checking",
+      balance: 2800,
+      currency: "BRL",
+      createdAt: "2026-12-01T00:00:00.000Z",
+    },
   ]),
 }));
 
@@ -105,10 +133,15 @@ describe("dailyBriefingService", () => {
     expect(snapshot.workouts.suggestedPlanName).toBe("Treino B — Costas");
     expect(snapshot.finance.monthBalance).toBe(3500);
     expect(snapshot.finance.portfolioValue).toBe(3500);
+    expect(snapshot.finance.cardsInvoiceTotal).toBe(1500);
+    expect(snapshot.finance.bankAccountsBalance).toBe(2800);
+    expect(snapshot.finance.topGoalTitle).toBe("Reserva");
+    expect(snapshot.finance.topGoalPct).toBe(40);
     expect(snapshot.whatsapp.unreadMessagesCount).toBe(2);
     expect(snapshot.email.connected).toBe(false);
     expect(snapshot.spokenText).toContain("Bom dia!");
     expect(snapshot.spokenText).toContain("Daily com o time");
     expect(snapshot.spokenText).toContain("Treino B — Costas");
+    expect(snapshot.spokenText).toContain("faturas de cartões");
   });
 });

@@ -6,6 +6,13 @@ import { useAssistantStore } from "@/stores/assistantStore";
 
 vi.mock("@/lib/database", () => ({
   getDb: vi.fn().mockResolvedValue(null),
+  getSetting: vi.fn().mockImplementation((key: string, fallback: string) =>
+    Promise.resolve(window.localStorage.getItem(`sexta_feira_setting:${key}`) ?? fallback)
+  ),
+  setSetting: vi.fn().mockImplementation((key: string, value: string) => {
+    window.localStorage.setItem(`sexta_feira_setting:${key}`, value);
+    return Promise.resolve();
+  }),
 }));
 
 vi.mock("@/lib/soundEngine", () => ({
@@ -14,14 +21,14 @@ vi.mock("@/lib/soundEngine", () => ({
   },
 }));
 
-describe("FinanceiroView — fluxo de caixa, orçamento, carteira, metas e gráficos", () => {
+describe("FinanceiroView — fluxo diário, cartões/faturas, metas pessoais, conexão bancária e carteira", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
     useAssistantStore.setState({ muted: false });
   });
 
-  it("registra receita, despesa, define orçamento mensal e exclui lançamento", async () => {
+  it("registra entrada/saída, alterna A pagar, define orçamento, cria cartão + fatura e importa extrato CSV", async () => {
     const user = userEvent.setup();
     const onDataChanged = vi.fn();
     render(<FinanceiroView onDataChanged={onDataChanged} />);
@@ -30,9 +37,9 @@ describe("FinanceiroView — fluxo de caixa, orçamento, carteira, metas e gráf
       expect(screen.getByText(/Investimentos & Financeiro/i)).toBeInTheDocument();
     });
 
-    // Registra Receita
-    await user.click(screen.getByRole("button", { name: /^Receita$/i }));
-    await user.type(screen.getByPlaceholderText(/Descrição \(ex\.: Supermercado/i), "Salário");
+    // Registra Receita via "+ Nova entrada"
+    await user.click(screen.getByRole("button", { name: /Nova entrada/i }));
+    await user.type(screen.getByPlaceholderText(/Descrição \(ex\.: Netflix/i), "Salário");
     await user.type(screen.getByLabelText(/Valor em reais/i), "5000");
     await user.click(screen.getByRole("button", { name: /Registrar lançamento/i }));
 
@@ -41,31 +48,74 @@ describe("FinanceiroView — fluxo de caixa, orçamento, carteira, metas e gráf
       expect(onDataChanged).toHaveBeenCalled();
     });
 
-    // Registra Despesa
-    await user.click(screen.getByRole("button", { name: /^Despesa$/i }));
-    await user.type(screen.getByPlaceholderText(/Descrição \(ex\.: Supermercado/i), "Aluguel");
-    await user.type(screen.getByLabelText(/Valor em reais/i), "1500");
+    // Registra Despesa "A pagar" via "+ Nova saída"
+    await user.click(screen.getByRole("button", { name: /Nova saída/i }));
+    await user.type(screen.getByPlaceholderText(/Descrição \(ex\.: Netflix/i), "Netflix");
+    await user.type(screen.getByLabelText(/Valor em reais/i), "29.90");
+    await user.selectOptions(screen.getByLabelText(/Status do pagamento/i), "pending");
     await user.click(screen.getByRole("button", { name: /Registrar lançamento/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Despesa "Aluguel"/i)).toBeInTheDocument();
+      expect(screen.getByText(/Despesa "Netflix"/i)).toBeInTheDocument();
     });
 
-    // Define orcamento mensal
+    // Define orçamento mensal abrindo o painel "Orçamento"
+    await user.click(screen.getByRole("button", { name: /^Orçamento$/i }));
     await user.type(screen.getByLabelText(/Limite mensal em reais/i), "1200");
     await user.click(screen.getByRole("button", { name: /^Definir$/i }));
     await waitFor(() => {
       expect(screen.getByText(/Orçamento mensal de/i)).toBeInTheDocument();
     });
 
-    // Exclui lancamento Aluguel
-    await user.click(screen.getByRole("button", { name: /Excluir lançamento Aluguel/i }));
+    // Cria um Cartão visual e lança uma compra na fatura
+    await user.click(screen.getByRole("button", { name: /Novo cartão/i }));
+    await user.type(screen.getByLabelText(/Nome do cartão/i), "Nubank Roxo");
+    await user.type(screen.getByLabelText(/Titular do cartão/i), "Lucas");
+    await user.type(screen.getByLabelText(/Limite do cartão/i), "8000");
+    await user.click(screen.getByRole("button", { name: /Salvar cartão/i }));
+
     await waitFor(() => {
-      expect(screen.queryByRole("button", { name: /Excluir lançamento Aluguel/i })).not.toBeInTheDocument();
+      expect(screen.getByText(/Cartão "Nubank Roxo" adicionado/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /Ver fatura/i }));
+    await user.type(screen.getByLabelText(/Descrição da compra no cartão/i), "Amazon Prime");
+    await user.type(screen.getByLabelText(/Valor da compra no cartão/i), "19.90");
+    await user.click(screen.getByRole("button", { name: /\+ Lançar/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/lançada na fatura de Nubank Roxo/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /Marcar fatura paga/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Fatura de Nubank Roxo marcada como paga/i)).toBeInTheDocument();
+    });
+
+    // Exclui lançamento Netflix
+    await user.click(screen.getByRole("button", { name: /Excluir lançamento Netflix/i }));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: /Excluir lançamento Netflix/i })
+      ).not.toBeInTheDocument();
+    });
+
+    // Abre Conexão Bancária e importa CSV offline
+    await user.click(screen.getByRole("tab", { name: /Conexão Bancária/i }));
+    const csvArea = screen.getByLabelText(/Conteúdo do extrato OFX ou CSV/i);
+    await user.type(csvArea, "Data;Descrição;Valor\n10/12/2026;IFOOD ALMOCO;-45,50");
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Importar extrato/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /Importar extrato/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/1 novo\(s\) lançamento\(s\)/i)).toBeInTheDocument();
     });
   });
 
-  it("adiciona ativo na carteira, aplica aporte recalculando preço médio, cria meta e exibe gráficos", async () => {
+  it("adiciona ativo na carteira, aplica aporte recalculando preço médio, cria meta pessoal e exibe gráficos", async () => {
     const user = userEvent.setup();
     render(<FinanceiroView />);
 
@@ -102,20 +152,22 @@ describe("FinanceiroView — fluxo de caixa, orçamento, carteira, metas e gráf
       expect(screen.getByText(/Novo preço médio: R\$\s*35,00/i)).toBeInTheDocument();
     });
 
-    // Cria Meta Patrimonial e faz aporte
-    await user.type(screen.getByPlaceholderText(/Nome da meta/i), "Reserva de Emergência");
+    // Cria Meta Pessoal (Viagem) com prazo e registra aporte + histórico
+    await user.click(screen.getByRole("button", { name: /^Viagem$/i }));
+    await user.type(screen.getByPlaceholderText(/Nome da meta/i), "Viagem Japão");
     await user.type(screen.getByLabelText(/Valor alvo da meta/i), "10000");
     await user.click(screen.getByRole("button", { name: /Criar meta/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Meta "Reserva de Emergência" criada/i)).toBeInTheDocument();
+      expect(screen.getByText(/Meta "Viagem Japão" criada/i)).toBeInTheDocument();
     });
 
-    await user.type(screen.getByLabelText(/Valor para aportar em Reserva de Emergência/i), "2500");
+    await user.type(screen.getByLabelText(/Valor para aportar em Viagem Japão/i), "2500");
     await user.click(screen.getByRole("button", { name: /^Aportar$/i }));
 
     await waitFor(() => {
       expect(screen.getByText("25%")).toBeInTheDocument();
+      expect(screen.getByText(/Histórico \(1 aporte\)/i)).toBeInTheDocument();
     });
 
     // Abre Graficos & Patrimonio e alterna visualizacoes

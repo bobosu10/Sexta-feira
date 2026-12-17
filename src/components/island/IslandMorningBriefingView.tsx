@@ -356,7 +356,11 @@ export function IslandMorningBriefingView({
                   {formatBRL(snapshot.finance.monthBalance)}
                 </p>
                 <p className="tabular-nums mt-0.5 truncate text-[10.5px] text-white/50">
-                  Carteira {formatBRL(snapshot.finance.portfolioValue)} ·{" "}
+                  {snapshot.finance.cardsInvoiceTotal > 0
+                    ? `Faturas ${formatBRL(snapshot.finance.cardsInvoiceTotal)} · `
+                    : snapshot.finance.bankAccountsCount > 0
+                      ? `Bancos ${formatBRL(snapshot.finance.bankAccountsBalance)} · `
+                      : `Carteira ${formatBRL(snapshot.finance.portfolioValue)} · `}
                   {snapshot.finance.activeGoalsCount}{" "}
                   {snapshot.finance.activeGoalsCount === 1 ? "meta" : "metas"}
                 </p>

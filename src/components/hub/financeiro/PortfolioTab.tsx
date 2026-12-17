@@ -9,35 +9,39 @@ import {
 } from "lucide-react";
 import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import {
-  addGoalContribution,
   applyInvestmentContribution,
-  deleteFinanceGoal,
   deleteFinanceInvestment,
-  saveFinanceGoal,
   saveFinanceInvestment,
 } from "@/lib/financeDb";
 import {
   ASSET_CLASS_META,
   ASSET_CLASS_ORDER,
-  calculateGoalProgress,
   calculatePortfolioSummary,
   calculatePositionMetrics,
   formatBRL,
   formatPercent,
   type AssetClass,
   type FinanceGoal,
+  type FinanceGoalContribution,
   type FinanceInvestment,
 } from "@/lib/financeUtils";
 import { soundEngine } from "@/lib/soundEngine";
 import { useAssistantStore } from "@/stores/assistantStore";
+import { GoalsPanel } from "./GoalsPanel";
 
 interface PortfolioTabProps {
   investments: FinanceInvestment[];
   goals: FinanceGoal[];
+  goalContributions: FinanceGoalContribution[];
   onChanged: () => Promise<void>;
 }
 
-export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProps) {
+export function PortfolioTab({
+  investments,
+  goals,
+  goalContributions,
+  onChanged,
+}: PortfolioTabProps) {
   const muted = useAssistantStore((s) => s.muted);
 
   // Formulário de novo ativo
@@ -52,13 +56,6 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
   const [contribId, setContribId] = useState<string | null>(null);
   const [contribQty, setContribQty] = useState("");
   const [contribPrice, setContribPrice] = useState("");
-
-  // Formulário de metas patrimoniais
-  const [goalTitle, setGoalTitle] = useState("");
-  const [goalTarget, setGoalTarget] = useState("");
-  const [goalCurrent, setGoalCurrent] = useState("0");
-  const [goalDeadline, setGoalDeadline] = useState("");
-  const [goalDepositMap, setGoalDepositMap] = useState<Record<string, string>>({});
 
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -139,75 +136,6 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
       setFeedback({
         kind: "error",
         text: err instanceof Error ? err.message : "Erro ao excluir ativo.",
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleAddGoal = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setFeedback(null);
-    try {
-      const targetNum = Number.parseFloat(goalTarget.replace(",", "."));
-      const currentNum = Number.parseFloat(goalCurrent.replace(",", ".")) || 0;
-      const saved = await saveFinanceGoal({
-        title: goalTitle,
-        targetAmount: targetNum,
-        currentAmount: currentNum,
-        deadline: goalDeadline || null,
-      });
-      setGoalTitle("");
-      setGoalTarget("");
-      setGoalCurrent("0");
-      setGoalDeadline("");
-      await onChanged();
-      soundEngine.play("success", muted);
-      setFeedback({ kind: "ok", text: `Meta "${saved.title}" criada com sucesso.` });
-    } catch (err) {
-      setFeedback({
-        kind: "error",
-        text: err instanceof Error ? err.message : "Erro ao criar meta.",
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleDepositGoal = async (goal: FinanceGoal) => {
-    setBusy(true);
-    setFeedback(null);
-    try {
-      const val = Number.parseFloat((goalDepositMap[goal.id] ?? "").replace(",", "."));
-      await addGoalContribution(goal, val);
-      setGoalDepositMap((prev) => ({ ...prev, [goal.id]: "" }));
-      await onChanged();
-      soundEngine.play("success", muted);
-      setFeedback({
-        kind: "ok",
-        text: `Aporte de ${formatBRL(val)} somado à meta "${goal.title}".`,
-      });
-    } catch (err) {
-      setFeedback({
-        kind: "error",
-        text: err instanceof Error ? err.message : "Erro ao aportar na meta.",
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleDeleteGoal = async (id: string) => {
-    setBusy(true);
-    try {
-      await deleteFinanceGoal(id);
-      await onChanged();
-      soundEngine.play("close", muted);
-    } catch (err) {
-      setFeedback({
-        kind: "error",
-        text: err instanceof Error ? err.message : "Erro ao excluir meta.",
       });
     } finally {
       setBusy(false);
@@ -514,134 +442,12 @@ export function PortfolioTab({ investments, goals, onChanged }: PortfolioTabProp
         </section>
       </div>
 
-      {/* Metas Patrimoniais */}
-      <section className="flex flex-col gap-4 rounded-3xl bg-[#15151E] p-6">
-        <div>
-          <h3 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
-            Metas Patrimoniais ({goals.length})
-          </h3>
-          <p className="mt-0.5 text-[12px] text-[#8888A0]">
-            Acompanhe reserva de emergência, liberdade financeira e objetivos de médio prazo
-          </p>
-        </div>
-
-        <form onSubmit={(e) => void handleAddGoal(e)} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-          <input
-            type="text"
-            value={goalTitle}
-            onChange={(e) => setGoalTitle(e.target.value)}
-            placeholder="Nome da meta (ex.: Reserva de Emergência)"
-            className="rounded-2xl bg-[#1E1E29] px-4 py-2.5 text-[12.5px] text-[#F4F4F8] placeholder-[#68687F] outline-none focus:ring-2 focus:ring-violet-400/40 sm:col-span-4"
-          />
-          <input
-            type="number"
-            step="0.01"
-            min="0.01"
-            aria-label="Valor alvo da meta"
-            value={goalTarget}
-            onChange={(e) => setGoalTarget(e.target.value)}
-            placeholder="Meta R$"
-            className="tabular-nums rounded-2xl bg-[#1E1E29] px-3.5 py-2.5 text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-violet-400/40 sm:col-span-2"
-          />
-          <input
-            type="number"
-            step="0.01"
-            min="0"
-            aria-label="Valor atual da meta"
-            value={goalCurrent}
-            onChange={(e) => setGoalCurrent(e.target.value)}
-            placeholder="Atual R$"
-            className="tabular-nums rounded-2xl bg-[#1E1E29] px-3.5 py-2.5 text-[12.5px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-violet-400/40 sm:col-span-2"
-          />
-          <input
-            type="date"
-            aria-label="Prazo da meta"
-            value={goalDeadline}
-            onChange={(e) => setGoalDeadline(e.target.value)}
-            className="tabular-nums rounded-2xl bg-[#1E1E29] px-3 py-2.5 text-[12px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-violet-400/40 sm:col-span-2"
-          />
-          <LiquidGlassButton
-            type="submit"
-            variant="accent"
-            disabled={busy}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-[12px] font-semibold sm:col-span-2"
-          >
-            <Target className="h-3.5 w-3.5" />
-            <span>Criar meta</span>
-          </LiquidGlassButton>
-        </form>
-
-        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-          {goals.map((g) => {
-            const { pct, remaining } = calculateGoalProgress(g);
-            return (
-              <div
-                key={g.id}
-                className="flex flex-col gap-3 rounded-2xl bg-[#1C1C26] p-4"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-[14px] font-semibold text-[#F4F4F8]">{g.title}</p>
-                    <p className="tabular-nums mt-0.5 text-[11.5px] text-[#8E8EA6]">
-                      {formatBRL(g.currentAmount)} de {formatBRL(g.targetAmount)}
-                      {g.deadline ? ` · Prazo: ${g.deadline}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="tabular-nums rounded-full bg-violet-500/18 px-2.5 py-0.5 text-[11px] font-semibold text-violet-200">
-                      {pct.toFixed(0)}%
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteGoal(g.id)}
-                      aria-label={`Excluir meta ${g.title}`}
-                      className="cursor-pointer text-[#787890] hover:text-rose-300"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-violet-400 to-fuchsia-400 transition-[width] duration-300"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="tabular-nums text-[11.5px] text-[#84849C]">
-                    {remaining > 0 ? `Faltam ${formatBRL(remaining)}` : "Meta atingida!"}
-                  </span>
-
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      aria-label={`Valor para aportar em ${g.title}`}
-                      value={goalDepositMap[g.id] ?? ""}
-                      onChange={(e) =>
-                        setGoalDepositMap((prev) => ({ ...prev, [g.id]: e.target.value }))
-                      }
-                      placeholder="+ R$"
-                      className="tabular-nums w-24 rounded-full bg-[#242432] px-3 py-1 text-[11.5px] text-[#F4F4F8] outline-none"
-                    />
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleDepositGoal(g)}
-                      className="cursor-pointer rounded-full bg-violet-500/20 px-3 py-1 text-[11.5px] font-medium text-violet-200 transition-colors hover:bg-violet-500/30 disabled:opacity-50"
-                    >
-                      Aportar
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      {/* Metas Pessoais & Patrimoniais (módulo completo com categorias e histórico) */}
+      <GoalsPanel
+        goals={goals}
+        contributions={goalContributions}
+        onChanged={onChanged}
+      />
     </div>
   );
 }

@@ -1,5 +1,11 @@
 import { listAgendaEvents } from "@/lib/agendaDb";
-import { listFinanceInvestments, listFinanceTransactions } from "@/lib/financeDb";
+import {
+  listFinanceBankAccounts,
+  listFinanceCards,
+  listFinanceGoals,
+  listFinanceInvestments,
+  listFinanceTransactions,
+} from "@/lib/financeDb";
 import { formatBRL } from "@/lib/financeUtils";
 import type { HubTabId } from "@/lib/tauriBridge";
 import { listWorkoutPlans } from "@/lib/workoutsDb";
@@ -363,6 +369,42 @@ export async function runNoAiCommand(
     return { reply: res.summary, executedTools: ["register_finance_transaction"] };
   }
 
+  // 7b. Consultas e ações avançadas do Financeiro (Cartões, Faturas, Metas e Bancos)
+  const goalContribMatch = text.match(
+    /^(?:aportar|guardar|depositar)\s+(?:r\$\s*)?(\d+(?:[.,]\d+)?)\s+(?:na\s+meta|para\s+a\s+meta|para|em)\s+(.+)$/i
+  );
+  if (goalContribMatch) {
+    const amount = Number.parseFloat(goalContribMatch[1].replace(",", "."));
+    const goalTitle = goalContribMatch[2].trim();
+    const res = await executeLocalTool("contribute_finance_goal", {
+      goal_title: goalTitle,
+      amount,
+    });
+    return { reply: res.summary, executedTools: ["contribute_finance_goal"] };
+  }
+
+  if (
+    /(?:faturas?|meus\s+cartoes|limite\s+(?:do|dos)\s+cart)/.test(normalized)
+  ) {
+    const res = await executeLocalTool("get_finance_overview", { focus: "cards" });
+    return { reply: res.summary, executedTools: ["get_finance_overview"] };
+  }
+
+  if (/(?:minhas\s+metas|como\s+estao\s+(?:as\s+)?(?:minhas\s+)?metas|progresso\s+das\s+metas)/.test(normalized)) {
+    const res = await executeLocalTool("get_finance_overview", { focus: "goals" });
+    return { reply: res.summary, executedTools: ["get_finance_overview"] };
+  }
+
+  if (/(?:saldo\s+(?:dos?\s+)?bancos?|saldo\s+bancario|contas\s+bancarias)/.test(normalized)) {
+    const res = await executeLocalTool("get_finance_overview", { focus: "banks" });
+    return { reply: res.summary, executedTools: ["get_finance_overview"] };
+  }
+
+  if (/(?:resumo\s+financeiro|contas\s+a\s+pagar|meu\s+financeiro|como\s+esta\s+meu\s+financeiro)/.test(normalized)) {
+    const res = await executeLocalTool("get_finance_overview", { focus: "all" });
+    return { reply: res.summary, executedTools: ["get_finance_overview"] };
+  }
+
   // 8. Criar ficha de treino ("criar treino Peito e Tríceps")
   const workoutMatch = text.match(/^criar treino\s+(.+)$/i);
   if (workoutMatch) {
@@ -418,11 +460,14 @@ export async function runNoAiCommand(
   const searchMatch = text.match(/^(?:buscar|pesquisar|procurar)\s+(.+)$/i);
   if (searchMatch) {
     const query = searchMatch[1].trim().toLowerCase();
-    const [plans, events, txs, invs] = await Promise.all([
+    const [plans, events, txs, invs, cards, goals, banks] = await Promise.all([
       listWorkoutPlans(),
       listAgendaEvents(),
       listFinanceTransactions(),
       listFinanceInvestments(),
+      listFinanceCards(),
+      listFinanceGoals(),
+      listFinanceBankAccounts(),
     ]);
     const hits: string[] = [];
     for (const p of plans) {
@@ -439,6 +484,21 @@ export async function runNoAiCommand(
     for (const i of invs) {
       if (i.symbol.toLowerCase().includes(query) || i.name.toLowerCase().includes(query)) {
         hits.push(`Ativo: ${i.symbol}`);
+      }
+    }
+    for (const c of cards) {
+      if (c.name.toLowerCase().includes(query) || c.holderName.toLowerCase().includes(query)) {
+        hits.push(`Cartão: ${c.name} (vence dia ${c.dueDay})`);
+      }
+    }
+    for (const g of goals) {
+      if (g.title.toLowerCase().includes(query)) {
+        hits.push(`Meta: ${g.title} (${formatBRL(g.currentAmount)}/${formatBRL(g.targetAmount)})`);
+      }
+    }
+    for (const b of banks) {
+      if (b.institutionName.toLowerCase().includes(query) || b.accountName.toLowerCase().includes(query)) {
+        hits.push(`Banco: ${b.institutionName} (${formatBRL(b.balance)})`);
       }
     }
     if (hits.length === 0) {
