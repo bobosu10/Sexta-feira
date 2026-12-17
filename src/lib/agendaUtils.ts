@@ -2,7 +2,7 @@ export type AgendaCategory = "pessoal" | "trabalho" | "saude" | "estudos" | "fin
 
 export type AgendaRecurrence = "none" | "daily" | "weekdays" | "weekly" | "monthly";
 
-export type AgendaViewMode = "month" | "week" | "day";
+export type AgendaViewMode = "month" | "week" | "day" | "list";
 
 export interface AgendaEvent {
   id: string;
@@ -117,6 +117,83 @@ export const REMIND_OPTIONS: Array<{ value: number; label: string }> = [
 ];
 
 export const WEEKDAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+export interface SpecialDateInfo {
+  label: string;
+  kind: "holiday" | "commemorative";
+}
+
+/** Algoritmo de Meeus/Jones/Butcher para calcular o domingo de Páscoa em qualquer ano gregoriano. */
+function computeEasterDate(year: number): Date {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31); // 3=Mar, 4=Abr
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+
+const FIXED_BR_SPECIAL_DATES: Record<string, SpecialDateInfo> = {
+  "01-01": { label: "Ano Novo", kind: "holiday" },
+  "04-21": { label: "Tiradentes", kind: "holiday" },
+  "05-01": { label: "Dia do Trabalho", kind: "holiday" },
+  "06-12": { label: "Dia dos Namorados", kind: "commemorative" },
+  "09-07": { label: "Independência do Brasil", kind: "holiday" },
+  "10-12": { label: "Nossa Sra. Aparecida", kind: "holiday" },
+  "11-02": { label: "Finados", kind: "holiday" },
+  "11-15": { label: "Proclamação da República", kind: "holiday" },
+  "11-20": { label: "Consciência Negra", kind: "holiday" },
+  "12-24": { label: "Véspera de Natal", kind: "commemorative" },
+  "12-25": { label: "Natal", kind: "holiday" },
+  "12-31": { label: "Véspera de Ano Novo", kind: "commemorative" },
+};
+
+/**
+ * Retorna feriado nacional brasileiro ou data comemorativa especial para a data fornecida.
+ */
+export function getBrazilianSpecialDate(date: Date): SpecialDateInfo | null {
+  const year = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mmdd = `${mm}-${dd}`;
+
+  if (FIXED_BR_SPECIAL_DATES[mmdd]) {
+    return FIXED_BR_SPECIAL_DATES[mmdd];
+  }
+
+  // Datas móveis baseadas na Páscoa
+  const key = toDateKey(date);
+  const easter = computeEasterDate(year);
+  if (key === toDateKey(addDays(easter, -47))) {
+    return { label: "Carnaval", kind: "holiday" };
+  }
+  if (key === toDateKey(addDays(easter, -2))) {
+    return { label: "Sexta-Feira Santa", kind: "holiday" };
+  }
+  if (key === toDateKey(easter)) {
+    return { label: "Páscoa", kind: "holiday" };
+  }
+  if (key === toDateKey(addDays(easter, 60))) {
+    return { label: "Corpus Christi", kind: "holiday" };
+  }
+
+  // Dia das Mães (2º domingo de maio) e Dia dos Pais (2º domingo de agosto)
+  if (date.getDay() === 0 && date.getDate() >= 8 && date.getDate() <= 14) {
+    if (date.getMonth() === 4) return { label: "Dia das Mães", kind: "commemorative" };
+    if (date.getMonth() === 7) return { label: "Dia dos Pais", kind: "commemorative" };
+  }
+
+  return null;
+}
 
 export function createAgendaId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {

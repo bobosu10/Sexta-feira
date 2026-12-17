@@ -3,6 +3,7 @@ import {
   doesEventOccurOnDate,
   expandEventsForRange,
   findDueAgendaAlerts,
+  getBrazilianSpecialDate,
   getMonthGridDates,
   getWeekDates,
   type AgendaEvent,
@@ -96,5 +97,24 @@ describe("agendaUtils — calendário, recorrências e alertas agendados", () =>
     const doneTask = makeEvent({ isTask: true, completed: true });
     const silentEv = makeEvent({ remindBeforeMin: -1 });
     expect(findDueAgendaAlerts([doneTask, silentEv], new Date(2026, 11, 11, 13, 55, 0))).toHaveLength(0);
+  });
+
+  it("identifica feriados nacionais fixos e móveis brasileiros corretamente", () => {
+    expect(getBrazilianSpecialDate(new Date(2026, 11, 25))).toEqual({
+      label: "Natal",
+      kind: "holiday",
+    });
+    expect(getBrazilianSpecialDate(new Date(2026, 11, 24))).toEqual({
+      label: "Véspera de Natal",
+      kind: "commemorative",
+    });
+    expect(getBrazilianSpecialDate(new Date(2026, 0, 1))?.label).toBe("Ano Novo");
+    // Páscoa 2026: 5 de abril -> Carnaval 17/02, Sexta Santa 03/04, Corpus Christi 04/06
+    expect(getBrazilianSpecialDate(new Date(2026, 3, 5))?.label).toBe("Páscoa");
+    expect(getBrazilianSpecialDate(new Date(2026, 3, 3))?.label).toBe("Sexta-Feira Santa");
+    expect(getBrazilianSpecialDate(new Date(2026, 1, 17))?.label).toBe("Carnaval");
+    expect(getBrazilianSpecialDate(new Date(2026, 5, 4))?.label).toBe("Corpus Christi");
+    expect(getBrazilianSpecialDate(new Date(2026, 4, 10))?.label).toBe("Dia das Mães");
+    expect(getBrazilianSpecialDate(new Date(2026, 11, 14))).toBeNull();
   });
 });

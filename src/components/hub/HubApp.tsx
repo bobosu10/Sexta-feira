@@ -685,6 +685,7 @@ export function HubApp({ initialTab }: HubAppProps) {
                   assistantMode={assistantMode}
                   userName={authUser?.name ?? null}
                   onNavigate={handleSelectTab}
+                  onDataChanged={refreshData}
                 />
               )}
               {activeTab === "treinos" && <TreinosView onDataChanged={refreshData} />}

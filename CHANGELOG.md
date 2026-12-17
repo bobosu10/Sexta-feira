@@ -8,6 +8,21 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.24.0] - 2026-12-17
+
+### Evolução Visual & UX — Etapa 23: Redesign Bento Grid Editorial (Início e Agenda)
+- **Redesign Bento Editorial do Início (`src/components/hub/InicioBentoDashboard.tsx`, `src/lib/quickNotesDb.ts`, `HubViews.tsx`, `HubApp.tsx`):**
+  - Inspirado em `ref-14-hub-inicio-inspiracao.jpg` adaptado ao tema escuro soft do Sexta-Feira: banner de saudação personalizada com resumo dinâmico do dia, mascote 2.5D interativo, preservação da transição 3D para o Estúdio de Customização e **4 pílulas de ação rápida** (`+ Tarefa`, `+ Gasto`, `+ Compromisso`, `+ Nota`) com formulário inline conectado ao SQLite.
+  - Cards Bento expressivos de **Financeiro** (gradiente dinâmico + mini-gráfico de 6 meses + próximo `A pagar`), **Treinos** (sessões 30d, sparkline, corrida km e sugestão do dia) e **Mini-calendário lateral** com marcadores de eventos e feriados.
+  - Linha inferior com **Tarefas** (4 contadores `Atrasadas` / `Hoje` / `Pendentes` / `Feitas` + conclusão em 1 clique), **Pulso Vivo** (alternância `Metas & Cartões` ↔ `Inbox & Som` com WhatsApp/E-mail/Spotify) e **Notas Rápidas** (fixar/excluir com persistência local).
+  - Barra de status 24/7 atualizada refletindo `Conectado (21 tabelas · DPAPI)`.
+- **Redesign Editorial da Agenda (`src/components/hub/agenda/AgendaCalendar.tsx`, `AgendaView.tsx`, `src/lib/agendaUtils.ts`):**
+  - Inspirado em `ref-13-hub-agenda-inspiracao.jpg`: motor de **Feriados Nacionais e Datas Especiais Brasileiras** (fixos + datas móveis calculadas via algoritmo da Páscoa: Carnaval, Sexta-Feira Santa, Páscoa, Corpus Christi, Dia das Mães/Pais, Natal, Ano Novo) com destaque visual direto no calendário.
+  - Botão `+` ao passar o mouse em cada dia do mês para criação rápida na data escolhida, **legenda interativa de categorias** no rodapé (clique para filtrar) e nova visão **Lista** cronológica.
+- **Verificação:** `pnpm verify` verde — **24 arquivos / 100 testes Vitest** + build Vite/`tsc` + **22 testes Rust**.
+
+---
+
 ## [0.23.0] - 2026-12-17
 
 ### Segurança e Blindagem — Etapa 22: Auditoria de Código, Cofre DPAPI e Hardening Tauri v2

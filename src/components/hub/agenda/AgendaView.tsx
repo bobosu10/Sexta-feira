@@ -20,6 +20,7 @@ import {
   expandEventsForRange,
   getWeekDates,
   startOfLocalDay,
+  type AgendaCategory,
   type AgendaEvent,
   type AgendaViewMode,
 } from "@/lib/agendaUtils";
@@ -39,6 +40,7 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
   const setActiveAlert = useAgendaAlertStore((s) => s.setActiveAlert);
 
   const [viewMode, setViewMode] = useState<AgendaViewMode>("month");
+  const [categoryFilter, setCategoryFilter] = useState<AgendaCategory | null>(null);
   const [anchorDate, setAnchorDate] = useState(() => startOfLocalDay(new Date()));
   const [selectedDate, setSelectedDate] = useState(() => startOfLocalDay(new Date()));
   const [events, setEvents] = useState<AgendaEvent[]>([]);
@@ -75,7 +77,7 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
 
   const handleNavigatePeriod = (direction: -1 | 1) => {
     setAnchorDate((prev) => {
-      if (viewMode === "month") {
+      if (viewMode === "month" || viewMode === "list") {
         return new Date(prev.getFullYear(), prev.getMonth() + direction, 1);
       }
       if (viewMode === "week") {
@@ -101,6 +103,16 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
     setAnchorDate(normalized);
     setShowForm(false);
     setEditingEvent(null);
+  };
+
+  const handleQuickCreateDate = (date: Date) => {
+    const normalized = startOfLocalDay(date);
+    setSelectedDate(normalized);
+    setAnchorDate(normalized);
+    setEditingEvent(null);
+    setShowForm(true);
+    setFeedback(null);
+    soundEngine.play("tick", muted);
   };
 
   const handleStartNew = () => {
@@ -210,7 +222,7 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
   );
 
   const periodLabel = useMemo(() => {
-    if (viewMode === "month") {
+    if (viewMode === "month" || viewMode === "list") {
       return anchorDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
     }
     if (viewMode === "week") {
@@ -318,6 +330,7 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
                 { id: "month" as AgendaViewMode, label: "Mensal" },
                 { id: "week" as AgendaViewMode, label: "Semanal" },
                 { id: "day" as AgendaViewMode, label: "Diária" },
+                { id: "list" as AgendaViewMode, label: "Lista" },
               ] as const
             ).map((opt) => (
               <button
@@ -389,7 +402,10 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
                 anchorDate={anchorDate}
                 selectedDate={selectedDate}
                 events={events}
+                categoryFilter={categoryFilter}
+                onChangeCategoryFilter={setCategoryFilter}
                 onSelectDate={handleSelectDate}
+                onQuickCreateDate={handleQuickCreateDate}
                 onSelectEvent={handleEditEvent}
                 onToggleTask={(ev) => void handleToggleTask(ev)}
               />

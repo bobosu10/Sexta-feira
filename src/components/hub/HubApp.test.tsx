@@ -260,4 +260,34 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
       expect(screen.getByText(/pnpm build:standalone/i)).toBeInTheDocument();
     });
   });
+
+  it("executa ações rápidas (+ Tarefa, + Gasto, + Nota) e alterna Pulso Vivo no Bento Grid do Início", async () => {
+    window.localStorage.clear();
+    const user = userEvent.setup();
+    render(<HubApp initialTab="inicio" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("inicio-bento-dashboard")).toBeInTheDocument();
+    });
+
+    // Cria uma tarefa rápida pela pílula "+ Tarefa"
+    await user.click(screen.getByRole("button", { name: /\+ Tarefa/i }));
+    await user.type(screen.getByLabelText(/Texto da ação rápida/i), "Enviar proposta");
+    await user.click(screen.getByRole("button", { name: /^Salvar$/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Tarefa "Enviar proposta" salvo na Agenda/i)).toBeInTheDocument();
+    });
+
+    // Cria uma nota rápida pela pílula "+ Nota"
+    await user.click(screen.getByRole("button", { name: /\+ Nota/i }));
+    await user.type(screen.getByLabelText(/Texto da ação rápida/i), "Ideia de vídeo para sexta");
+    await user.click(screen.getByRole("button", { name: /^Salvar$/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Nota rápida salva/i)).toBeInTheDocument();
+    });
+
+    // Alterna Pulso Vivo para Inbox & Som
+    await user.click(screen.getByRole("button", { name: /Inbox & Som/i }));
+    expect(screen.getByText(/Spotify em repouso/i)).toBeInTheDocument();
+  });
 });

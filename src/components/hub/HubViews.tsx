@@ -1,19 +1,15 @@
 import {
   AlertTriangle,
-  ArrowRight,
   Bell,
   Brain,
-  Calendar as CalendarIcon,
   CheckCircle2,
   ClipboardPaste,
   CloudSun,
   Cpu,
   Database,
-  Dumbbell,
   ExternalLink,
   Eye,
   EyeOff,
-  Keyboard,
   KeyRound,
   Laptop,
   Loader2,
@@ -25,15 +21,12 @@ import {
   Sparkles,
   Sunrise,
   Trash2,
-  TrendingUp,
   UserCheck,
   Volume2,
   VolumeX,
-  Wand2,
 } from "lucide-react";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import type { AuthUserPublic } from "@/lib/auth/authService";
 import {
@@ -50,6 +43,7 @@ import type { DashboardCounts } from "@/lib/database";
 import { soundEngine } from "@/lib/soundEngine";
 import type { HubTabId } from "@/lib/tauriBridge";
 import { type AssistantMode, useAssistantStore } from "@/stores/assistantStore";
+import { InicioBentoDashboard } from "./InicioBentoDashboard";
 import { MascotCustomizerStudio } from "./MascotCustomizerStudio";
 
 interface SharedViewProps {
@@ -63,49 +57,18 @@ export function InicioView({
   assistantMode,
   userName,
   onNavigate,
+  onDataChanged,
 }: SharedViewProps & {
   autostartEnabled: boolean;
   assistantMode: AssistantMode;
   userName?: string | null;
+  onDataChanged?: () => Promise<void> | void;
 }) {
   const muted = useAssistantStore((s) => s.muted);
   const [showCustomizer, setShowCustomizer] = useState(false);
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
-  const firstName = userName?.trim().split(/\s+/)[0] ?? null;
-
-  const cards = [
-    {
-      tab: "treinos" as HubTabId,
-      label: "Treinos",
-      value: counts.workoutPlans,
-      unit: counts.workoutPlans === 1 ? "ficha criada" : "fichas criadas",
-      sub: `${counts.workoutLogs} sessões registradas`,
-      icon: Dumbbell,
-      accent: "#10B981",
-    },
-    {
-      tab: "agenda" as HubTabId,
-      label: "Agenda",
-      value: counts.agendaEvents,
-      unit: counts.agendaEvents === 1 ? "evento ativo" : "eventos ativos",
-      sub: "Lembretes integrados à Ilha",
-      icon: CalendarIcon,
-      accent: "#F59E0B",
-    },
-    {
-      tab: "financeiro" as HubTabId,
-      label: "Financeiro",
-      value: counts.financeTransactions,
-      unit: counts.financeTransactions === 1 ? "lançamento" : "lançamentos",
-      sub: `${counts.financeInvestments} ativos · ${counts.financeGoals} metas`,
-      icon: TrendingUp,
-      accent: "#38BDF8",
-    },
-  ];
 
   return (
-    <div style={{ perspective: 1400 }} className="mx-auto w-full max-w-5xl">
+    <div style={{ perspective: 1400 }} className="mx-auto w-full max-w-6xl">
       <AnimatePresence mode="wait" initial={false}>
         {showCustomizer ? (
           <motion.div
@@ -133,145 +96,22 @@ export function InicioView({
             exit={{ opacity: 0, x: -96, rotateY: -26, rotateZ: -2.8, scale: 0.94 }}
             transition={{ duration: 0.34, ease: [0.23, 1, 0.32, 1] }}
             style={{ transformOrigin: "left center" }}
-            className="flex flex-col gap-6"
           >
-            {/* Banner de boas-vindas com o mascote */}
-            <section className="relative overflow-hidden rounded-3xl bg-[#181820] p-6">
-              <div
-                className="pointer-events-none absolute -top-16 right-12 h-44 w-72 rounded-full blur-3xl"
-                style={{ background: "rgba(139, 92, 246, 0.24)" }}
-              />
-
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
-                <div className="flex items-center gap-5">
-                  <MascotRenderer state="idle" size={72} interactive trackPointer />
-                  <div>
-                    <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-violet-300/90">
-                      Central Pessoal · Sexta-Feira
-                    </p>
-                    <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-[#F4F4F8]">
-                      {firstName ? `${greeting}, ${firstName}!` : `${greeting}!`} Tudo pronto no seu espaço.
-                    </h1>
-                    <p className="mt-1 text-[13.5px] text-[#9898AD]">
-                      A Ilha Dinâmica continua leve no topo da tela. Ao fechar este Hub, a memória
-                      dele é liberada automaticamente.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <LiquidGlassButton
-                    variant="accent"
-                    onClick={() => {
-                      soundEngine.play("open", muted);
-                      setShowCustomizer(true);
-                    }}
-                    className="inline-flex h-10 items-center gap-2 rounded-full px-5 text-[13px] font-medium"
-                  >
-                    <Wand2 className="h-4 w-4" />
-                    <span>Customizar Sexta-Feira</span>
-                  </LiquidGlassButton>
-
-                  <LiquidGlassButton
-                    variant="clear"
-                    onClick={() => onNavigate("configuracoes")}
-                    className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-medium"
-                  >
-                    <span>Ajustar sistema</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </LiquidGlassButton>
-                </div>
-              </div>
-            </section>
-
-            {/* Resumo dos 3 pilares */}
-            <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {cards.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <button
-                    key={card.tab}
-                    type="button"
-                    onClick={() => onNavigate(card.tab)}
-                    className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111119] p-5 text-left transition-colors duration-150 hover:border-white/15 hover:bg-[#151520] active:scale-[0.99]"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[13px] font-medium text-[#B8B8CC]">{card.label}</span>
-                      <div
-                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08]"
-                        style={{ backgroundColor: `${card.accent}18`, color: card.accent }}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </div>
-                    </div>
-
-                    <div className="mt-5">
-                      <div className="flex items-baseline gap-2">
-                        <span className="tabular-nums text-3xl font-semibold tracking-[-0.03em] text-[#F4F4F8]">
-                          {card.value}
-                        </span>
-                        <span className="text-[12.5px] text-[#8A8AA2]">{card.unit}</span>
-                      </div>
-                      <p className="mt-1.5 text-[12px] text-[#75758D]">{card.sub}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </section>
-
-            {/* Barra de status 24/7 */}
-            <section className="grid grid-cols-1 gap-3 rounded-2xl border border-white/[0.07] bg-[#101018] p-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatusItem
-                icon={Database}
-                label="Banco SQLite"
-                value={counts.engine === "sqlite" ? "Conectado (11 tabelas)" : "Modo Preview"}
-                ok={counts.engine === "sqlite"}
-              />
-              <StatusItem
-                icon={Power}
-                label="Iniciar com Windows"
-                value={autostartEnabled ? "Ativado" : "Desativado"}
-                ok={autostartEnabled}
-              />
-              <StatusItem
-                icon={assistantMode === "cloud-ai" ? Sparkles : Cpu}
-                label="Modo Inteligência"
-                value={assistantMode === "cloud-ai" ? "IA na Nuvem" : "Sem IA (Alexa)"}
-                ok
-              />
-              <StatusItem icon={Keyboard} label="Atalho Global" value="Ctrl + Shift + Espaço" ok />
-            </section>
+            <InicioBentoDashboard
+              counts={counts}
+              autostartEnabled={autostartEnabled}
+              assistantMode={assistantMode}
+              userName={userName}
+              onOpenCustomizer={() => {
+                soundEngine.play("open", muted);
+                setShowCustomizer(true);
+              }}
+              onNavigate={onNavigate}
+              onDataChanged={onDataChanged}
+            />
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
-  );
-}
-
-function StatusItem({
-  icon: Icon,
-  label,
-  value,
-  ok,
-}: {
-  icon: typeof Database;
-  label: string;
-  value: string;
-  ok: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-3 rounded-xl px-2 py-1.5">
-      <div
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-          ok ? "bg-violet-500/15 text-violet-300" : "bg-white/[0.05] text-[#808098]"
-        }`}
-      >
-        <Icon className="h-4 w-4" />
-      </div>
-      <div className="min-w-0">
-        <p className="text-[11px] text-[#7B7B93]">{label}</p>
-        <p className="truncate text-[12.5px] font-medium text-[#E4E4F0]">{value}</p>
-      </div>
     </div>
   );
 }

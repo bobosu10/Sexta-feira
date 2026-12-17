@@ -38,6 +38,7 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, CRUD e alerta na Il
 
     await waitFor(() => {
       expect(screen.getByTestId("calendar-month-view")).toBeInTheDocument();
+      expect(screen.getByTestId("agenda-category-legend")).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole("tab", { name: /Semanal/i }));
@@ -45,6 +46,9 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, CRUD e alerta na Il
 
     await user.click(screen.getByRole("tab", { name: /Diária/i }));
     expect(screen.getByTestId("calendar-day-view")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: /Lista/i }));
+    expect(screen.getByTestId("calendar-list-view")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Próximo período/i }));
     await user.click(screen.getByRole("button", { name: /^Hoje$/i }));
@@ -69,7 +73,7 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, CRUD e alerta na Il
     const titleInput = screen.getByPlaceholderText(/Reunião de sprint/i);
     await user.type(titleInput, "Revisar Inglês");
 
-    await user.click(screen.getByRole("button", { name: /Estudos/i }));
+    await user.click(screen.getByRole("button", { name: /^Estudos$/i }));
     await user.selectOptions(screen.getByLabelText(/Recorrência/i), "daily");
     await user.selectOptions(screen.getByLabelText(/Antecedência do alerta/i), "15");
 

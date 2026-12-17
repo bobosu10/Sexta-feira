@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.23.0`  
+> **Versão atual:** `0.24.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -168,9 +168,9 @@
 - [x] **Auditoria de dependências e testes de segurança:** rodar auditoria no frontend (`pnpm audit`) e backend Rust (`cargo audit`), verificar que nenhum segredo/dado pessoal vaza no build ou repositório e adicionar testes automatizados de regressão de segurança (`pnpm verify`)
 
 ## Etapa 23 — Revisão Geral de Ideias, UX e Redesign Bento do Hub (`v0.24.0`) · *Complexidade: Alta (Transversal)*
-- [ ] Evoluir as páginas **Início** (`ref-14-hub-inicio-inspiracao.jpg`) e **Agenda** (`ref-13-hub-agenda-inspiracao.jpg`) com estética Bento Grid editorial de alta densidade limpa: banner de saudação personalizada com pílulas de ação rápida (`+ Tarefa`, `+ Gasto`, `+ Compromisso`, `+ Nota`), cards visuais expressivos (Financeiro, Treinos/Conteúdo, Mini-calendário lateral, Tarefas com contadores Atrasadas/Hoje/Fazendo/Feitas) e calendário mensal com destaques de feriados/datas especiais e legenda de categorias
-- [ ] Revisão ponta a ponta de todas as telas (Ilha Dinâmica, Login, Briefing Matinal, Central de IA, Chat, Spotify, WhatsApp, E-mail, Estúdio do Mascote, Treinos, Agenda e Financeiro) identificando oportunidades de melhoria de usabilidade, fluidez e detalhes visuais
-- [ ] Brainstorming e triagem de novas ideias, atalhos inteligentes e automações proativas da Sexta-Feira com base no uso real do dia a dia e implementação do pacote priorizado antes da `v1.0.0`
+- [x] Evoluir as páginas **Início** (`ref-14-hub-inicio-inspiracao.jpg`) e **Agenda** (`ref-13-hub-agenda-inspiracao.jpg`) com estética Bento Grid editorial de alta densidade limpa: banner de saudação personalizada com pílulas de ação rápida (`+ Tarefa`, `+ Gasto`, `+ Compromisso`, `+ Nota`), cards visuais expressivos (Financeiro, Treinos/Conteúdo, Mini-calendário lateral, Tarefas com contadores Atrasadas/Hoje/Fazendo/Feitas) e calendário mensal com destaques de feriados/datas especiais e legenda de categorias
+- [x] Revisão ponta a ponta de todas as telas (Ilha Dinâmica, Login, Briefing Matinal, Central de IA, Chat, Spotify, WhatsApp, E-mail, Estúdio do Mascote, Treinos, Agenda e Financeiro) identificando oportunidades de melhoria de usabilidade, fluidez e detalhes visuais
+- [x] Brainstorming e triagem de novas ideias, atalhos inteligentes e automações proativas da Sexta-Feira com base no uso real do dia a dia e implementação do pacote priorizado antes da `v1.0.0`
 
 ## Etapa 24 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`) · *Complexidade: Muito Alta (Empacotamento)*
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações e shaders quando inativo

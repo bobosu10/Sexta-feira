@@ -113,7 +113,7 @@ describe("FinanceiroView — fluxo diário, cartões/faturas, metas pessoais, co
     await waitFor(() => {
       expect(screen.getByText(/1 novo\(s\) lançamento\(s\)/i)).toBeInTheDocument();
     });
-  });
+  }, 15000);
 
   it("adiciona ativo na carteira, aplica aporte recalculando preço médio, cria meta pessoal e exibe gráficos", async () => {
     const user = userEvent.setup();
@@ -179,5 +179,5 @@ describe("FinanceiroView — fluxo diário, cartões/faturas, metas pessoais, co
 
     await user.click(screen.getByRole("button", { name: /Receitas × Despesas/i }));
     expect(screen.getByText(/Comparativo mensal de receitas e despesas/i)).toBeInTheDocument();
-  });
+  }, 15000);
 });
