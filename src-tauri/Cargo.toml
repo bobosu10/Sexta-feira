@@ -1,6 +1,6 @@
 [package]
 name = "sexta-feira"
-version = "0.20.0"
+version = "0.20.1"
 description = "Assistente virtual desktop leve em formato de Ilha Dinamica e Hub pessoal"
 authors = ["Lucas"]
 edition = "2021"
@@ -47,3 +47,10 @@ incremental = false
 
 [profile.dev.package."*"]
 debug = 0
+
+# Binario release menor e mais rapido para cold-start no boot do Windows
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

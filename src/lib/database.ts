@@ -5,6 +5,8 @@ const DB_URL = "sqlite:sexta_feira.db";
 const FALLBACK_PREFIX = "sexta_feira_setting:";
 
 let dbPromise: Promise<Database> | null = null;
+let settingsCache: Map<string, string> | null = null;
+let settingsPreloadPromise: Promise<Map<string, string> | null> | null = null;
 
 export async function getDb(): Promise<Database | null> {
   if (!isTauriRuntime()) return null;
@@ -14,8 +16,48 @@ export async function getDb(): Promise<Database | null> {
   return dbPromise;
 }
 
+/**
+ * Carrega toda a tabela `app_settings` em uma unica query SQLite para zerar
+ * dezenas de roundtrips IPC durante a inicializacao do app.
+ */
+export async function preloadSettingsCache(): Promise<void> {
+  if (settingsCache) return;
+  if (!settingsPreloadPromise) {
+    settingsPreloadPromise = (async () => {
+      try {
+        const db = await getDb();
+        if (!db) return null;
+        const rows = await db.select<Array<{ key: string; value: string }>>(
+          "SELECT key, value FROM app_settings"
+        );
+        const map = new Map<string, string>();
+        for (const row of rows) {
+          map.set(row.key, row.value);
+        }
+        settingsCache = map;
+        return map;
+      } catch {
+        settingsPreloadPromise = null;
+        return null;
+      }
+    })();
+  }
+  await settingsPreloadPromise;
+}
+
+export function invalidateSettingsCache(): void {
+  settingsCache = null;
+  settingsPreloadPromise = null;
+}
+
 export async function getSetting(key: string, fallback: string): Promise<string> {
   try {
+    if (isTauriRuntime()) {
+      await preloadSettingsCache();
+      if (settingsCache) {
+        return settingsCache.has(key) ? settingsCache.get(key)! : fallback;
+      }
+    }
     const db = await getDb();
     if (!db) {
       return window.localStorage.getItem(FALLBACK_PREFIX + key) ?? fallback;
@@ -32,6 +74,9 @@ export async function getSetting(key: string, fallback: string): Promise<string>
 
 export async function setSetting(key: string, value: string): Promise<void> {
   const now = new Date().toISOString();
+  if (settingsCache) {
+    settingsCache.set(key, value);
+  }
   try {
     const db = await getDb();
     if (!db) {

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import gsap from "gsap";
 import { DynamicIsland } from "./DynamicIsland";
+import { INTRO_TIME_SCALE } from "./IslandIntroStage";
 import { soundEngine } from "@/lib/soundEngine";
 import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
 import { useAiActivityStore } from "@/stores/aiActivityStore";
@@ -439,25 +440,25 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
 
       // Fase 2 ("wave"): piscada-morph + aceno fluido do pet
       act(() => {
-        gsap.globalTimeline.time(baseTime + 1.25, false);
+        gsap.globalTimeline.time(baseTime + 1.25 / INTRO_TIME_SCALE, false);
       });
       expect(screen.getByTestId("island-intro-stage")).toHaveAttribute("data-intro-phase", "wave");
 
       // Fase 3 ("charm"): bolinha expressiva (...) + pulinho elástico
       act(() => {
-        gsap.globalTimeline.time(baseTime + 2.45, false);
+        gsap.globalTimeline.time(baseTime + 2.45 / INTRO_TIME_SCALE, false);
       });
       expect(screen.getByTestId("island-intro-stage")).toHaveAttribute("data-intro-phase", "charm");
 
       // Fase 4 ("march"): pet desliza para a esquerda e só agora os 4 mini-pets caminham até a direita
       act(() => {
-        gsap.globalTimeline.time(baseTime + 3.2, false);
+        gsap.globalTimeline.time(baseTime + 3.2 / INTRO_TIME_SCALE, false);
       });
       expect(screen.getByTestId("island-intro-stage")).toHaveAttribute("data-intro-phase", "march");
 
       // Fase 5 ("dock"): pílula contrai continuamente até o tamanho exato do modo compacto
       act(() => {
-        gsap.globalTimeline.time(baseTime + 5.0, false);
+        gsap.globalTimeline.time(baseTime + 5.0 / INTRO_TIME_SCALE, false);
       });
       expect(screen.getByTestId("island-intro-stage")).toHaveAttribute("data-intro-phase", "dock");
       expect(parseFloat(pill.style.width)).toBeLessThan(420);
@@ -465,7 +466,7 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
 
       // Conclusão da timeline: handoff contínuo sem corte para o modo compacto em repouso
       act(() => {
-        gsap.globalTimeline.time(baseTime + 5.45, false);
+        gsap.globalTimeline.time(baseTime + 5.45 / INTRO_TIME_SCALE, false);
       });
       expect(useAssistantStore.getState().mascotState).toBe("idle");
       expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
@@ -685,7 +686,7 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
       expect(region.className).toContain("bg-[#040406]");
       expect(screen.queryByPlaceholderText(/Pergunte as horas/i)).not.toBeInTheDocument();
 
-      const miniPlayer = screen.getByTestId("island-spotify-miniplayer");
+      const miniPlayer = await screen.findByTestId("island-spotify-miniplayer");
       expect(miniPlayer).toHaveAttribute("data-theme", "monochrome-black");
       expect(miniPlayer.className).not.toContain("from-[#169244]");
       expect(within(miniPlayer).getByText("Starboy")).toBeInTheDocument();

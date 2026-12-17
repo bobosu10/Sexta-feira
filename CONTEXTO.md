@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.20.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.14.7`; commits locais `v0.15.0`–`v0.20.0` pendentes de push quando solicitado)
-- **Última entrega concluída:** **Etapa 19 — Conexão com E-mail (Gmail, Outlook & IMAP) (`v0.20.0`)** — módulo Rust `email.rs` (OAuth 2.0 PKCE callback `127.0.0.1:43823`, IMAP TLS e SMTP nativo), migração SQLite v7 (`email_accounts`, `email_messages`, 16 tabelas), `emailDb`/`emailService`/`emailStore`, aba dedicada **E-mail** no Hub + visão/badge de não lidos na Ilha Dinâmica, plug-in automático no Briefing Matinal e Inteligência Híbrida (`get_email_summary`, `search_emails`, `send_email` protegida por `Deny`/`Allow`/`Always`); validado via `pnpm verify` (20 arquivos / 81 testes Vitest + build + 18 testes Rust).
-- **Próximo passo exato:** **Etapa 20 — Financeiro Avançado: Conexão Bancária e Metas Pessoais (`v0.21.0`)** — módulo completo de Metas Pessoais (ícone/capa, valor alvo/acumulado, prazo, cálculo mensal de aporte, histórico e barra de progresso no SQLite) + importação local OFX/CSV (Nubank, Inter, Itaú, Bradesco, BB) com deduplicação/categorização automática + conector configurável Open Finance Brasil (Pluggy/Belvo), integrados à Inteligência Híbrida e ao Briefing Matinal.
-- **Pendências:** Push manual para `origin` (`v0.15.0`–`v0.20.0`) quando autorizado pelo usuário.
+- **Versão:** `0.20.1`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.20.0`; commit local `v0.20.1` pendente de push quando solicitado)
+- **Última entrega concluída:** **Otimização de Velocidade de Inicialização + Atualização de Roadmap (`v0.20.1`)** — startup Rust 100% não-bloqueante, `[profile.release]` enxuto (`lto="thin"`, `strip=true`), `preloadSettingsCache()` (1 query SQLite no boot), `manualChunks` + `React.lazy` para Ilha/sub-visões, hidratação em 2 fases, intro ágil (`1.75x`, ~3.0s), 3 referências visuais do Hub salvas (`ref-12`/`ref-13`/`ref-14`) e nova **Etapa 20 (Login/Registro/Esqueci Senha com sessão única)** adicionada ao `ETAPAS.md`.
+- **Próximo passo exato:** **Etapa 20 — Tela de Login, Registro e Recuperação de Senha ("Esqueci minha senha") (`v0.21.0`)** — tela de Login + link para Registro + opção "Esqueci minha senha", com sessão persistida localmente no SQLite (login único; só pede novamente caso o usuário clique em Sair/Logout).
+- **Pendências:** Push manual para `origin` (`v0.20.1`) quando autorizado pelo usuário.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

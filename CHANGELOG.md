@@ -8,6 +8,24 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.20.1] - 2026-12-17
+
+### Melhorado — Aceleração de Inicialização (Cold-Start Rust, SQLite, Vite & Ilha) + Roadmap
+- **Startup Rust não-bloqueante + perfil release enxuto (`src-tauri/src/lib.rs`, `src-tauri/Cargo.toml`):**
+  - Movidos `repair_autostart_on_boot()` e o registro do atalho global Win32 (`RegisterHotKey`) para threads assíncronas dedicadas, eliminando o bloqueio de até 500ms na abertura da janela principal.
+  - Adicionado `[profile.release]` otimizado (`opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `strip = true`) gerando binário standalone menor e com carregamento mais rápido no Windows.
+- **Cache SQLite em lote (`src/lib/database.ts`):**
+  - Novo `preloadSettingsCache()` carrega toda a tabela `app_settings` em **1 única query SQLite** no arranque, eliminando dezenas de roundtrips IPC paralelos no primeiro frame.
+- **Code-splitting cirúrgico + hidratação deferida + intro ágil (`vite.config.ts`, `src/App.tsx`, `DynamicIsland.tsx`, `IslandIntroStage.tsx`, `useSpotifyPoller.ts`, `useAgendaAlertWatcher.ts`):**
+  - `manualChunks` (`vendor-react`, `vendor-motion`, `vendor-gsap`, `vendor-charts`, `vendor-icons`) + `React.lazy` para `DynamicIsland`, `HubApp` e sub-visões expandidas da Ilha (`IslandWhatsAppView`, `IslandEmailView`, `IslandMorningBriefingView`, `IslandSpotifyMiniPlayer`).
+  - Hidratação em 2 fases deferindo módulos secundários (permissões, WhatsApp, E-mail, polling inicial SMTC e agenda) para após o 1º frame, e aceleração proporcional da intro (`INTRO_TIME_SCALE = 1.75`, ~5.3s → ~3.0s) + atraso pós-intro reduzido para 180ms.
+  - Corrigido `parseHubTab` em `src/App.tsx` para abrir diretamente as abas `whatsapp` e `email` quando acionadas pela System Tray.
+- **Roadmap & Referências Visuais (`ETAPAS.md`, `assets/imagens/referencias/`):**
+  - Adicionada **Etapa 20 — Tela de Login, Registro e Recuperação de Senha ("Esqueci minha senha")** com sessão persistente de login único até Logout explícito.
+  - Salvas 3 novas referências visuais para o Hub (`ref-12-hub-financeiro-inspiracao.jpg`, `ref-13-hub-agenda-inspiracao.jpg`, `ref-14-hub-inicio-inspiracao.jpg`) incorporadas às Etapas 21 e 23.
+
+---
+
 ## [0.20.0] - 2026-12-14
 
 ### Adicionado — Etapa 19: Conexão com E-mail (Gmail, Outlook & IMAP)

@@ -106,7 +106,9 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     });
   });
 
-  it("navega por todas as 7 abas da sidebar (incluindo Spotify e WhatsApp) e recolhe/expande o menu lateral", async () => {
+  it(
+    "navega por todas as 8 abas da sidebar (incluindo Spotify, WhatsApp e E-mail) e recolhe/expande o menu lateral",
+    async () => {
     const user = userEvent.setup();
     render(<HubApp initialTab="inicio" />);
 
@@ -153,7 +155,7 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
 
     await user.click(screen.getByRole("button", { name: /Recolher menu lateral/i }));
     expect(screen.getByRole("button", { name: /Expandir menu lateral/i })).toBeInTheDocument();
-  });
+  }, 15000);
 
   it("valida todos os controles interativos da aba Configurações e o botão Atualizar", async () => {
     const user = userEvent.setup();

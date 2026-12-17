@@ -3,7 +3,7 @@ mod email;
 mod spotify;
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -456,9 +456,9 @@ fn spawn_click_through_watcher(
 fn spawn_windows_hotkey_listener(
     app: AppHandle,
     click_through_flag: Arc<AtomicBool>,
-) -> String {
-    let (tx, rx) = mpsc::sync_channel::<String>(1);
-
+    active_shortcut: Arc<Mutex<String>>,
+) {
+    // Executa 100% em background sem bloquear a thread principal de startup do WebView2
     std::thread::spawn(move || {
         const HOTKEY_ID: i32 = 0x5E7A;
         let mut chosen = "Ctrl+Shift+Espaço".to_string();
@@ -473,7 +473,9 @@ fn spawn_windows_hotkey_listener(
             }
         }
 
-        let _ = tx.send(chosen);
+        if let Ok(mut guard) = active_shortcut.lock() {
+            *guard = chosen;
+        }
         if !registered {
             return;
         }
@@ -485,9 +487,6 @@ fn spawn_windows_hotkey_listener(
             }
         }
     });
-
-    rx.recv_timeout(Duration::from_millis(500))
-        .unwrap_or_else(|_| "Ctrl+Shift+Espaço".to_string())
 }
 
 fn build_migrations() -> Vec<Migration> {
@@ -1145,7 +1144,10 @@ pub fn run() {
                 .build(),
         )
         .setup(move |app| {
-            autostart::repair_autostart_on_boot();
+            // Auto-reparo de Registro em thread separada para nunca atrasar a abertura da janela
+            std::thread::spawn(|| {
+                autostart::repair_autostart_on_boot();
+            });
 
             let launched_from_autostart = std::env::args().any(|arg| {
                 arg.eq_ignore_ascii_case("--autostart") || arg.eq_ignore_ascii_case("--hidden")
@@ -1178,9 +1180,16 @@ pub fn run() {
                 spawn_click_through_watcher(island, watcher_hitbox, watcher_click);
             }
 
-            // No Windows usa thread dedicada Win32 RegisterHotKey + GetMessageW (imune a bloqueios/desync)
+            // No Windows usa thread dedicada Win32 RegisterHotKey + GetMessageW sem bloquear o startup
             #[cfg(windows)]
-            let registered_label = spawn_windows_hotkey_listener(app.handle().clone(), hotkey_click);
+            let registered_label = {
+                spawn_windows_hotkey_listener(
+                    app.handle().clone(),
+                    hotkey_click,
+                    Arc::clone(&setup_shortcut_arc),
+                );
+                "Ctrl+Shift+Espaço".to_string()
+            };
 
             #[cfg(not(windows))]
             let registered_label = {
@@ -1200,12 +1209,11 @@ pub fn run() {
                         break;
                     }
                 }
+                if let Ok(mut guard) = setup_shortcut_arc.lock() {
+                    *guard = label_chosen.clone();
+                }
                 label_chosen
             };
-
-            if let Ok(mut guard) = setup_shortcut_arc.lock() {
-                *guard = registered_label.clone();
-            }
 
             if setup_system_tray(app, &registered_label, Arc::clone(&tray_click)).is_err() {
                 // No boot frio do Windows, o Explorer/Shell pode ainda não estar pronto para registrar o ícone da bandeja.

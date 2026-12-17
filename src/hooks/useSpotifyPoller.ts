@@ -24,7 +24,15 @@ export function useSpotifyPoller({
   const isPlaying = useSpotifyStore((s) => s.playback.isPlaying);
 
   useEffect(() => {
-    void refreshPlayback(true);
+    // Em modo compacto/boot frio, atrasa 550ms a 1a consulta WinRT SMTC para não competir com o 1o frame
+    const initialDelayId = active
+      ? null
+      : window.setTimeout(() => {
+          void refreshPlayback(true);
+        }, 550);
+    if (active) {
+      void refreshPlayback(true);
+    }
 
     let unlisten: (() => void) | null = null;
     void onSpotifyChanged(() => {
@@ -42,6 +50,7 @@ export function useSpotifyPoller({
     }, intervalMs);
 
     return () => {
+      if (initialDelayId !== null) window.clearTimeout(initialDelayId);
       window.clearInterval(timerId);
       if (unlisten) unlisten();
     };

@@ -12,6 +12,8 @@ import {
 
 export type IntroStagePhase = "smile" | "wave" | "charm" | "march" | "dock";
 
+export const INTRO_TIME_SCALE = 1.75;
+
 export const INTRO_TIMINGS_SEC = {
   wave: 1.18,
   charm: 2.35,
@@ -520,6 +522,9 @@ export function IslandIntroStage({ pillRef, onComplete }: IslandIntroStageProps)
         },
         INTRO_TIMINGS_SEC.dock + 0.2
       );
+
+    // Acelera a timeline mantendo 100% das 5 fases fluidas em ~3.0s
+    tl.timeScale(INTRO_TIME_SCALE);
 
     // Loop contínuo sincronizado com o ticker do GSAP (60–120fps nativos)
     gsap.ticker.add(renderFrame);

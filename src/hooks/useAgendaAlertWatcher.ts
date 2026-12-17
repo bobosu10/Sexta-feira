@@ -75,7 +75,10 @@ export function useAgendaAlertWatcher() {
   }, [checkDueNow]);
 
   useEffect(() => {
-    void reloadEvents();
+    // Adia a primeira consulta SQLite em 750ms para priorizar a abertura instantânea da Ilha
+    const bootTimer = window.setTimeout(() => {
+      void reloadEvents();
+    }, 750);
 
     let unlistenChanged: (() => void) | null = null;
     let unlistenAlert: (() => void) | null = null;
@@ -104,6 +107,7 @@ export function useAgendaAlertWatcher() {
     }, 20_000);
 
     return () => {
+      window.clearTimeout(bootTimer);
       window.clearInterval(intervalId);
       window.removeEventListener("storage", handleStorage);
       if (unlistenChanged) unlistenChanged();

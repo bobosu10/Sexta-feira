@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.20.0`  
+> **Versão atual:** `0.20.1`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -148,26 +148,32 @@
 - [x] Adicionar nova aba dedicada **E-mail** no Hub (caixa de entrada filtrada por não lidos/importantes, prévia rápida, marcar como lido e resposta rápida) e atalho/contador na Ilha Dinâmica
 - [x] Integrar automaticamente os **e-mails não lidos e prioritários** ao **Briefing de Início do Dia** (Etapa 17) e à Inteligência Híbrida (resumir caixa de entrada, buscar e-mail específico e rascunho/envio protegido por `Deny`/`Allow`/`Always`) + testes automatizados (`pnpm verify`)
 
-## Etapa 20 — Financeiro Avançado: Conexão Bancária e Metas Pessoais (`v0.21.0`) · *Complexidade: Média–Alta*
+## Etapa 20 — Tela de Login, Registro e Recuperação de Senha ("Esqueci minha senha") (`v0.21.0`) · *Complexidade: Baixa–Média*
+- [ ] Criar fluxo de autenticação com **Tela de Login**, link direto para **Tela de Registro** (criação de conta com nome, e-mail e senha com hash criptográfico seguro PBKDF2/WebCrypto + salt) e fluxo completo de **"Esqueci minha senha"** (redefinição via código de recuperação local ou envio de código pelo e-mail conectado na Etapa 19)
+- [ ] **Sessão persistente (login único):** autenticar **apenas uma vez** salvando o token/sessão localmente no SQLite; ao reiniciar o app ou o Windows, entrar direto no Sexta-Feira sem pedir login novamente — exigindo novo login **somente** quando o usuário clicar explicitamente em **Sair (Logout)** nas Configurações / perfil da sidebar
+- [ ] Integrar nome/avatar do usuário autenticado à saudação do Hub, Briefing Matinal e sidebar + testes automatizados cobrindo cadastro, login único persistido, logout e redefinição de senha (`pnpm verify`)
+
+## Etapa 21 — Financeiro Avançado: Cartões, Faturas, Conexão Bancária e Metas Pessoais (`v0.22.0`) · *Complexidade: Média–Alta*
+- [ ] Evoluir o layout da aba **Financeiro** inspirado em `ref-12-hub-financeiro-inspiracao.jpg` (adaptado ao tema escuro soft do Sexta-Feira): gráfico mensal diário de Entradas/Saídas, painel lateral de **Lançamentos** (filtros Todos/Entradas/Saídas + `+ Nova saída` / `+ Nova entrada`), **Gastos por categoria** com barras de orçamento, seção visual de **Cartões** (cartões com bandeira, vencimento, limite e linha de **Próximas Faturas** mês a mês) e painel de **Metas**
 - [ ] Implementar módulo completo de **Metas Pessoais** (Casa, Carro, Viagem, Reserva de Emergência, Estudos, personalizada): ícone/capa, valor alvo, valor acumulado, prazo desejado, cálculo automático de quanto guardar por mês, histórico de aportes e barra de progresso visual persistidos no SQLite
 - [ ] Implementar **Conexão Bancária no Financeiro**:
   - Importação local rápida de extratos bancários (**OFX / CSV** — Nubank, Inter, Itaú, Bradesco, BB, etc.) com deduplicação inteligente e categorização automática, funcionando 100% offline-first mesmo sem API externa
   - Integração segura com **Open Finance Brasil** (via conector configurável Pluggy/Belvo com credenciais mantidas apenas localmente no PC) para sincronizar saldos, contas correntes, faturas e lançamentos
-- [ ] Integrar consultas de metas e saldos sincronizados à Inteligência Híbrida (Modo Sem IA + IA na Nuvem) e ao Briefing Matinal + testes automatizados (`pnpm verify`)
+- [ ] Integrar consultas de metas, cartões e saldos sincronizados à Inteligência Híbrida (Modo Sem IA + IA na Nuvem) e ao Briefing Matinal + testes automatizados (`pnpm verify`)
 
-## Etapa 21 — Auditoria e Blindagem de Segurança do Código e Dados (`v0.22.0`) · *Complexidade: Alta*
-- [ ] **Cofre seguro de segredos no Windows (DPAPI / Credential Manager):** proteger todas as chaves e tokens (chaves de API de IA, tokens OAuth do Spotify, tokens/senhas de E-mail, credenciais Open Finance/bancárias e tokens do GOWA) via criptografia nativa do Windows no backend Rust, removendo armazenamento em texto simples e sanitizando segredos em logs/erros
+## Etapa 22 — Auditoria e Blindagem de Segurança do Código e Dados (`v0.23.0`) · *Complexidade: Alta*
+- [ ] **Cofre seguro de segredos no Windows (DPAPI / Credential Manager):** proteger todas as chaves e tokens (chaves de API de IA, tokens OAuth do Spotify, tokens/senhas de E-mail, sessão de login, credenciais Open Finance/bancárias e tokens do GOWA) via criptografia nativa do Windows no backend Rust, removendo armazenamento em texto simples e sanitizando segredos em logs/erros
 - [ ] **Hardening Tauri v2, CSP e comandos Rust (IPC):** auditar `src-tauri/capabilities/default.json` pelo princípio do menor privilégio, aplicar Content Security Policy (`csp`) restritiva em `tauri.conf.json`, reforçar validação de protocolos/origens (`https://`, `whatsapp://`, loopback `127.0.0.1`) e blindar comandos contra *command injection* e *path traversal*
 - [ ] **Segurança de SQLite, parsers e entradas externas:** revisar todas as queries SQL (100% parametrizadas), endurecer validação de imports bancários (OFX/CSV), e-mails HTML/texto, backups e payloads de APIs externas (prevenção de XSS, SSRF e injection) e reforçar travas de permissão (`Deny`/`Allow`/`Always`) em ações sensíveis da IA
 - [ ] **Auditoria de dependências e testes de segurança:** rodar auditoria no frontend (`pnpm audit`) e backend Rust (`cargo audit`), verificar que nenhum segredo/dado pessoal vaza no build ou repositório e adicionar testes automatizados de regressão de segurança (`pnpm verify`)
 
-## Etapa 22 — Revisão Geral de Ideias, UX e Melhorias Ponta a Ponta (`v0.23.0`) · *Complexidade: Alta (Transversal)*
-- [ ] Revisão ponta a ponta de todas as telas (Ilha Dinâmica, Briefing Matinal, Central de IA, Chat, Spotify, WhatsApp, E-mail, Estúdio do Mascote, Treinos, Agenda e Financeiro) identificando oportunidades de melhoria de usabilidade, fluidez e detalhes visuais
-- [ ] Brainstorming e triagem de novas ideias, atalhos inteligentes e automações proativas da Sexta-Feira com base no uso real do dia a dia
-- [ ] Implementar o pacote priorizado de melhorias e ajustes finais de qualidade antes do empacotamento da `v1.0.0`
+## Etapa 23 — Revisão Geral de Ideias, UX e Redesign Bento do Hub (`v0.24.0`) · *Complexidade: Alta (Transversal)*
+- [ ] Evoluir as páginas **Início** (`ref-14-hub-inicio-inspiracao.jpg`) e **Agenda** (`ref-13-hub-agenda-inspiracao.jpg`) com estética Bento Grid editorial de alta densidade limpa: banner de saudação personalizada com pílulas de ação rápida (`+ Tarefa`, `+ Gasto`, `+ Compromisso`, `+ Nota`), cards visuais expressivos (Financeiro, Treinos/Conteúdo, Mini-calendário lateral, Tarefas com contadores Atrasadas/Hoje/Fazendo/Feitas) e calendário mensal com destaques de feriados/datas especiais e legenda de categorias
+- [ ] Revisão ponta a ponta de todas as telas (Ilha Dinâmica, Login, Briefing Matinal, Central de IA, Chat, Spotify, WhatsApp, E-mail, Estúdio do Mascote, Treinos, Agenda e Financeiro) identificando oportunidades de melhoria de usabilidade, fluidez e detalhes visuais
+- [ ] Brainstorming e triagem de novas ideias, atalhos inteligentes e automações proativas da Sexta-Feira com base no uso real do dia a dia e implementação do pacote priorizado antes da `v1.0.0`
 
-## Etapa 23 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`) · *Complexidade: Muito Alta (Empacotamento)*
+## Etapa 24 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`) · *Complexidade: Muito Alta (Empacotamento)*
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações e shaders quando inativo
-- [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, briefing automático ao iniciar, gerenciamento de permissões `Always`, backup/restauração do SQLite e cofre de credenciais)
+- [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, briefing automático ao iniciar, gerenciamento de permissões `Always`, conta/logout, backup/restauração do SQLite e cofre de credenciais)
 - [ ] Embutir o binário `gowa.exe` como sidecar do Tauri (`externalBin`) no instalador Windows para pareamento imediato do WhatsApp via QR Code sem downloads extras
 - [ ] Gerar instalador otimizado para Windows (`.exe` / `.msi`) e lançar release `v1.0.0`

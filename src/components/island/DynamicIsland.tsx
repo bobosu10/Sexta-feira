@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
@@ -30,14 +30,27 @@ import { MiniMascotSquad } from "@/components/mascot/MiniMascotSquad";
 import { IslandAiHomeView, getPowerSourceMeta } from "@/components/island/IslandAiHomeView";
 import { IslandChatAiSelector } from "@/components/island/IslandChatAiSelector";
 import { IslandIntroStage } from "@/components/island/IslandIntroStage";
-import {
-  IslandMorningBriefingView,
-  type MorningBriefingStage,
-} from "@/components/island/IslandMorningBriefingView";
-import { IslandSpotifyMiniPlayer } from "@/components/island/IslandSpotifyMiniPlayer";
-import { IslandEmailView } from "@/components/island/IslandEmailView";
-import { IslandWhatsAppView } from "@/components/island/IslandWhatsAppView";
+import type { MorningBriefingStage } from "@/components/island/IslandMorningBriefingView";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
+
+const IslandMorningBriefingView = lazy(() =>
+  import("@/components/island/IslandMorningBriefingView").then((m) => ({
+    default: m.IslandMorningBriefingView,
+  }))
+);
+const IslandSpotifyMiniPlayer = lazy(() =>
+  import("@/components/island/IslandSpotifyMiniPlayer").then((m) => ({
+    default: m.IslandSpotifyMiniPlayer,
+  }))
+);
+const IslandEmailView = lazy(() =>
+  import("@/components/island/IslandEmailView").then((m) => ({ default: m.IslandEmailView }))
+);
+const IslandWhatsAppView = lazy(() =>
+  import("@/components/island/IslandWhatsAppView").then((m) => ({
+    default: m.IslandWhatsAppView,
+  }))
+);
 import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import { SpotifyWaveform } from "@/components/spotify/SpotifyWaveform";
 import { useAgendaAlertWatcher } from "@/hooks/useAgendaAlertWatcher";
@@ -295,11 +308,20 @@ export function DynamicIsland() {
     };
 
     hydrate();
-    void hydrateAiPermissions();
-    void hydrateWhatsApp();
-    void hydrateEmail();
     void hydrateMascotAppearance();
     setAiPermissionGateEnabled(true);
+
+    // Fase 2 deferida: módulos secundários (permissões, WhatsApp, E-mail) e pré-aquecimento
+    // carregam após o 1o frame quando compacto (ou imediatamente se já expandido).
+    const runDeferredHydration = () => {
+      void hydrateAiPermissions();
+      void hydrateWhatsApp();
+      void hydrateEmail();
+      void import("@/components/island/IslandMorningBriefingView");
+    };
+    const deferredTimer = useAssistantStore.getState().isExpanded
+      ? (runDeferredHydration(), null)
+      : window.setTimeout(runDeferredHydration, 350);
 
     let unlisten: (() => void) | null = null;
     let unlistenWa: (() => void) | null = null;
@@ -339,6 +361,7 @@ export function DynamicIsland() {
     });
 
     return () => {
+      if (deferredTimer !== null) window.clearTimeout(deferredTimer);
       setAiPermissionGateEnabled(false);
       if (unlisten) unlisten();
       if (unlistenWa) unlistenWa();
@@ -405,7 +428,7 @@ export function DynamicIsland() {
         setIsHomeExpanded(false);
         setExpanded(true);
         soundEngine.play("open", useAssistantStore.getState().muted);
-      }, 450);
+      }, 180);
     }
   }, [setExpanded, setMascotState]);
 
@@ -1371,23 +1394,25 @@ export function DynamicIsland() {
                 </div>
               </div>
 
-              <IslandSpotifyMiniPlayer
-                playback={spotifyPlayback}
-                audioPeak={spotifyAudioPeak}
-                connected={spotifyAuth.connected}
-                busy={spotifyBusy}
-                showLyrics={showLyrics}
-                onToggleLyrics={() => {
-                  setShowLyrics((prev) => !prev);
-                  soundEngine.play("tick", muted);
-                }}
-                onControl={handleSpotifyControl}
-                onSeek={handleSpotifySeek}
-                onVolumeChange={handleSpotifyVolume}
-                onToggleMute={handleSpotifyMute}
-                onToggleLike={handleSpotifyLike}
-                onOpenSpotifyTab={() => handleQuickTab("spotify")}
-              />
+              <Suspense fallback={null}>
+                <IslandSpotifyMiniPlayer
+                  playback={spotifyPlayback}
+                  audioPeak={spotifyAudioPeak}
+                  connected={spotifyAuth.connected}
+                  busy={spotifyBusy}
+                  showLyrics={showLyrics}
+                  onToggleLyrics={() => {
+                    setShowLyrics((prev) => !prev);
+                    soundEngine.play("tick", muted);
+                  }}
+                  onControl={handleSpotifyControl}
+                  onSeek={handleSpotifySeek}
+                  onVolumeChange={handleSpotifyVolume}
+                  onToggleMute={handleSpotifyMute}
+                  onToggleLike={handleSpotifyLike}
+                  onOpenSpotifyTab={() => handleQuickTab("spotify")}
+                />
+              </Suspense>
             </motion.div>
           ) : (
             /* ================= MODO EXPANDIDO (COMANDOS + CONTROLES) ================= */
@@ -1768,82 +1793,88 @@ export function DynamicIsland() {
                     }}
                   />
                 ) : expandedView === "whatsapp" ? (
-                  <IslandWhatsAppView
-                    mascotState={mascotState}
-                    isSpotifyPlaying={isSpotifyPlayingCompact}
-                    config={whatsappConfig}
-                    gowaStatus={whatsappGowaStatus}
-                    chats={whatsappChats}
-                    contacts={whatsappContacts}
-                    remoteContacts={whatsappRemoteContacts}
-                    activeThreadMessages={whatsappActiveThreadMessages}
-                    loadingThread={whatsappLoadingThread}
-                    syncingGowa={whatsappSyncingGowa}
-                    sending={whatsappSending}
-                    feedback={whatsappFeedback}
-                    errorMessage={whatsappError}
-                    onSyncGowa={() => {
-                      soundEngine.play("tick", muted);
-                      void syncWhatsAppGowa(false);
-                    }}
-                    onOpenThread={(target) => {
-                      soundEngine.play("tick", muted);
-                      void openWhatsAppThread(target);
-                    }}
-                    onSend={async (recipient, msg, options) => {
-                      await sendWhatsApp(recipient, msg, options);
-                      soundEngine.play("success", muted);
-                    }}
-                    onOpenApp={(target) => {
-                      soundEngine.play("open", muted);
-                      void openWhatsAppApp(target).catch((err) => {
-                        const msg = err instanceof Error ? err.message : "Erro ao abrir WhatsApp.";
-                        showTransientError(msg);
-                      });
-                    }}
-                    onOpenHubWhatsApp={() => handleQuickTab("whatsapp")}
-                  />
+                  <Suspense fallback={null}>
+                    <IslandWhatsAppView
+                      mascotState={mascotState}
+                      isSpotifyPlaying={isSpotifyPlayingCompact}
+                      config={whatsappConfig}
+                      gowaStatus={whatsappGowaStatus}
+                      chats={whatsappChats}
+                      contacts={whatsappContacts}
+                      remoteContacts={whatsappRemoteContacts}
+                      activeThreadMessages={whatsappActiveThreadMessages}
+                      loadingThread={whatsappLoadingThread}
+                      syncingGowa={whatsappSyncingGowa}
+                      sending={whatsappSending}
+                      feedback={whatsappFeedback}
+                      errorMessage={whatsappError}
+                      onSyncGowa={() => {
+                        soundEngine.play("tick", muted);
+                        void syncWhatsAppGowa(false);
+                      }}
+                      onOpenThread={(target) => {
+                        soundEngine.play("tick", muted);
+                        void openWhatsAppThread(target);
+                      }}
+                      onSend={async (recipient, msg, options) => {
+                        await sendWhatsApp(recipient, msg, options);
+                        soundEngine.play("success", muted);
+                      }}
+                      onOpenApp={(target) => {
+                        soundEngine.play("open", muted);
+                        void openWhatsAppApp(target).catch((err) => {
+                          const msg = err instanceof Error ? err.message : "Erro ao abrir WhatsApp.";
+                          showTransientError(msg);
+                        });
+                      }}
+                      onOpenHubWhatsApp={() => handleQuickTab("whatsapp")}
+                    />
+                  </Suspense>
                 ) : expandedView === "email" ? (
-                  <IslandEmailView
-                    mascotState={mascotState}
-                    isSpotifyPlaying={isSpotifyPlayingCompact}
-                    account={emailAccounts[0] ?? null}
-                    messages={emailMessages}
-                    syncing={emailSyncing}
-                    onSync={() => {
-                      soundEngine.play("tick", muted);
-                      void syncEmail().catch((err) => {
-                        const msg = err instanceof Error ? err.message : "Erro ao sincronizar e-mails.";
-                        showTransientError(msg);
-                      });
-                    }}
-                    onMarkRead={async (msg, read) => {
-                      await markEmailRead(msg, read);
-                      soundEngine.play("tick", muted);
-                    }}
-                    onOpenHubEmail={() => handleQuickTab("email")}
-                  />
+                  <Suspense fallback={null}>
+                    <IslandEmailView
+                      mascotState={mascotState}
+                      isSpotifyPlaying={isSpotifyPlayingCompact}
+                      account={emailAccounts[0] ?? null}
+                      messages={emailMessages}
+                      syncing={emailSyncing}
+                      onSync={() => {
+                        soundEngine.play("tick", muted);
+                        void syncEmail().catch((err) => {
+                          const msg = err instanceof Error ? err.message : "Erro ao sincronizar e-mails.";
+                          showTransientError(msg);
+                        });
+                      }}
+                      onMarkRead={async (msg, read) => {
+                        await markEmailRead(msg, read);
+                        soundEngine.play("tick", muted);
+                      }}
+                      onOpenHubEmail={() => handleQuickTab("email")}
+                    />
+                  </Suspense>
                 ) : expandedView === "briefing" ? (
-                  <IslandMorningBriefingView
-                    key="view-briefing"
-                    stage={briefingStage}
-                    snapshot={briefingSnapshot}
-                    loading={briefingLoading}
-                    speaking={briefingSpeaking}
-                    aiSummary={briefingAiSummary}
-                    aiRefining={briefingAiRefining}
-                    assistantMode={assistantMode}
-                    canRefineWithAi={assistantMode === "cloud-ai" && Boolean(aiConfig.apiKey.trim())}
-                    onAccept={handleAcceptBriefing}
-                    onDecline={handleClose}
-                    onRefresh={() => void loadMorningBriefing(false)}
-                    onToggleSpeak={handleToggleBriefingSpeak}
-                    onRefineWithAi={() => void handleRefineBriefingWithAi()}
-                    onOpenHubTab={(tab) => handleQuickTab(tab)}
-                    onOpenWhatsAppView={() => handleSwitchView("whatsapp")}
-                    onOpenEmailView={() => handleSwitchView("email")}
-                    onOpenChatView={() => handleSwitchView("chat")}
-                  />
+                  <Suspense fallback={null}>
+                    <IslandMorningBriefingView
+                      key="view-briefing"
+                      stage={briefingStage}
+                      snapshot={briefingSnapshot}
+                      loading={briefingLoading}
+                      speaking={briefingSpeaking}
+                      aiSummary={briefingAiSummary}
+                      aiRefining={briefingAiRefining}
+                      assistantMode={assistantMode}
+                      canRefineWithAi={assistantMode === "cloud-ai" && Boolean(aiConfig.apiKey.trim())}
+                      onAccept={handleAcceptBriefing}
+                      onDecline={handleClose}
+                      onRefresh={() => void loadMorningBriefing(false)}
+                      onToggleSpeak={handleToggleBriefingSpeak}
+                      onRefineWithAi={() => void handleRefineBriefingWithAi()}
+                      onOpenHubTab={(tab) => handleQuickTab(tab)}
+                      onOpenWhatsAppView={() => handleSwitchView("whatsapp")}
+                      onOpenEmailView={() => handleSwitchView("email")}
+                      onOpenChatView={() => handleSwitchView("chat")}
+                    />
+                  </Suspense>
                 ) : (
                   <motion.div
                     key="view-chat"

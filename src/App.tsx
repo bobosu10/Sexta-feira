@@ -1,7 +1,10 @@
 import { lazy, Suspense } from "react";
 import { MotionConfig } from "motion/react";
-import { DynamicIsland } from "@/components/island/DynamicIsland";
 import { isTauriRuntime, type HubTabId } from "@/lib/tauriBridge";
+
+const DynamicIsland = lazy(() =>
+  import("@/components/island/DynamicIsland").then((mod) => ({ default: mod.DynamicIsland }))
+);
 
 const HubApp = lazy(() =>
   import("@/components/hub/HubApp").then((mod) => ({ default: mod.HubApp }))
@@ -14,6 +17,8 @@ function parseHubTab(raw: string | null): HubTabId {
     raw === "agenda" ||
     raw === "financeiro" ||
     raw === "spotify" ||
+    raw === "whatsapp" ||
+    raw === "email" ||
     raw === "configuracoes"
   ) {
     return raw;
@@ -47,7 +52,9 @@ export default function App() {
               : "bg-[radial-gradient(ellipse_at_top,_#171426_0%,_#09090D_62%)]"
           }`}
         >
-          <DynamicIsland />
+          <Suspense fallback={null}>
+            <DynamicIsland />
+          </Suspense>
         </main>
       )}
     </MotionConfig>
