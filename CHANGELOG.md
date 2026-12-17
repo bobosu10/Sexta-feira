@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.21.1] - 2026-12-17
+
+### Melhorado e Corrigido — Senha Forte, Olhinho Duplicado no WebView2 e Login/Registro com Google
+- **Política de senha forte obrigatória (`src/lib/auth/authService.ts`, `src/components/auth/AuthScreen.tsx`):**
+  - Validação exigindo **6+ caracteres, pelo menos 1 letra maiúscula, 1 número e 1 símbolo** no Registro e na Redefinição de Senha, acompanhada de checklist visual ao vivo durante a digitação.
+- **Correção do botão de visualizar senha duplicado (`src/index.css`):**
+  - Ocultados `input[type="password"]::-ms-reveal` e `::-ms-clear` do Microsoft Edge / WebView2 para manter apenas o botão único de alternância de visibilidade da Sexta-Feira.
+- **Opção expressa com o Google (`authService.ts`, `authStore.ts`, `AuthScreen.tsx`):**
+  - Adicionados os botões **"Entrar com o Google"** (Login) e **"Criar conta com o Google"** (Registro) usando OAuth 2.0 PKCE via callback local (`127.0.0.1:43823/callback`), reaproveitando automaticamente o Google Client ID salvo (inclusive da integração Gmail) e criando sessão única persistente.
+
+---
+
 ## [0.21.0] - 2026-12-17
 
 ### Adicionado — Etapa 20: Tela de Login, Registro e Recuperação de Senha ("Esqueci minha senha")

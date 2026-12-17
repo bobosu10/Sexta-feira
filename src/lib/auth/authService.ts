@@ -1,5 +1,11 @@
+import { getSetting, setSetting } from "@/lib/database";
+import { listEmailAccounts } from "@/lib/email/emailDb";
 import { sendEmailFromAccount } from "@/lib/email/emailService";
-import { broadcastAuthChanged } from "@/lib/tauriBridge";
+import {
+  broadcastAuthChanged,
+  listenEmailOAuthCallback,
+  openExternalUrl,
+} from "@/lib/tauriBridge";
 import {
   createActiveSession,
   deactivateAllSessions,
@@ -16,6 +22,46 @@ import {
 
 const PBKDF2_ITERATIONS = 100_000;
 const RESET_CODE_TTL_MS = 15 * 60 * 1000;
+export const GOOGLE_AUTH_PORT = 43823;
+export const GOOGLE_AUTH_REDIRECT_URI = `http://127.0.0.1:${GOOGLE_AUTH_PORT}/callback`;
+export const GOOGLE_OAUTH_CLIENT_ID_KEY = "google_oauth_client_id";
+export const GOOGLE_OAUTH_CLIENT_SECRET_KEY = "google_oauth_client_secret";
+
+export interface PasswordStrengthCheck {
+  minLength: boolean;
+  hasUppercase: boolean;
+  hasNumber: boolean;
+  hasSymbol: boolean;
+  isValid: boolean;
+  errorMessage: string | null;
+}
+
+export function validateStrongPassword(password: string): PasswordStrengthCheck {
+  const minLength = password.length >= 6;
+  const hasUppercase = /[A-Z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const hasSymbol = /[^A-Za-z0-9\s]/.test(password);
+  const isValid = minLength && hasUppercase && hasNumber && hasSymbol;
+
+  if (isValid) {
+    return { minLength, hasUppercase, hasNumber, hasSymbol, isValid: true, errorMessage: null };
+  }
+
+  const missing: string[] = [];
+  if (!minLength) missing.push("mínimo de 6 caracteres");
+  if (!hasUppercase) missing.push("pelo menos 1 letra maiúscula");
+  if (!hasNumber) missing.push("pelo menos 1 número");
+  if (!hasSymbol) missing.push("pelo menos 1 símbolo (ex.: !@#$%&*)");
+
+  return {
+    minLength,
+    hasUppercase,
+    hasNumber,
+    hasSymbol,
+    isValid: false,
+    errorMessage: `A senha precisa conter: ${missing.join(", ")}.`,
+  };
+}
 
 interface PendingEmailResetCode {
   email: string;
@@ -165,8 +211,9 @@ export async function registerAuthAccount(params: {
   if (!isValidAuthEmail(email)) {
     throw new Error("Informe um endereço de e-mail válido.");
   }
-  if (password.length < 6) {
-    throw new Error("A senha precisa ter pelo menos 6 caracteres.");
+  const strength = validateStrongPassword(password);
+  if (!strength.isValid) {
+    throw new Error(strength.errorMessage ?? "A senha não atende aos requisitos mínimos de segurança.");
   }
   if (params.confirmPassword !== undefined && password !== params.confirmPassword) {
     throw new Error("As senhas digitadas não conferem.");
@@ -317,8 +364,9 @@ export async function resetPasswordWithRecovery(params: {
   if (!token) {
     throw new Error("Informe o código de 6 dígitos ou sua Chave de Recuperação (SF-XXXX-XXXX-XXXX).");
   }
-  if (newPassword.length < 6) {
-    throw new Error("A nova senha precisa ter pelo menos 6 caracteres.");
+  const strength = validateStrongPassword(newPassword);
+  if (!strength.isValid) {
+    throw new Error(strength.errorMessage ?? "A nova senha não atende aos requisitos mínimos.");
   }
   if (params.confirmPassword !== undefined && newPassword !== params.confirmPassword) {
     throw new Error("As novas senhas não conferem.");
@@ -373,6 +421,187 @@ export async function resetPasswordWithRecovery(params: {
   await broadcastAuthChanged();
 
   return toPublicUser(user);
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function computePkceChallenge(verifier: string): Promise<string> {
+  const data = new TextEncoder().encode(verifier);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return bytesToBase64Url(new Uint8Array(digest));
+}
+
+export async function loadSavedGoogleOAuthConfig(): Promise<{
+  clientId: string;
+  clientSecret: string;
+}> {
+  let clientId = (await getSetting(GOOGLE_OAUTH_CLIENT_ID_KEY, "")).trim();
+  const clientSecret = (await getSetting(GOOGLE_OAUTH_CLIENT_SECRET_KEY, "")).trim();
+
+  // Reaproveita automaticamente o Client ID se o usuário já conectou Gmail via OAuth na Etapa 19
+  if (!clientId) {
+    const emailAccounts = await listEmailAccounts().catch(() => []);
+    const gmailOAuth = emailAccounts.find(
+      (acc) => acc.provider === "gmail" && acc.authMode === "oauth" && acc.clientId.trim()
+    );
+    if (gmailOAuth) {
+      clientId = gmailOAuth.clientId.trim();
+    }
+  }
+  return { clientId, clientSecret };
+}
+
+/**
+ * Login ou criação de conta expressa via Google OAuth 2.0 PKCE.
+ * Reutiliza o callback local seguro do Rust (`127.0.0.1:43823/callback`) e cria sessão única persistente.
+ */
+export async function authenticateWithGoogleOAuth(params: {
+  clientId: string;
+  clientSecret?: string;
+}): Promise<{
+  user: AuthUserPublic;
+  isNewAccount: boolean;
+  recoveryKey: string | null;
+}> {
+  const clientId = params.clientId.trim();
+  const clientSecret = params.clientSecret?.trim() ?? "";
+
+  if (!clientId) {
+    throw new Error(
+      "Informe o Google OAuth Client ID (Desktop App) uma única vez para ativar o Login com Google."
+    );
+  }
+
+  await setSetting(GOOGLE_OAUTH_CLIENT_ID_KEY, clientId);
+  if (clientSecret) {
+    await setSetting(GOOGLE_OAUTH_CLIENT_SECRET_KEY, clientSecret);
+  }
+
+  const verifier = bytesToBase64Url(randomBytes(48));
+  const challenge = await computePkceChallenge(verifier);
+  const state = bytesToBase64Url(randomBytes(24));
+
+  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: GOOGLE_AUTH_REDIRECT_URI,
+    response_type: "code",
+    scope: "openid email profile",
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    prompt: "select_account",
+    state,
+  }).toString()}`;
+
+  const callbackPromise = listenEmailOAuthCallback(GOOGLE_AUTH_PORT, state, 180);
+  await openExternalUrl(authUrl);
+  const callback = await callbackPromise;
+
+  const tokenBody = new URLSearchParams({
+    client_id: clientId,
+    grant_type: "authorization_code",
+    code: callback.code,
+    redirect_uri: GOOGLE_AUTH_REDIRECT_URI,
+    code_verifier: verifier,
+  });
+  if (clientSecret) {
+    tokenBody.set("client_secret", clientSecret);
+  }
+
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: tokenBody.toString(),
+  });
+  if (!tokenRes.ok) {
+    const errText = await tokenRes.text().catch(() => "");
+    throw new Error(
+      `Falha ao concluir login com o Google (${tokenRes.status}): ${errText.slice(0, 160)}`
+    );
+  }
+
+  const tokenJson = (await tokenRes.json()) as { access_token?: string };
+  if (!tokenJson.access_token) {
+    throw new Error("O Google não retornou o token de acesso.");
+  }
+
+  const profileRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+    headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+  });
+  if (!profileRes.ok) {
+    throw new Error("Não foi possível ler seu perfil da Conta Google.");
+  }
+
+  const profile = (await profileRes.json()) as {
+    email?: string;
+    name?: string;
+    given_name?: string;
+  };
+  const email = normalizeEmailInput(profile.email ?? "");
+  if (!isValidAuthEmail(email)) {
+    throw new Error("A Conta Google selecionada não forneceu um endereço de e-mail válido.");
+  }
+
+  const displayName =
+    profile.name?.trim() || profile.given_name?.trim() || email.split("@")[0] || "Usuário";
+  const nowIso = new Date().toISOString();
+
+  const existing = await findAuthUserByEmail(email);
+  if (existing) {
+    await createActiveSession({
+      token: `ses_${bytesToHex(randomBytes(24))}`,
+      userId: existing.id,
+      isActive: true,
+      createdAt: nowIso,
+      lastSeenAt: nowIso,
+    });
+    await broadcastAuthChanged();
+    return {
+      user: toPublicUser(existing),
+      isNewAccount: false,
+      recoveryKey: null,
+    };
+  }
+
+  // Cria conta local automaticamente vinculada ao e-mail do Google
+  const recoveryKey = generateRecoveryKey();
+  const internalPassword = `G#${bytesToHex(randomBytes(16))}A1!`;
+  const [passwordDigest, recoveryDigest] = await Promise.all([
+    hashSecretPbkdf2(internalPassword),
+    hashSecretPbkdf2(normalizeRecoveryKey(recoveryKey)),
+  ]);
+
+  const created = await insertAuthUser({
+    id: `usr_${Date.now()}_${bytesToHex(randomBytes(4))}`,
+    name: displayName,
+    email,
+    passwordHash: passwordDigest.hash,
+    passwordSalt: passwordDigest.salt,
+    recoveryHash: recoveryDigest.hash,
+    recoverySalt: recoveryDigest.salt,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+
+  await createActiveSession({
+    token: `ses_${bytesToHex(randomBytes(24))}`,
+    userId: created.id,
+    isActive: true,
+    createdAt: nowIso,
+    lastSeenAt: nowIso,
+  });
+  await broadcastAuthChanged();
+
+  return {
+    user: toPublicUser(created),
+    isNewAccount: true,
+    recoveryKey,
+  };
 }
 
 export type { AuthUserPublic };

@@ -103,10 +103,17 @@ describe("AuthScreen + HubApp — fluxo ponta a ponta de Registro, Login único,
     render(<AuthScreen />);
 
     expect(screen.getByText(/Entrar na Sexta-Feira/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Entrar com o Google/i })).toBeInTheDocument();
 
-    // Link para Registro
+    // Botão Google abre configuração rápida quando ainda não há Client ID
+    await user.click(screen.getByTestId("auth-google-button"));
+    expect(screen.getByTestId("auth-google-config-panel")).toBeInTheDocument();
+
+    // Link para Registro mostra botão "Criar conta com o Google" e checklist de senha forte
     await user.click(screen.getByRole("button", { name: /Criar conta \(Registro\)/i }));
     expect(screen.getByText(/Criar sua conta/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Criar conta com o Google/i })).toBeInTheDocument();
+    expect(screen.getByTestId("password-rules-checklist")).toBeInTheDocument();
 
     // Volta para Login e abre Esqueci minha senha
     await user.click(screen.getByRole("button", { name: /Voltar para o login/i }));
@@ -122,12 +129,12 @@ describe("AuthScreen + HubApp — fluxo ponta a ponta de Registro, Login único,
 
     expect(screen.getByTestId("auth-screen")).toBeInTheDocument();
 
-    // 1. Cria conta
+    // 1. Cria conta com senha forte (maiúscula + número + símbolo)
     await user.click(screen.getByRole("button", { name: /Criar conta \(Registro\)/i }));
     await user.type(screen.getByLabelText(/Seu nome/i), "Lucas");
     await user.type(screen.getByLabelText(/^E-mail$/i), "lucas@hub.app");
-    await user.type(screen.getByLabelText(/^Senha$/i), "segredo123");
-    await user.type(screen.getByLabelText(/Confirmar senha/i), "segredo123");
+    await user.type(screen.getByLabelText(/^Senha$/i), "Segredo@123");
+    await user.type(screen.getByLabelText(/Confirmar senha/i), "Segredo@123");
     await user.click(screen.getByRole("button", { name: /Criar conta e entrar/i }));
 
     // 2. Entra no Hub com saudação personalizada + Chave de Recuperação
@@ -150,8 +157,8 @@ describe("AuthScreen + HubApp — fluxo ponta a ponta de Registro, Login único,
     await user.click(screen.getByRole("button", { name: /Esqueci minha senha/i }));
     await user.type(screen.getByLabelText(/^E-mail$/i), "lucas@hub.app");
     await user.type(screen.getByLabelText(/Código por e-mail ou Chave de Recuperação/i), recoveryKey);
-    await user.type(screen.getByLabelText(/^Nova senha$/i), "novaSenha999");
-    await user.type(screen.getByLabelText(/Confirmar nova senha/i), "novaSenha999");
+    await user.type(screen.getByLabelText(/^Nova senha$/i), "Nova@Senha999");
+    await user.type(screen.getByLabelText(/Confirmar nova senha/i), "Nova@Senha999");
     await user.click(screen.getByRole("button", { name: /Redefinir senha e entrar/i }));
 
     await waitFor(

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import {
+  authenticateWithGoogleOAuth,
   loginAuthAccount,
   logoutAuthAccount,
   registerAuthAccount,
@@ -18,6 +19,10 @@ interface AuthStoreState {
   lastRecoveryKey: string | null;
   hydrate: () => Promise<void>;
   login: (email: string, password: string) => Promise<AuthUserPublic>;
+  loginWithGoogle: (params: {
+    clientId: string;
+    clientSecret?: string;
+  }) => Promise<{ user: AuthUserPublic; isNewAccount: boolean; recoveryKey: string | null }>;
   register: (params: {
     name: string;
     email: string;
@@ -68,6 +73,17 @@ export const useAuthStore = create<AuthStoreState>((set) => ({
     const user = await loginAuthAccount({ email, password });
     set({ status: "authenticated", user, hasAnyAccount: true });
     return user;
+  },
+
+  loginWithGoogle: async (params) => {
+    const result = await authenticateWithGoogleOAuth(params);
+    set({
+      status: "authenticated",
+      user: result.user,
+      hasAnyAccount: true,
+      ...(result.recoveryKey ? { lastRecoveryKey: result.recoveryKey } : {}),
+    });
+    return result;
   },
 
   register: async (params) => {

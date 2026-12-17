@@ -35,6 +35,12 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+/* Remove o ícone nativo duplicado de revelar senha do Microsoft Edge / WebView2 */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
 .island-scroll {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
