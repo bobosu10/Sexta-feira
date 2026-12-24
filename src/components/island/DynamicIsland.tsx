@@ -136,6 +136,7 @@ export function DynamicIsland() {
     setAssistantMode,
   } = useAssistantStore();
 
+  const isHubOpen = useHubOverlayStore((s) => s.isHubOpen);
   const meta = MASCOT_STATE_META[mascotState];
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -1172,7 +1173,7 @@ export function DynamicIsland() {
       >
         {/* Curva côncava esquerda integrando o notch à borda superior da tela */}
         <motion.svg
-          layout={!isIntroPlaying ? "position" : false}
+          layout={!isIntroPlaying && !isHubOpen ? "position" : false}
           transition={ISLAND_SPRING}
           data-testid="island-notch-ear-left"
           aria-hidden="true"
@@ -1199,7 +1200,7 @@ export function DynamicIsland() {
 
         <motion.div
           ref={containerRef}
-          layout={!isIntroPlaying}
+          layout={!isIntroPlaying && !isHubOpen}
           transition={ISLAND_SPRING}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => {
@@ -2169,7 +2170,7 @@ export function DynamicIsland() {
 
         {/* Curva côncava direita integrando o notch à borda superior da tela */}
         <motion.svg
-          layout={!isIntroPlaying ? "position" : false}
+          layout={!isIntroPlaying && !isHubOpen ? "position" : false}
           transition={ISLAND_SPRING}
           data-testid="island-notch-ear-right"
           aria-hidden="true"

@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.25.3] - 2026-12-24
+
+### Corrigido — Arquitetura Zero-Resize na Área Útil (Fim Definitivo do Glitch DWM e do Pulso ao Recolher)
+- **Superfície transparente fixa na `work_area` sem redimensionamentos DWM (`src-tauri/src/lib.rs`):**
+  - Substituído o redimensionamento repetido da janela `main` entre `640×620` e `work_area` (que fazia o Windows DWM esticar a textura anterior do WebView2 na abertura e gerava o pulso de layout no recolhimento) por uma janela transparente fixa na `work_area` com `click-through` (`set_ignore_cursor_events(true)`) fora da hitbox da pílula em repouso.
+  - Abrir ou recolher o Hub agora não redimensiona nem reposiciona a superfície nativa do WebView2 — apenas alterna `click-through` e camada de foco (`HWND_NOTOPMOST` no Hub / `HWND_BOTTOM` em repouso).
+- **Morph físico `overflow-hidden` sem `clip-path` e sem reflow interno (`src/components/hub/HubApp.tsx`, `src/components/island/DynamicIsland.tsx`, `src/App.tsx`):**
+  - O container do Hub agora nasce fisicamente nas dimensões exatas da Ilha (`originBounds.width × originBounds.height` com `overflow: hidden`) e expande suavemente até `viewportSize` enquanto o conteúdo interno permanece travado em `100vw × 100vh` (zero reflow interno e fisicamente impossível piscar em tela cheia no frame 0).
+  - Desativado o `layout` FLIP da `DynamicIsland` enquanto o Hub está aberto/recolhendo, eliminando completamente o efeito da pílula aumentar e encolher novamente após o recolhimento.
+
+---
+
 ## [0.25.2] - 2026-12-24
 
 ### Corrigido & Refinado — Zero Flash na Abertura do Hub e Recolhimento Direto para Música/Repouso

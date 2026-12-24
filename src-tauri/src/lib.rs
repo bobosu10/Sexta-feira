@@ -9,8 +9,8 @@ use std::time::Duration;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{
-    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Position, Size,
-    State, WebviewWindow,
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Position, Size, State,
+    WebviewWindow,
 };
 #[cfg(not(windows))]
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
@@ -44,7 +44,6 @@ struct IslandHitbox {
 }
 
 const ISLAND_WINDOW_WIDTH: f64 = 640.0;
-const ISLAND_WINDOW_HEIGHT: f64 = 620.0;
 const ISLAND_DEFAULT_WIDTH: f64 = 264.0;
 const ISLAND_DEFAULT_TOP: f64 = 0.0;
 
@@ -506,8 +505,70 @@ fn set_window_rect_atomic(window: &WebviewWindow, x: i32, y: i32, width: i32, he
     )));
 }
 
-/// Expande a própria janela da Ilha Dinâmica (`main`, skipTaskbar=true, decorations=false)
-/// para tela cheia no monitor atual, sem abrir janela separada na barra de tarefas do Windows.
+/// Mantém a janela transparente `main` exatamente na área útil (`work_area`) do monitor,
+/// evitando redimensionamentos DWM entre Ilha e Hub (zero glitch/stretch de swapchain).
+/// Quando fora do Hub, o `click-through` garante que 100% dos cliques fora da pílula passem direto.
+fn sync_island_work_area_bounds(
+    window: &WebviewWindow,
+    hitbox: Option<&Arc<Mutex<IslandHitbox>>>,
+) -> (f64, f64) {
+    let monitor = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten());
+    let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
+
+    if let Some(mon) = monitor {
+        let work = mon.work_area();
+        let bounds = compute_hub_fullscreen_bounds(
+            work.position.x,
+            work.position.y,
+            work.size.width,
+            work.size.height,
+        );
+        let logical_w = (bounds.width as f64 / scale).round();
+        let logical_h = (bounds.height as f64 / scale).round();
+
+        let already_matches = window
+            .outer_position()
+            .ok()
+            .zip(window.outer_size().ok())
+            .map(|(pos, size)| {
+                (pos.x - bounds.x).abs() <= 2
+                    && (pos.y - bounds.y).abs() <= 2
+                    && (size.width as i32 - bounds.width as i32).abs() <= 2
+                    && (size.height as i32 - bounds.height as i32).abs() <= 2
+            })
+            .unwrap_or(false);
+
+        if !already_matches {
+            set_window_rect_atomic(
+                window,
+                bounds.x,
+                bounds.y,
+                bounds.width as i32,
+                bounds.height as i32,
+            );
+        }
+
+        if let Some(hb_arc) = hitbox {
+            if let Ok(mut guard) = hb_arc.lock() {
+                guard.x = ((logical_w - 264.0) / 2.0).max(0.0);
+                guard.y = 0.0;
+                guard.width = 264.0;
+                guard.height = 56.0;
+            }
+        }
+
+        return (logical_w, logical_h);
+    }
+
+    (1280.0, 720.0)
+}
+
+/// Expande o Hub dentro da própria janela transparente da Ilha (`main`, skipTaskbar=true, decorations=false)
+/// sem redimensionar a superfície DWM (zero flash) e em camada normal (não-TOPMOST).
 fn open_or_focus_hub(app: &AppHandle, tab: Option<&str>) -> Result<(), String> {
     let safe_tab = normalize_hub_tab(tab);
     let app_for_main = app.clone();
@@ -527,34 +588,7 @@ fn open_or_focus_hub(app: &AppHandle, tab: Option<&str>) -> Result<(), String> {
             click_state.0.store(false, Ordering::SeqCst);
         }
 
-        let monitor = island
-            .current_monitor()
-            .ok()
-            .flatten()
-            .or_else(|| island.primary_monitor().ok().flatten());
-
-        let scale = island.scale_factor().unwrap_or(1.0).max(0.5);
-        let mut logical_w: f64 = 1280.0;
-        let mut logical_h: f64 = 720.0;
-
-        if let Some(mon) = monitor {
-            let work = mon.work_area();
-            let bounds = compute_hub_fullscreen_bounds(
-                work.position.x,
-                work.position.y,
-                work.size.width,
-                work.size.height,
-            );
-            logical_w = (bounds.width as f64 / scale).round();
-            logical_h = (bounds.height as f64 / scale).round();
-            set_window_rect_atomic(
-                &island,
-                bounds.x,
-                bounds.y,
-                bounds.width as i32,
-                bounds.height as i32,
-            );
-        }
+        let (logical_w, logical_h) = sync_island_work_area_bounds(&island, None);
 
         if let Some(click_state) = app_for_main.try_state::<ClickThroughState>() {
             let _ = apply_hub_normal_foreground_native(&island, &click_state.0);
@@ -585,30 +619,14 @@ fn collapse_hub_back_to_island(app: &AppHandle) -> Result<(), String> {
         }
         if let Some(island) = app_for_main.get_webview_window("main") {
             let _ = island.set_skip_taskbar(true);
-            let monitor = island
-                .current_monitor()
-                .ok()
-                .flatten()
-                .or_else(|| island.primary_monitor().ok().flatten());
-            let scale = island.scale_factor().unwrap_or(1.0).max(0.5);
-            let phys_w = (ISLAND_WINDOW_WIDTH * scale).round() as i32;
-            let phys_h = (ISLAND_WINDOW_HEIGHT * scale).round() as i32;
-
-            if let Some(mon) = monitor {
-                let work = mon.work_area();
-                let target_x = work.position.x + ((work.size.width as i32 - phys_w) / 2);
-                let target_y = work.position.y;
-                set_window_rect_atomic(&island, target_x, target_y, phys_w, phys_h);
-            } else {
-                let _ = island.set_size(Size::Logical(LogicalSize::new(
-                    ISLAND_WINDOW_WIDTH,
-                    ISLAND_WINDOW_HEIGHT,
-                )));
-                position_island_top_center(&island);
-            }
-
+            // Reativa click-through imediatamente sem redimensionar a janela (zero salto de layout ou pulso na pílula)
             if let Some(click_state) = app_for_main.try_state::<ClickThroughState>() {
+                if island.set_ignore_cursor_events(true).is_ok() {
+                    click_state.0.store(true, Ordering::SeqCst);
+                }
                 let _ = apply_island_layer_native(&island, &click_state.0, false, false);
+            } else {
+                let _ = island.set_ignore_cursor_events(true);
             }
         }
         let _ = app_for_main.emit("island:hub-returned", ());
@@ -625,21 +643,6 @@ async fn open_hub_window(app: AppHandle, tab: Option<String>) -> Result<(), Stri
 #[tauri::command]
 async fn close_hub_to_island(app: AppHandle) -> Result<(), String> {
     collapse_hub_back_to_island(&app)
-}
-
-fn position_island_top_center(window: &WebviewWindow) {
-    if let Ok(Some(monitor)) = window.primary_monitor() {
-        let monitor_size = monitor.size();
-        let monitor_pos = monitor.position();
-        if let Ok(win_size) = window.outer_size() {
-            let target_x =
-                monitor_pos.x + ((monitor_size.width as i32 - win_size.width as i32) / 2);
-            let target_y = monitor_pos.y;
-            let _ = window.set_position(Position::Physical(PhysicalPosition::new(
-                target_x, target_y,
-            )));
-        }
-    }
 }
 
 fn spawn_click_through_watcher(
@@ -1530,16 +1533,21 @@ pub fn run() {
 
             if let Some(island) = app.get_webview_window("main") {
                 let _ = island.set_shadow(false);
-                position_island_top_center(&island);
+                let _ = island.set_skip_taskbar(true);
+                sync_island_work_area_bounds(&island, Some(&watcher_hitbox));
+                if island.set_ignore_cursor_events(true).is_ok() {
+                    watcher_click.store(true, Ordering::SeqCst);
+                }
 
                 // No boot frio do Windows, o monitor/shell pode ainda estar estabilizando:
-                // reposiciona suavemente a Ilha após 1.5s e 4s para garantir centralização exata.
+                // resincroniza a área útil após 1.5s e 4s para garantir centralização exata.
                 if launched_from_autostart {
                     let island_boot = island.clone();
+                    let hitbox_boot = Arc::clone(&watcher_hitbox);
                     tauri::async_runtime::spawn(async move {
                         for delay_ms in [1500_u64, 2500_u64] {
                             std::thread::sleep(Duration::from_millis(delay_ms));
-                            position_island_top_center(&island_boot);
+                            sync_island_work_area_bounds(&island_boot, Some(&hitbox_boot));
                         }
                     });
                 }

@@ -32,7 +32,6 @@ import {
   getAppVersion,
   getAutostartEnabled,
   getAutostartStatus,
-  isTauriRuntime,
   onAuthChanged,
   onHubClosing,
   onHubCollapseRequest,
@@ -92,9 +91,6 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     width: targetViewport?.width || (typeof window !== "undefined" ? window.innerWidth || 1280 : 1280),
     height: targetViewport?.height || (typeof window !== "undefined" ? window.innerHeight || 720 : 720),
   }));
-  // Em runtime Tauri, aguarda o WebView2 concluir o redimensionamento para tela cheia antes de iniciar o morph,
-  // eliminando qualquer flash de 1 frame com viewport antigo (640x620)
-  const [morphReady, setMorphReady] = useState(() => !(isIslandOverlay && isTauriRuntime()));
   const collapseTimeoutRef = useRef<number | null>(null);
   const [recoveryCopied, setRecoveryCopied] = useState(false);
   const [showManualAuth, setShowManualAuth] = useState(false);
@@ -208,54 +204,15 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
 
   useEffect(() => {
     const syncViewport = () => {
-      const w = window.innerWidth || 1280;
-      const h = window.innerHeight || 720;
-      setViewportSize({ width: w, height: h });
-      return { w, h };
-    };
-
-    let rafId1 = 0;
-    let rafId2 = 0;
-    let fallbackTimer = 0;
-
-    const finishPrepare = () => {
-      syncViewport();
-      rafId1 = window.requestAnimationFrame(() => {
-        rafId2 = window.requestAnimationFrame(() => {
-          setMorphReady(true);
-        });
+      setViewportSize({
+        width: window.innerWidth || 1280,
+        height: window.innerHeight || 720,
       });
     };
-
-    const onResize = () => {
-      const { w } = syncViewport();
-      if (!morphReady) {
-        const expectedW = targetViewport?.width ? targetViewport.width - 16 : 800;
-        if (w >= expectedW) {
-          finishPrepare();
-        }
-      }
-    };
-
-    window.addEventListener("resize", onResize);
-
-    if (!morphReady) {
-      const { w } = syncViewport();
-      const expectedW = targetViewport?.width ? targetViewport.width - 16 : 800;
-      if (w >= expectedW) {
-        finishPrepare();
-      } else {
-        fallbackTimer = window.setTimeout(finishPrepare, 140);
-      }
-    }
-
-    return () => {
-      window.removeEventListener("resize", onResize);
-      if (rafId1) window.cancelAnimationFrame(rafId1);
-      if (rafId2) window.cancelAnimationFrame(rafId2);
-      if (fallbackTimer) window.clearTimeout(fallbackTimer);
-    };
-  }, [morphReady, targetViewport]);
+    syncViewport();
+    window.addEventListener("resize", syncViewport);
+    return () => window.removeEventListener("resize", syncViewport);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -280,7 +237,7 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     collapseTimeoutRef.current = window.setTimeout(() => {
       collapseTimeoutRef.current = null;
       onCloseToIsland();
-    }, 630);
+    }, 590);
   }, [isClosing, onCloseToIsland]);
 
   // Escuta comandos de navegacao e fechamento animado vindos da Ilha/Tauri
@@ -694,78 +651,96 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     soundEngine.play("close", muted);
   };
 
-  // Morph GPU contínuo com unidades px idênticas (garante interpolação 60fps real no Framer Motion)
-  const originHalfW = Math.max(0, Math.round((viewportSize.width - originBounds.width) / 2));
-  const originBottom = Math.max(0, Math.round(viewportSize.height - originBounds.height));
-  const originClip = `inset(0px ${originHalfW}px ${originBottom}px ${originHalfW}px round 0px 0px ${originBounds.radius}px ${originBounds.radius}px)`;
-
-  // Ao recolher, converge diretamente para o tamanho real da pílula de repouso (música 236x48, timer 310x48, alerta 332x48 ou padrão 264x48)
-  const restingHalfW = Math.max(0, Math.round((viewportSize.width - restingTargetBounds.width) / 2));
-  const restingBottom = Math.max(0, Math.round(viewportSize.height - restingTargetBounds.height));
-  const restingPillClip = `inset(0px ${restingHalfW}px ${restingBottom}px ${restingHalfW}px round 0px 0px ${restingTargetBounds.radius}px ${restingTargetBounds.radius}px)`;
-  const fullExpandedClip = "inset(0px 0px 0px 0px round 0px 0px 0px 0px)";
-
+  // Morph físico top-center (overflow-hidden) partindo exatamente das dimensões reais da Ilha
+  // e mantendo o conteúdo interno fixo em 100vw x 100vh (zero reflow interno e impossível piscar em tela cheia no frame 0)
   const overlayShellMotion = {
     initial: isIslandOverlay
       ? {
-          clipPath: originClip,
+          width: originBounds.width,
+          height: originBounds.height,
+          borderBottomLeftRadius: originBounds.radius,
+          borderBottomRightRadius: originBounds.radius,
           backgroundColor: "#040406",
-          opacity: morphReady ? 0.98 : 0,
+          opacity: 1,
         }
       : { opacity: 0.92, scale: 0.985, y: -6 },
     animate: isIslandOverlay
-      ? !morphReady
+      ? isClosing
         ? {
-            clipPath: originClip,
+            width: restingTargetBounds.width,
+            height: restingTargetBounds.height,
+            borderBottomLeftRadius: restingTargetBounds.radius,
+            borderBottomRightRadius: restingTargetBounds.radius,
             backgroundColor: "#040406",
-            opacity: 0,
+            opacity: [1, 1, 0],
           }
-        : isClosing
-          ? {
-              clipPath: restingPillClip,
-              backgroundColor: "#040406",
-              opacity: [1, 1, 0],
-            }
-          : {
-              clipPath: fullExpandedClip,
-              backgroundColor: "#09090D",
-              opacity: 1,
-            }
+        : {
+            width: viewportSize.width,
+            height: viewportSize.height,
+            borderBottomLeftRadius: 0,
+            borderBottomRightRadius: 0,
+            backgroundColor: "#09090D",
+            opacity: 1,
+          }
       : isClosing
         ? { opacity: 0, scale: 0.84, y: -44, borderRadius: 28 }
         : { opacity: 1, scale: 1, y: 0, borderRadius: 0 },
     transition: isIslandOverlay
-      ? !morphReady
-        ? { duration: 0 }
-        : isClosing
-          ? {
-              clipPath: { duration: 0.56, ease: [0.22, 1, 0.36, 1] as const },
-              backgroundColor: { duration: 0.44, ease: [0.22, 1, 0.36, 1] as const },
-              opacity: { duration: 0.62, times: [0, 0.78, 1], ease: "easeOut" as const },
-            }
-          : {
-              clipPath: { duration: 0.62, ease: [0.16, 1, 0.3, 1] as const },
-              backgroundColor: { duration: 0.54, ease: [0.16, 1, 0.3, 1] as const },
-              opacity: { duration: 0.08, ease: "linear" as const },
-            }
+      ? isClosing
+        ? {
+            width: { duration: 0.52, ease: [0.22, 1, 0.36, 1] as const },
+            height: { duration: 0.52, ease: [0.22, 1, 0.36, 1] as const },
+            borderBottomLeftRadius: { duration: 0.46, ease: [0.22, 1, 0.36, 1] as const },
+            borderBottomRightRadius: { duration: 0.46, ease: [0.22, 1, 0.36, 1] as const },
+            backgroundColor: { duration: 0.4, ease: [0.22, 1, 0.36, 1] as const },
+            opacity: { duration: 0.58, times: [0, 0.78, 1], ease: "easeOut" as const },
+          }
+        : {
+            width: { duration: 0.56, ease: [0.16, 1, 0.3, 1] as const },
+            height: { duration: 0.56, ease: [0.16, 1, 0.3, 1] as const },
+            borderBottomLeftRadius: { duration: 0.48, ease: [0.16, 1, 0.3, 1] as const },
+            borderBottomRightRadius: { duration: 0.48, ease: [0.16, 1, 0.3, 1] as const },
+            backgroundColor: { duration: 0.48, ease: [0.16, 1, 0.3, 1] as const },
+            opacity: { duration: 0.01 },
+          }
       : { duration: 0.24, ease: [0.32, 0.72, 0, 1] as const },
   };
 
   const innerContentMotion = {
-    initial: isIslandOverlay ? { opacity: 0, y: -14, scale: 0.985 } : false,
+    initial: isIslandOverlay ? { opacity: 0, y: -12, scale: 0.985 } : false,
     animate: isIslandOverlay
-      ? !morphReady
-        ? { opacity: 0, y: -14, scale: 0.985 }
-        : isClosing
-          ? { opacity: 0, y: -18, scale: 0.975 }
-          : { opacity: 1, y: 0, scale: 1 }
+      ? isClosing
+        ? { opacity: 0, y: -16, scale: 0.98 }
+        : { opacity: 1, y: 0, scale: 1 }
       : undefined,
-    transition: !morphReady
-      ? { duration: 0 }
-      : isClosing
-        ? { duration: 0.22, ease: [0.4, 0, 1, 1] as const }
-        : { duration: 0.42, delay: 0.14, ease: [0.16, 1, 0.3, 1] as const },
+    transition: isClosing
+      ? { duration: 0.2, ease: [0.4, 0, 1, 1] as const }
+      : { duration: 0.38, delay: 0.14, ease: [0.16, 1, 0.3, 1] as const },
   };
+
+  const shellPositionStyle = isIslandOverlay
+    ? ({
+        position: "fixed",
+        top: 0,
+        left: "50%",
+        x: "-50%",
+        transformOrigin: "50% 0%",
+        willChange: "width, height, opacity",
+      } as const)
+    : ({
+        transformOrigin: "50% 0%",
+      } as const);
+
+  const innerLockedViewportStyle = isIslandOverlay
+    ? ({
+        position: "absolute",
+        top: 0,
+        left: "50%",
+        x: "-50%",
+        width: viewportSize.width,
+        height: viewportSize.height,
+      } as const)
+    : undefined;
 
   if (authStatus === "unauthenticated" || showManualAuth) {
     return (
@@ -774,10 +749,18 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
         data-closing={isClosing ? "true" : "false"}
         data-island-overlay={isIslandOverlay ? "true" : "false"}
         {...overlayShellMotion}
-        style={{ transformOrigin: "50% 0%", willChange: "clip-path, opacity" }}
-        className="relative h-full w-full overflow-hidden bg-[#09090D]"
+        style={shellPositionStyle}
+        className={
+          isIslandOverlay
+            ? "overflow-hidden bg-[#040406]"
+            : "relative h-full w-full overflow-hidden bg-[#09090D]"
+        }
       >
-        <motion.div {...innerContentMotion} className="relative h-full w-full">
+        <motion.div
+          {...innerContentMotion}
+          style={innerLockedViewportStyle}
+          className={isIslandOverlay ? "overflow-hidden" : "relative h-full w-full"}
+        >
           {isIslandOverlay && onCloseToIsland && (
             <button
               type="button"
@@ -807,11 +790,16 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
       data-closing={isClosing ? "true" : "false"}
       data-island-overlay={isIslandOverlay ? "true" : "false"}
       {...overlayShellMotion}
-      style={{ transformOrigin: "50% 0%", willChange: "clip-path, opacity" }}
-      className="flex h-full w-full overflow-hidden bg-[#09090D] text-[#F4F4F8]"
+      style={shellPositionStyle}
+      className={
+        isIslandOverlay
+          ? "overflow-hidden bg-[#040406] text-[#F4F4F8]"
+          : "flex h-full w-full overflow-hidden bg-[#09090D] text-[#F4F4F8]"
+      }
     >
       <motion.div
         {...innerContentMotion}
+        style={innerLockedViewportStyle}
         className="flex h-full w-full overflow-hidden"
       >
       <HubSidebar

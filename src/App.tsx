@@ -87,13 +87,13 @@ export default function App() {
               : "bg-[radial-gradient(ellipse_at_top,_#171426_0%,_#09090D_62%)]"
           }`}
         >
-          {/* Ilha Dinâmica permanece visível durante o frame de preparação do WebView2 e reaparece exatamente sob a pílula no recolhimento */}
+          {/* Ilha Dinâmica permanece montada e estática na work_area para handoff invisível com o morph do Hub */}
           <div
             className={`h-full w-full transition-opacity ${
               isHubOpen && !isHubClosing
-                ? "pointer-events-none opacity-0 delay-[220ms] duration-200"
+                ? "pointer-events-none opacity-0 delay-[180ms] duration-150"
                 : isHubClosing
-                  ? "pointer-events-none opacity-100 delay-[300ms] duration-[220ms]"
+                  ? "pointer-events-none opacity-100 delay-[280ms] duration-[200ms]"
                   : "opacity-100 duration-150"
             }`}
           >
