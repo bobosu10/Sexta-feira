@@ -8,6 +8,17 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.25.1] - 2026-12-24
+
+### Corrigido & Refinado — Fluidez do Morph Ilha ↔ Hub e Alternância Livre entre Aplicativos
+- **Alternância livre entre janelas no Windows (`src-tauri/src/lib.rs`):**
+  - Adicionado `apply_hub_normal_foreground_native` (`set_always_on_top(false)` + `HWND_NOTOPMOST` + `SetForegroundWindow`) para que o Hub expandido rode na camada normal de janelas (sem ficar travado em `TOPMOST` por cima do Opera ou outros aplicativos), mantendo `skipTaskbar: true`.
+  - Protegido `set_island_layer` para ignorar qualquer chamada enquanto `HubExpandedState` estiver ativo (evitando que eventos da Ilha reativem `TOPMOST`), e atualizado `Ctrl + Shift + Espaço` via `is_window_foreground` para trazer o Hub de volta à frente quando estiver atrás de outro app ou recolhê-lo suavemente para a Ilha quando já estiver em foco.
+- **Morph contínuo em 60fps conectado entre estados (`src/App.tsx`, `src/stores/hubOverlayStore.ts`, `src/components/island/DynamicIsland.tsx`, `src/components/hub/HubApp.tsx`):**
+  - Substituído o `scale` rápido por morph GPU em `clip-path: inset(...)` com unidades `px` homogêneas partindo exatamente das dimensões reais atuais da Ilha (seja a pílula compacta `264×48` ou o card expandido `576px`), pré-carregamento silencioso do bundle do Hub (sem piscar `Suspense`), coreografia suave do conteúdo interno (`0.56s` na abertura / `0.48s` no recolhimento) e convergência exata na pílula de retorno (`388×82`) que depois encolhe com física *spring* até o notch.
+
+---
+
 ## [0.25.0] - 2026-12-24
 
 ### Adicionado — Etapa 24: Hub como Expansão em Tela Cheia da Própria Ilha Dinâmica (Sem Barra de Tarefas)

@@ -192,6 +192,20 @@ fn get_active_shortcut(state: State<'_, ActiveShortcutState>) -> String {
 }
 
 #[cfg(windows)]
+fn is_window_foreground(window: &WebviewWindow) -> bool {
+    let Ok(raw_hwnd) = window.hwnd() else {
+        return false;
+    };
+    let hwnd = HWND(raw_hwnd.0);
+    unsafe { GetForegroundWindow() == hwnd }
+}
+
+#[cfg(not(windows))]
+fn is_window_foreground(window: &WebviewWindow) -> bool {
+    window.is_focused().unwrap_or(false)
+}
+
+#[cfg(windows)]
 fn is_island_front_and_focused(window: &WebviewWindow) -> bool {
     let Ok(raw_hwnd) = window.hwnd() else {
         return false;
@@ -208,6 +222,75 @@ fn is_island_front_and_focused(window: &WebviewWindow) -> bool {
 #[cfg(not(windows))]
 fn is_island_front_and_focused(window: &WebviewWindow) -> bool {
     window.is_focused().unwrap_or(false)
+}
+
+/// Traz a janela da Ilha expandida em modo Hub para frente em camada NORMAL (não-TOPMOST),
+/// permitindo que o usuário troque livremente para Opera, navegador ou qualquer outro aplicativo.
+#[cfg(windows)]
+fn apply_hub_normal_foreground_native(
+    window: &WebviewWindow,
+    click_through_flag: &Arc<AtomicBool>,
+) -> Result<(), String> {
+    let raw_hwnd = window.hwnd().map_err(|err| err.to_string())?;
+    let hwnd = HWND(raw_hwnd.0);
+
+    if window.set_ignore_cursor_events(false).is_ok() {
+        click_through_flag.store(false, Ordering::SeqCst);
+    }
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_always_on_top(false);
+
+    unsafe {
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+        let _ = ShowWindow(hwnd, SW_SHOW);
+        // Remove TOPMOST explicitamente para que outros apps (Opera, VS Code, etc.) possam ir para frente
+        let _ = SetWindowPos(
+            hwnd,
+            Some(HWND_NOTOPMOST),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
+        );
+
+        let fg_hwnd = GetForegroundWindow();
+        let current_tid = GetCurrentThreadId();
+        let fg_tid = if !fg_hwnd.0.is_null() {
+            GetWindowThreadProcessId(fg_hwnd, None)
+        } else {
+            0
+        };
+        let attached = fg_tid != 0
+            && fg_tid != current_tid
+            && AttachThreadInput(fg_tid, current_tid, true).as_bool();
+
+        let _ = BringWindowToTop(hwnd);
+        let _ = SetForegroundWindow(hwnd);
+
+        if attached {
+            let _ = AttachThreadInput(fg_tid, current_tid, false);
+        }
+    }
+
+    let _ = window.set_focus();
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn apply_hub_normal_foreground_native(
+    window: &WebviewWindow,
+    click_through_flag: &Arc<AtomicBool>,
+) -> Result<(), String> {
+    if window.set_ignore_cursor_events(false).is_ok() {
+        click_through_flag.store(false, Ordering::SeqCst);
+    }
+    let _ = window.set_always_on_bottom(false);
+    let _ = window.set_always_on_top(false);
+    let _ = window.show();
+    let _ = window.set_focus();
+    Ok(())
 }
 
 #[cfg(windows)]
@@ -327,7 +410,13 @@ fn summon_or_dismiss_island(app: &AppHandle, click_through_flag: &Arc<AtomicBool
     let _ = app.run_on_main_thread(move || {
         if let Some(hub_state) = app_for_main.try_state::<HubExpandedState>() {
             if hub_state.0.load(Ordering::SeqCst) {
-                let _ = app_for_main.emit("hub:collapse-request", ());
+                if let Some(island) = app_for_main.get_webview_window("main") {
+                    if is_window_foreground(&island) {
+                        let _ = app_for_main.emit("hub:collapse-request", ());
+                    } else {
+                        let _ = apply_hub_normal_foreground_native(&island, &click_flag);
+                    }
+                }
                 return;
             }
         }
@@ -352,8 +441,9 @@ fn set_island_layer(
     on_top: bool,
     focus: bool,
 ) -> Result<(), String> {
-    // Enquanto o Hub está expandido em tela cheia na Ilha, nunca rebaixa a janela para trás
-    if hub_state.0.load(Ordering::SeqCst) && !on_top {
+    // Enquanto o Hub está expandido em tela cheia na Ilha, nunca altera a camada da janela
+    // (evita tanto rebaixar o Hub quanto reativar TOPMOST sobre outros apps como o Opera)
+    if hub_state.0.load(Ordering::SeqCst) {
         return Ok(());
     }
     let (always_on_top, _) = resolve_island_layer_flags(on_top);
@@ -426,8 +516,9 @@ fn open_or_focus_hub(app: &AppHandle, tab: Option<&str>) -> Result<(), String> {
         }
 
         if let Some(click_state) = app_for_main.try_state::<ClickThroughState>() {
-            let _ = apply_island_layer_native(&island, &click_state.0, true, true);
+            let _ = apply_hub_normal_foreground_native(&island, &click_state.0);
         } else {
+            let _ = island.set_always_on_top(false);
             let _ = island.show();
             let _ = island.set_focus();
         }

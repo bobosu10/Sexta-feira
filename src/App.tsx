@@ -8,13 +8,14 @@ import {
 } from "@/lib/tauriBridge";
 import { useHubOverlayStore } from "@/stores/hubOverlayStore";
 
-const DynamicIsland = lazy(() =>
-  import("@/components/island/DynamicIsland").then((mod) => ({ default: mod.DynamicIsland }))
-);
+const loadDynamicIsland = () =>
+  import("@/components/island/DynamicIsland").then((mod) => ({ default: mod.DynamicIsland }));
 
-const HubApp = lazy(() =>
-  import("@/components/hub/HubApp").then((mod) => ({ default: mod.HubApp }))
-);
+const loadHubApp = () =>
+  import("@/components/hub/HubApp").then((mod) => ({ default: mod.HubApp }));
+
+const DynamicIsland = lazy(loadDynamicIsland);
+const HubApp = lazy(loadHubApp);
 
 function parseHubTab(raw: string | null): HubTabId {
   if (
@@ -39,8 +40,18 @@ export default function App() {
   const inTauri = isTauriRuntime();
 
   const isHubOpen = useHubOverlayStore((s) => s.isHubOpen);
+  const isHubClosing = useHubOverlayStore((s) => s.isHubClosing);
   const activeHubTab = useHubOverlayStore((s) => s.activeHubTab);
   const openHubOverlay = useHubOverlayStore((s) => s.openHubOverlay);
+
+  // Pré-carrega o bundle do Hub em segundo plano após a Ilha estabilizar para morph instantâneo (sem piscar Suspense)
+  useEffect(() => {
+    if (isLegacyHubUrl) return;
+    const timer = window.setTimeout(() => {
+      void loadHubApp();
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [isLegacyHubUrl]);
 
   // Escuta pedidos do backend Rust (Ilha ou System Tray) para expandir o Hub em tela cheia na própria Ilha
   useEffect(() => {
@@ -70,36 +81,38 @@ export default function App() {
         </Suspense>
       ) : (
         <main
-          className={`h-full w-full ${
-            isHubOpen
-              ? "bg-[#09090D]"
-              : inTauri
-                ? "bg-transparent"
-                : "bg-[radial-gradient(ellipse_at_top,_#171426_0%,_#09090D_62%)]"
+          className={`relative h-full w-full overflow-hidden ${
+            inTauri
+              ? "bg-transparent"
+              : "bg-[radial-gradient(ellipse_at_top,_#171426_0%,_#09090D_62%)]"
           }`}
         >
-          {/* Ilha Dinâmica permanece montada em background para preservar timers/intro sem recriar ao voltar */}
-          <div className={isHubOpen ? "hidden" : "h-full w-full"}>
+          {/* Ilha Dinâmica permanece montada no topo central para handoff contínuo com o morph do Hub */}
+          <div
+            className={`h-full w-full transition-opacity ${
+              isHubOpen && !isHubClosing
+                ? "pointer-events-none opacity-0 delay-100 duration-200"
+                : isHubClosing
+                  ? "pointer-events-none opacity-100 delay-200 duration-200"
+                  : "opacity-100 duration-200"
+            }`}
+          >
             <Suspense fallback={null}>
               <DynamicIsland />
             </Suspense>
           </div>
 
-          {/* Hub montado sob demanda dentro da própria janela da Ilha (sem aparecer na barra de tarefas) */}
+          {/* Hub montado sob demanda dentro da própria janela transparente da Ilha (morph contínuo do notch) */}
           {isHubOpen && (
-            <Suspense
-              fallback={
-                <div className="flex h-full w-full items-center justify-center bg-[#09090D] text-xs text-[#8E8EA6]">
-                  Expandindo Sexta-Feira Hub...
-                </div>
-              }
-            >
-              <HubApp
-                initialTab={activeHubTab}
-                isIslandOverlay
-                onCloseToIsland={() => void closeHubToIsland()}
-              />
-            </Suspense>
+            <div className="fixed inset-0 z-40">
+              <Suspense fallback={null}>
+                <HubApp
+                  initialTab={activeHubTab}
+                  isIslandOverlay
+                  onCloseToIsland={() => void closeHubToIsland()}
+                />
+              </Suspense>
+            </div>
           )}
         </main>
       )}

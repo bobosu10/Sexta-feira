@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.25.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`, `v0.24.1` e `v0.25.0` commitadas localmente aguardando push manual)
-- **Última entrega concluída:** **Etapa 24 concluída (`v0.25.0`) — Hub como Expansão em Tela Cheia da Própria Ilha Dinâmica** — o modo Hub agora expande a própria janela `main` da Ilha Dinâmica (`skipTaskbar: true`, `decorations: false`, sem criar item na barra de tarefas do Windows) usando `work_area` do monitor, `HubExpandedState`, `close_hub_to_island`, morph contínuo em `App.tsx`/`HubApp.tsx`, botão **Recolher**, tecla `Esc` e atalho `Ctrl + Shift + Espaço`, desmontando os módulos do Hub ao recolher; validado via `pnpm verify` (24 arquivos / 101 testes Vitest + build + 23 testes Rust).
+- **Versão:** `0.25.1`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`..`v0.25.1` commitadas localmente aguardando push manual)
+- **Última entrega concluída:** **Etapa 24 refinada (`v0.25.1`) — Morph Fluido Ilha ↔ Hub e Alternância Livre entre Apps** — morph GPU contínuo (`clip-path: inset(...)` em `px`) partindo das dimensões reais da Ilha até tela cheia e convergindo para a pílula de retorno (`388×82`), pré-carregamento sem piscar e camada normal (`HWND_NOTOPMOST`, `skipTaskbar: true`) permitindo alternar livremente para Opera/outros apps enquanto o Hub está aberto; `Ctrl + Shift + Espaço` traz o Hub à frente se estiver atrás ou recolhe suavemente se em foco.
 - **Próximo passo exato:** **Etapa 25 — Calendário Físico de Papel + Relógio Digital Empilhado no Cabeçalho e na Agenda (`v0.26.0`)** — substituir data/horário simples no topo de todas as páginas (`ref-15`) pelo widget de **Calendário Físico de Papel** (`ref-16`: argolas metálicas, faixa superior colorida, folha com mês/dia/semana e canto dobrado) + **Relógio Digital Grande empilhado (`HH` / `MM`)** (`ref-17`) ao lado do dia, e aplicar a estética de folha física de calendário na seção **Agenda & Calendário**.
-- **Pendências:** Push manual de `v0.24.0`..`v0.25.0` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Pendências:** Push manual de `v0.24.0`..`v0.25.1` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

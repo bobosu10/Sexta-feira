@@ -312,7 +312,7 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
       () => {
         expect(onCloseToIsland).toHaveBeenCalledTimes(1);
       },
-      { timeout: 1000 }
+      { timeout: 1500 }
     );
 
     // Também recolhe via tecla Esc fora de inputs
@@ -324,7 +324,7 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
       () => {
         expect(onCloseEsc).toHaveBeenCalledTimes(1);
       },
-      { timeout: 1000 }
+      { timeout: 1500 }
     );
   });
 });

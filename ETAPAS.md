@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.25.0`  
+> **Versão atual:** `0.25.1`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -172,10 +172,11 @@
 - [x] Revisão ponta a ponta de todas as telas (Ilha Dinâmica, Login, Briefing Matinal, Central de IA, Chat, Spotify, WhatsApp, E-mail, Estúdio do Mascote, Treinos, Agenda e Financeiro) identificando oportunidades de melhoria de usabilidade, fluidez e detalhes visuais
 - [x] Brainstorming e triagem de novas ideias, atalhos inteligentes e automações proativas da Sexta-Feira com base no uso real do dia a dia e implementação do pacote priorizado antes da `v1.0.0`
 
-## Etapa 24 — Hub como Expansão em Tela Cheia da Própria Ilha Dinâmica (`v0.25.0`) · *Complexidade: Média–Alta*
+## Etapa 24 — Hub como Expansão em Tela Cheia da Própria Ilha Dinâmica (`v0.25.0` → `v0.25.1`) · *Complexidade: Média–Alta*
 - [x] Substituir a abertura de uma janela separada do Hub (que aparece na barra de tarefas do Windows) por uma **expansão fluida em tela cheia da própria Ilha Dinâmica** (`skipTaskbar: true`, `decorations: false`), ocupando a tela inteira sem criar item na barra de tarefas
 - [x] Animar a transição contínua do notch da Ilha para o Hub em tela cheia e o recolhimento suave de volta para a Ilha (via botão dedicado `Recolher para a Ilha`, tecla `Esc` ou atalho global `Ctrl + Shift + Espaço`), preservando `click-through` perfeito quando recolhida e desmontando os módulos do Hub ao recolher para manter baixo consumo de RAM 24/7
 - [x] Integrar System Tray, barra superior da Ilha e navegação interna de abas (`hub:navigate`) diretamente com a expansão em tela cheia da Ilha + testes automatizados (`pnpm verify`)
+- [x] Refinar fluidez da transição (`v0.25.1`): morph GPU contínuo via `clip-path` em `px` partindo das dimensões reais da Ilha até tela cheia e convergindo para a pílula de retorno, além de camada de janela normal (`HWND_NOTOPMOST`) permitindo alternar livremente para Opera ou qualquer outro app enquanto o Hub está aberto
 
 ## Etapa 25 — Calendário Físico de Papel + Relógio Digital Empilhado no Cabeçalho e na Agenda (`v0.26.0`) · *Complexidade: Média*
 - [ ] Substituir o bloco simples de data e horário exibido em todas as páginas (`ref-15-header-data-hora-atual.png`) por um **widget de Calendário Físico de Papel** inspirado em `ref-16-calendario-fisico-papel.png` (argolas metálicas no topo, faixa superior vermelha/temática, folha de papel com mês, dia em destaque, dia da semana e dobra curva realista no canto inferior direito)

@@ -103,6 +103,7 @@ import {
 import { openWhatsAppApp } from "@/lib/whatsapp/whatsappService";
 import { useAuthStore } from "@/stores/authStore";
 import { useEmailStore } from "@/stores/emailStore";
+import { DEFAULT_ISLAND_NOTCH_ORIGIN, useHubOverlayStore } from "@/stores/hubOverlayStore";
 import { useSpotifyStore } from "@/stores/spotifyStore";
 import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
 import { useWhatsAppStore } from "@/stores/whatsappStore";
@@ -141,6 +142,7 @@ export function DynamicIsland() {
   const typingTimeoutRef = useRef<number | null>(null);
   const responseTimeoutRef = useRef<number | null>(null);
   const hubReturnTimeoutRef = useRef<number | null>(null);
+  const hubLaunchTimeoutRef = useRef<number | null>(null);
   const briefingPromptTimeoutRef = useRef<number | null>(null);
   const aiConfigVersionRef = useRef<number>(0);
   const expandedAtRef = useRef<number>(0);
@@ -677,6 +679,7 @@ export function DynamicIsland() {
     return () => {
       if (unlistenReturn) unlistenReturn();
       if (hubReturnTimeoutRef.current) window.clearTimeout(hubReturnTimeoutRef.current);
+      if (hubLaunchTimeoutRef.current) window.clearTimeout(hubLaunchTimeoutRef.current);
     };
   }, [setExpanded]);
 
@@ -733,11 +736,27 @@ export function DynamicIsland() {
 
   const launchHub = async (tabId: HubTabId) => {
     soundEngine.play("open", muted);
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (rect && rect.width > 40 && rect.height > 20) {
+      useHubOverlayStore.getState().setOriginBounds({
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        radius: isExpanded ? 26 : 22,
+      });
+    } else {
+      useHubOverlayStore.getState().setOriginBounds(DEFAULT_ISLAND_NOTCH_ORIGIN);
+    }
+
     try {
       await openHubWindow(tabId);
-      setExpanded(false);
-      setIsSummoned(false);
-      isSummonedRef.current = false;
+      // Pequeno atraso para o morph do Hub já estar cobrindo a superfície antes da Ilha recolher por baixo
+      if (hubLaunchTimeoutRef.current) window.clearTimeout(hubLaunchTimeoutRef.current);
+      hubLaunchTimeoutRef.current = window.setTimeout(() => {
+        hubLaunchTimeoutRef.current = null;
+        setExpanded(false);
+        setIsSummoned(false);
+        isSummonedRef.current = false;
+      }, 140);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       showTransientError(`Erro ao abrir Hub: ${msg}`);

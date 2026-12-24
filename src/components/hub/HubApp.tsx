@@ -46,6 +46,7 @@ import {
 } from "@/lib/tauriBridge";
 import { type AssistantMode, useAssistantStore } from "@/stores/assistantStore";
 import { useAuthStore } from "@/stores/authStore";
+import { useHubOverlayStore } from "@/stores/hubOverlayStore";
 import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
 import { HUB_NAV_ITEMS, HubSidebar } from "./HubSidebar";
 import { ConfiguracoesView, InicioView } from "./HubViews";
@@ -83,6 +84,11 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     clearLastRecoveryKey,
   } = useAuthStore();
   const hydrateMascotAppearance = useMascotCustomizationStore((s) => s.hydrate);
+  const originBounds = useHubOverlayStore((s) => s.originBounds);
+  const [viewportSize, setViewportSize] = useState(() => ({
+    width: typeof window !== "undefined" ? window.innerWidth || 1280 : 1280,
+    height: typeof window !== "undefined" ? window.innerHeight || 720 : 720,
+  }));
   const [recoveryCopied, setRecoveryCopied] = useState(false);
   const [showManualAuth, setShowManualAuth] = useState(false);
   const [activeTab, setActiveTab] = useState<HubTabId>(initialTab);
@@ -194,16 +200,28 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
   }, []);
 
   useEffect(() => {
+    const syncViewport = () => {
+      setViewportSize({
+        width: window.innerWidth || 1280,
+        height: window.innerHeight || 720,
+      });
+    };
+    window.addEventListener("resize", syncViewport);
+    return () => window.removeEventListener("resize", syncViewport);
+  }, []);
+
+  useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
 
   const handleCollapseToIsland = useCallback(() => {
     if (!onCloseToIsland || isClosing) return;
     setIsClosing(true);
+    useHubOverlayStore.getState().setHubClosing(true);
     soundEngine.play("close", useAssistantStore.getState().muted);
     window.setTimeout(() => {
       onCloseToIsland();
-    }, 215);
+    }, 510);
   }, [isClosing, onCloseToIsland]);
 
   // Escuta comandos de navegacao e fechamento animado vindos da Ilha/Tauri
@@ -617,28 +635,90 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     soundEngine.play("close", muted);
   };
 
+  // Morph GPU contínuo com unidades px idênticas (garante interpolação 60fps real no Framer Motion)
+  const originHalfW = Math.max(0, Math.round((viewportSize.width - originBounds.width) / 2));
+  const originBottom = Math.max(0, Math.round(viewportSize.height - originBounds.height));
+  const originClip = `inset(0px ${originHalfW}px ${originBottom}px ${originHalfW}px round 0px 0px ${originBounds.radius}px ${originBounds.radius}px)`;
+
+  // Ao recolher, converge exatamente para a pílula de retorno da Ilha (388x82px, radius 26px) que depois encolhe com spring até o notch
+  const returnPillHalfW = Math.max(0, Math.round((viewportSize.width - 388) / 2));
+  const returnPillBottom = Math.max(0, Math.round(viewportSize.height - 82));
+  const notchReturnClip = `inset(0px ${returnPillHalfW}px ${returnPillBottom}px ${returnPillHalfW}px round 0px 0px 26px 26px)`;
+  const fullExpandedClip = "inset(0px 0px 0px 0px round 0px 0px 0px 0px)";
+
+  const overlayShellMotion = {
+    initial: isIslandOverlay
+      ? {
+          clipPath: originClip,
+          backgroundColor: "#040406",
+          opacity: 0.98,
+        }
+      : { opacity: 0.92, scale: 0.985, y: -6 },
+    animate: isIslandOverlay
+      ? isClosing
+        ? {
+            clipPath: notchReturnClip,
+            backgroundColor: "#040406",
+            opacity: 0.98,
+          }
+        : {
+            clipPath: fullExpandedClip,
+            backgroundColor: "#09090D",
+            opacity: 1,
+          }
+      : isClosing
+        ? { opacity: 0, scale: 0.84, y: -44, borderRadius: 28 }
+        : { opacity: 1, scale: 1, y: 0, borderRadius: 0 },
+    transition: isIslandOverlay
+      ? isClosing
+        ? { duration: 0.48, ease: [0.22, 1, 0.36, 1] as const }
+        : { duration: 0.56, ease: [0.16, 1, 0.3, 1] as const }
+      : { duration: 0.24, ease: [0.32, 0.72, 0, 1] as const },
+  };
+
+  const innerContentMotion = {
+    initial: isIslandOverlay ? { opacity: 0, y: -14, scale: 0.985 } : false,
+    animate: isIslandOverlay
+      ? isClosing
+        ? { opacity: 0, y: -16, scale: 0.98 }
+        : { opacity: 1, y: 0, scale: 1 }
+      : undefined,
+    transition: isClosing
+      ? { duration: 0.2, ease: [0.4, 0, 1, 1] as const }
+      : { duration: 0.4, delay: 0.14, ease: [0.16, 1, 0.3, 1] as const },
+  };
+
   if (authStatus === "unauthenticated" || showManualAuth) {
     return (
-      <div className="relative h-full w-full">
-        {isIslandOverlay && onCloseToIsland && (
-          <button
-            type="button"
-            onClick={handleCollapseToIsland}
-            data-testid="hub-collapse-to-island-button"
-            aria-label="Recolher para a Ilha"
-            className="fixed right-5 top-5 z-50 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-white/[0.08] px-3.5 text-[12px] font-medium text-white/80 backdrop-blur-md transition-colors hover:bg-white/[0.15] hover:text-white"
-          >
-            <Minimize2 className="h-3.5 w-3.5" />
-            <span>Recolher para a Ilha</span>
-          </button>
-        )}
-        <AuthScreen
-          onAuthenticated={() => {
-            setShowManualAuth(false);
-            void refreshData();
-          }}
-        />
-      </div>
+      <motion.div
+        data-testid="hub-root-shell"
+        data-closing={isClosing ? "true" : "false"}
+        data-island-overlay={isIslandOverlay ? "true" : "false"}
+        {...overlayShellMotion}
+        style={{ transformOrigin: "50% 0%", willChange: "clip-path, opacity" }}
+        className="relative h-full w-full overflow-hidden bg-[#09090D]"
+      >
+        <motion.div {...innerContentMotion} className="relative h-full w-full">
+          {isIslandOverlay && onCloseToIsland && (
+            <button
+              type="button"
+              onClick={handleCollapseToIsland}
+              data-testid="hub-collapse-to-island-button"
+              aria-label="Recolher para a Ilha"
+              className="fixed right-5 top-5 z-50 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-white/[0.08] px-3.5 text-[12px] font-medium text-white/80 backdrop-blur-md transition-colors hover:bg-white/[0.15] hover:text-white"
+            >
+              <Minimize2 className="h-3.5 w-3.5" />
+              <span>Recolher para a Ilha</span>
+            </button>
+          )}
+          <AuthScreen
+            onAuthenticated={() => {
+              setShowManualAuth(false);
+              void refreshData();
+            }}
+          />
+        </motion.div>
+      </motion.div>
     );
   }
 
@@ -647,20 +727,14 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
       data-testid="hub-root-shell"
       data-closing={isClosing ? "true" : "false"}
       data-island-overlay={isIslandOverlay ? "true" : "false"}
-      initial={
-        isIslandOverlay
-          ? { opacity: 0.72, scale: 0.36, y: -26, borderRadius: 34 }
-          : { opacity: 0.92, scale: 0.985, y: -6, borderRadius: 0 }
-      }
-      animate={
-        isClosing
-          ? { opacity: 0, scale: 0.32, y: -38, borderRadius: 34 }
-          : { opacity: 1, scale: 1, y: 0, borderRadius: 0 }
-      }
-      transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
-      style={{ transformOrigin: "50% 0%" }}
+      {...overlayShellMotion}
+      style={{ transformOrigin: "50% 0%", willChange: "clip-path, opacity" }}
       className="flex h-full w-full overflow-hidden bg-[#09090D] text-[#F4F4F8]"
     >
+      <motion.div
+        {...innerContentMotion}
+        className="flex h-full w-full overflow-hidden"
+      >
       <HubSidebar
         activeTab={activeTab}
         collapsed={collapsed}
@@ -815,6 +889,7 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
           </AnimatePresence>
         </main>
       </div>
+      </motion.div>
     </motion.div>
   );
 }
