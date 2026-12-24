@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { HubTabId } from "@/lib/tauriBridge";
+import type { HubExpandViewport, HubTabId } from "@/lib/tauriBridge";
 
 export interface HubMorphOrigin {
   width: number;
@@ -18,9 +18,14 @@ interface HubOverlayStoreState {
   isHubClosing: boolean;
   activeHubTab: HubTabId;
   originBounds: HubMorphOrigin;
+  restingTargetBounds: HubMorphOrigin;
+  targetViewport: HubExpandViewport | null;
+  skipNextReturnBanner: boolean;
   setOriginBounds: (bounds: HubMorphOrigin) => void;
+  setRestingTargetBounds: (bounds: HubMorphOrigin) => void;
   setHubClosing: (closing: boolean) => void;
-  openHubOverlay: (tab?: HubTabId) => void;
+  setSkipNextReturnBanner: (skip: boolean) => void;
+  openHubOverlay: (tab?: HubTabId, viewport?: HubExpandViewport) => void;
   closeHubOverlay: () => void;
 }
 
@@ -29,18 +34,25 @@ export const useHubOverlayStore = create<HubOverlayStoreState>((set) => ({
   isHubClosing: false,
   activeHubTab: "inicio",
   originBounds: DEFAULT_ISLAND_NOTCH_ORIGIN,
+  restingTargetBounds: DEFAULT_ISLAND_NOTCH_ORIGIN,
+  targetViewport: null,
+  skipNextReturnBanner: false,
   setOriginBounds: (bounds) => set({ originBounds: bounds }),
+  setRestingTargetBounds: (bounds) => set({ restingTargetBounds: bounds }),
   setHubClosing: (closing) => set({ isHubClosing: closing }),
-  openHubOverlay: (tab = "inicio") =>
+  setSkipNextReturnBanner: (skip) => set({ skipNextReturnBanner: skip }),
+  openHubOverlay: (tab = "inicio", viewport) =>
     set({
       isHubOpen: true,
       isHubClosing: false,
       activeHubTab: tab,
+      targetViewport: viewport ?? null,
     }),
   closeHubOverlay: () =>
     set({
       isHubOpen: false,
       isHubClosing: false,
+      targetViewport: null,
       originBounds: DEFAULT_ISLAND_NOTCH_ORIGIN,
     }),
 }));

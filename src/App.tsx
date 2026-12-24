@@ -57,8 +57,8 @@ export default function App() {
   useEffect(() => {
     if (isLegacyHubUrl) return;
     let unlisten: (() => void) | null = null;
-    void onHubExpand((tab) => {
-      openHubOverlay(parseHubTab(tab));
+    void onHubExpand((tab, targetViewport) => {
+      openHubOverlay(parseHubTab(tab), targetViewport);
     }).then((fn) => {
       unlisten = fn;
     });
@@ -87,14 +87,14 @@ export default function App() {
               : "bg-[radial-gradient(ellipse_at_top,_#171426_0%,_#09090D_62%)]"
           }`}
         >
-          {/* Ilha Dinâmica permanece montada no topo central para handoff contínuo com o morph do Hub */}
+          {/* Ilha Dinâmica permanece visível durante o frame de preparação do WebView2 e reaparece exatamente sob a pílula no recolhimento */}
           <div
             className={`h-full w-full transition-opacity ${
               isHubOpen && !isHubClosing
-                ? "pointer-events-none opacity-0 delay-100 duration-200"
+                ? "pointer-events-none opacity-0 delay-[220ms] duration-200"
                 : isHubClosing
-                  ? "pointer-events-none opacity-100 delay-200 duration-200"
-                  : "opacity-100 duration-200"
+                  ? "pointer-events-none opacity-100 delay-[300ms] duration-[220ms]"
+                  : "opacity-100 duration-150"
             }`}
           >
             <Suspense fallback={null}>

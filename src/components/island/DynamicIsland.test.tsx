@@ -519,6 +519,37 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     expect(mockSetIslandLayer).toHaveBeenLastCalledWith(false, false);
   });
 
+  it("ao recolher do Hub enquanto há música tocando, mantém diretamente o modo música sem piscar a Sexta-Feira", () => {
+    useSpotifyStore.setState({
+      playback: {
+        ...EMPTY_SPOTIFY_PLAYBACK,
+        available: true,
+        source: "spotify-api",
+        isSpotifyApp: true,
+        sourceAppLabel: "Spotify Desktop",
+        isPlaying: true,
+        title: "Blinding Lights",
+        artist: "The Weeknd",
+        album: "After Hours",
+        artworkUrl: null,
+        durationMs: 200_000,
+        progressMs: 42_000,
+        syncedAtMs: Date.now(),
+      },
+    });
+    render(<DynamicIsland />);
+
+    expect(screen.getByTestId("island-compact-spotify")).toBeInTheDocument();
+
+    act(() => {
+      hubReturnedCallback?.();
+    });
+
+    // Continua diretamente no modo música compacto, sem alternar para o banner intermediário da Sexta-Feira
+    expect(screen.queryByTestId("island-hub-returning")).not.toBeInTheDocument();
+    expect(screen.getByTestId("island-compact-spotify")).toBeInTheDocument();
+  });
+
   it("não prende erro temporário em amarelo/Lembrete e limpa automaticamente ao abrir ou fechar", async () => {
     const user = userEvent.setup();
     // Simula estado de alerta temporário sem lembrete real da Agenda

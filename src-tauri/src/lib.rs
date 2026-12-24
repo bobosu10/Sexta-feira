@@ -29,8 +29,8 @@ use windows::Win32::{
             AllowSetForegroundWindow, BringWindowToTop, GetForegroundWindow, GetMessageW,
             GetWindowLongW, GetWindowThreadProcessId, SetForegroundWindow, SetWindowPos,
             ShowWindow, ASFW_ANY, GWL_EXSTYLE, HWND_BOTTOM, HWND_NOTOPMOST, HWND_TOPMOST, MSG,
-            SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_SHOW, WM_HOTKEY,
-            WS_EX_TOPMOST,
+            SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SW_SHOW,
+            WM_HOTKEY, WS_EX_TOPMOST,
         },
     },
 };
@@ -471,6 +471,41 @@ fn update_island_hitbox(
     }
 }
 
+/// Move e redimensiona a janela atomicamente em um único frame do compositor DWM no Windows,
+/// evitando qualquer deslocamento ou flash de 1 frame entre set_size e set_position.
+#[cfg(windows)]
+fn set_window_rect_atomic(window: &WebviewWindow, x: i32, y: i32, width: i32, height: i32) {
+    if let Ok(raw_hwnd) = window.hwnd() {
+        let hwnd = HWND(raw_hwnd.0);
+        unsafe {
+            let _ = SetWindowPos(
+                hwnd,
+                None,
+                x,
+                y,
+                width.max(1),
+                height.max(1),
+                SWP_NOZORDER | SWP_NOACTIVATE,
+            );
+        }
+        return;
+    }
+    let _ = window.set_position(Position::Physical(PhysicalPosition::new(x, y)));
+    let _ = window.set_size(Size::Physical(PhysicalSize::new(
+        width.max(1) as u32,
+        height.max(1) as u32,
+    )));
+}
+
+#[cfg(not(windows))]
+fn set_window_rect_atomic(window: &WebviewWindow, x: i32, y: i32, width: i32, height: i32) {
+    let _ = window.set_position(Position::Physical(PhysicalPosition::new(x, y)));
+    let _ = window.set_size(Size::Physical(PhysicalSize::new(
+        width.max(1) as u32,
+        height.max(1) as u32,
+    )));
+}
+
 /// Expande a própria janela da Ilha Dinâmica (`main`, skipTaskbar=true, decorations=false)
 /// para tela cheia no monitor atual, sem abrir janela separada na barra de tarefas do Windows.
 fn open_or_focus_hub(app: &AppHandle, tab: Option<&str>) -> Result<(), String> {
@@ -498,6 +533,10 @@ fn open_or_focus_hub(app: &AppHandle, tab: Option<&str>) -> Result<(), String> {
             .flatten()
             .or_else(|| island.primary_monitor().ok().flatten());
 
+        let scale = island.scale_factor().unwrap_or(1.0).max(0.5);
+        let mut logical_w: f64 = 1280.0;
+        let mut logical_h: f64 = 720.0;
+
         if let Some(mon) = monitor {
             let work = mon.work_area();
             let bounds = compute_hub_fullscreen_bounds(
@@ -506,13 +545,15 @@ fn open_or_focus_hub(app: &AppHandle, tab: Option<&str>) -> Result<(), String> {
                 work.size.width,
                 work.size.height,
             );
-            let _ = island.set_size(Size::Physical(PhysicalSize::new(
-                bounds.width,
-                bounds.height,
-            )));
-            let _ = island.set_position(Position::Physical(PhysicalPosition::new(
-                bounds.x, bounds.y,
-            )));
+            logical_w = (bounds.width as f64 / scale).round();
+            logical_h = (bounds.height as f64 / scale).round();
+            set_window_rect_atomic(
+                &island,
+                bounds.x,
+                bounds.y,
+                bounds.width as i32,
+                bounds.height as i32,
+            );
         }
 
         if let Some(click_state) = app_for_main.try_state::<ClickThroughState>() {
@@ -523,7 +564,14 @@ fn open_or_focus_hub(app: &AppHandle, tab: Option<&str>) -> Result<(), String> {
             let _ = island.set_focus();
         }
 
-        let _ = app_for_main.emit("hub:expand", safe_tab);
+        let _ = app_for_main.emit(
+            "hub:expand",
+            serde_json::json!({
+                "tab": safe_tab,
+                "width": logical_w,
+                "height": logical_h,
+            }),
+        );
         let _ = app_for_main.emit("hub:navigate", safe_tab);
     })
     .map_err(|err| err.to_string())
@@ -537,11 +585,28 @@ fn collapse_hub_back_to_island(app: &AppHandle) -> Result<(), String> {
         }
         if let Some(island) = app_for_main.get_webview_window("main") {
             let _ = island.set_skip_taskbar(true);
-            let _ = island.set_size(Size::Logical(LogicalSize::new(
-                ISLAND_WINDOW_WIDTH,
-                ISLAND_WINDOW_HEIGHT,
-            )));
-            position_island_top_center(&island);
+            let monitor = island
+                .current_monitor()
+                .ok()
+                .flatten()
+                .or_else(|| island.primary_monitor().ok().flatten());
+            let scale = island.scale_factor().unwrap_or(1.0).max(0.5);
+            let phys_w = (ISLAND_WINDOW_WIDTH * scale).round() as i32;
+            let phys_h = (ISLAND_WINDOW_HEIGHT * scale).round() as i32;
+
+            if let Some(mon) = monitor {
+                let work = mon.work_area();
+                let target_x = work.position.x + ((work.size.width as i32 - phys_w) / 2);
+                let target_y = work.position.y;
+                set_window_rect_atomic(&island, target_x, target_y, phys_w, phys_h);
+            } else {
+                let _ = island.set_size(Size::Logical(LogicalSize::new(
+                    ISLAND_WINDOW_WIDTH,
+                    ISLAND_WINDOW_HEIGHT,
+                )));
+                position_island_top_center(&island);
+            }
+
             if let Some(click_state) = app_for_main.try_state::<ClickThroughState>() {
                 let _ = apply_island_layer_native(&island, &click_state.0, false, false);
             }

@@ -166,11 +166,42 @@ export async function onHubClosing(handler: () => void): Promise<UnlistenFn | nu
   }
 }
 
-export async function onHubExpand(handler: (tab: HubTabId) => void): Promise<UnlistenFn | null> {
+export interface HubExpandViewport {
+  width: number;
+  height: number;
+}
+
+type HubExpandEventPayload =
+  | HubTabId
+  | {
+      tab?: HubTabId;
+      width?: number;
+      height?: number;
+    };
+
+export async function onHubExpand(
+  handler: (tab: HubTabId, targetViewport?: HubExpandViewport) => void
+): Promise<UnlistenFn | null> {
   if (!isTauriRuntime()) return null;
   try {
-    return await listen<HubTabId>("hub:expand", (event) => {
-      handler(event.payload ?? "inicio");
+    return await listen<HubExpandEventPayload>("hub:expand", (event) => {
+      const payload = event.payload;
+      if (typeof payload === "string") {
+        handler(payload);
+        return;
+      }
+      if (payload && typeof payload === "object") {
+        const viewport =
+          typeof payload.width === "number" &&
+          typeof payload.height === "number" &&
+          payload.width > 0 &&
+          payload.height > 0
+            ? { width: payload.width, height: payload.height }
+            : undefined;
+        handler(payload.tab ?? "inicio", viewport);
+        return;
+      }
+      handler("inicio");
     });
   } catch {
     return null;

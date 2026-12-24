@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.25.2] - 2026-12-24
+
+### Corrigido & Refinado — Zero Flash na Abertura do Hub e Recolhimento Direto para Música/Repouso
+- **Eliminação completa do glitch/pisca de 1 frame ao abrir o Hub (`src-tauri/src/lib.rs`, `src/lib/tauriBridge.ts`, `src/components/hub/HubApp.tsx`):**
+  - Adicionado `set_window_rect_atomic` usando uma única chamada Win32 `SetWindowPos` para mover e redimensionar a janela em um único frame do compositor DWM (tanto ao expandir quanto ao recolher).
+  - O evento `hub:expand` agora envia as dimensões lógicas alvo da área útil do monitor e o `HubApp` aguarda o viewport do WebView2 estabilizar (invisível enquanto a Ilha permanece intacta no topo) antes de iniciar o morph `clip-path`, eliminando o flash em tela cheia.
+- **Recolhimento contínuo sem troca brusca para o modo música (`src/stores/hubOverlayStore.ts`, `src/App.tsx`, `src/components/island/DynamicIsland.tsx`, `src/components/hub/HubApp.tsx`):**
+  - A `DynamicIsland` sincroniza o tamanho real da pílula de repouso (`236×48` com música tocando no Spotify, `310×48` com timer, `332×48` em alerta ou `264×48` padrão) para que o Hub contraia diretamente até as dimensões exatas da pílula ativa, com cross-fade suave no final (`0.56s`–`0.62s`).
+  - Removido o desvio intermediário pelo banner da Sexta-Feira (`388×82`) ao recolher com música tocando ou durante o morph interno da Ilha, garantindo transição direta e fluida para o modo música compacto (+ teste automatizado em `DynamicIsland.test.tsx`).
+
+---
+
 ## [0.25.1] - 2026-12-24
 
 ### Corrigido & Refinado — Fluidez do Morph Ilha ↔ Hub e Alternância Livre entre Aplicativos

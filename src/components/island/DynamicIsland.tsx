@@ -659,6 +659,23 @@ export function DynamicIsland() {
     };
   }, [isExpanded, isSummoned, handleClose]);
 
+  // Sincroniza o tamanho exato da pílula de repouso (música 236x48, timer 310x48, alerta 332x48 ou padrão 264x48)
+  // para que o recolhimento do Hub morph-converja diretamente para o estado real da Ilha sem troca brusca
+  useEffect(() => {
+    const restingWidth = hasActiveAlert
+      ? 332
+      : hasActiveTimer
+        ? 310
+        : showAppleCompactMusic
+          ? 236
+          : 264;
+    useHubOverlayStore.getState().setRestingTargetBounds({
+      width: restingWidth,
+      height: 48,
+      radius: 22,
+    });
+  }, [hasActiveAlert, hasActiveTimer, showAppleCompactMusic]);
+
   // Animação fluida de retorno quando o Hub em Tela Cheia é fechado
   useEffect(() => {
     let unlistenReturn: (() => void) | null = null;
@@ -667,6 +684,22 @@ export function DynamicIsland() {
       setIsSummoned(false);
       isSummonedRef.current = false;
       setExpanded(false);
+
+      const overlayState = useHubOverlayStore.getState();
+      const playbackNow = useSpotifyStore.getState().playback;
+      const musicActiveNow =
+        Boolean(playbackNow.available && playbackNow.isPlaying) &&
+        useAgendaAlertStore.getState().activeAlert === null &&
+        useWorkoutTimerStore.getState().timer.status === "idle";
+
+      // Quando o Hub já fez o morph contínuo direto para a pílula real (ou há música tocando),
+      // não interrompe com o banner intermediário da Sexta-Feira — mantém a pílula final fluida e intacta
+      if (overlayState.skipNextReturnBanner || musicActiveNow) {
+        overlayState.setSkipNextReturnBanner(false);
+        setIsHubReturning(false);
+        return;
+      }
+
       setIsHubReturning(true);
       if (hubReturnTimeoutRef.current) window.clearTimeout(hubReturnTimeoutRef.current);
       hubReturnTimeoutRef.current = window.setTimeout(() => {
@@ -749,14 +782,14 @@ export function DynamicIsland() {
 
     try {
       await openHubWindow(tabId);
-      // Pequeno atraso para o morph do Hub já estar cobrindo a superfície antes da Ilha recolher por baixo
+      // Aguarda o morph do Hub já estar cobrindo a superfície antes da Ilha recolher silenciosamente por baixo
       if (hubLaunchTimeoutRef.current) window.clearTimeout(hubLaunchTimeoutRef.current);
       hubLaunchTimeoutRef.current = window.setTimeout(() => {
         hubLaunchTimeoutRef.current = null;
         setExpanded(false);
         setIsSummoned(false);
         isSummonedRef.current = false;
-      }, 140);
+      }, 260);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       showTransientError(`Erro ao abrir Hub: ${msg}`);
