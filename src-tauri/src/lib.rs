@@ -9,8 +9,8 @@ use std::time::Duration;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{
-    AppHandle, Emitter, Manager, PhysicalPosition, Position, State, Theme, WebviewUrl,
-    WebviewWindow, WebviewWindowBuilder,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Position, Size,
+    State, WebviewWindow,
 };
 #[cfg(not(windows))]
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
@@ -44,8 +44,31 @@ struct IslandHitbox {
 }
 
 const ISLAND_WINDOW_WIDTH: f64 = 640.0;
+const ISLAND_WINDOW_HEIGHT: f64 = 620.0;
 const ISLAND_DEFAULT_WIDTH: f64 = 264.0;
 const ISLAND_DEFAULT_TOP: f64 = 0.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct HubFullscreenBounds {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+fn compute_hub_fullscreen_bounds(
+    mon_x: i32,
+    mon_y: i32,
+    mon_w: u32,
+    mon_h: u32,
+) -> HubFullscreenBounds {
+    HubFullscreenBounds {
+        x: mon_x,
+        y: mon_y,
+        width: mon_w.max(960),
+        height: mon_h.max(600),
+    }
+}
 
 fn resolve_island_layer_flags(on_top: bool) -> (bool, bool) {
     // Retorna (always_on_top, always_on_bottom) garantindo exclusao mutua
@@ -70,6 +93,8 @@ impl Default for IslandHitbox {
 struct HitboxState(Arc<Mutex<IslandHitbox>>);
 
 struct ClickThroughState(Arc<AtomicBool>);
+
+struct HubExpandedState(Arc<AtomicBool>);
 
 struct ActiveShortcutState(Arc<Mutex<String>>);
 
@@ -300,6 +325,12 @@ fn summon_or_dismiss_island(app: &AppHandle, click_through_flag: &Arc<AtomicBool
     let app_for_main = app.clone();
     let click_flag = Arc::clone(click_through_flag);
     let _ = app.run_on_main_thread(move || {
+        if let Some(hub_state) = app_for_main.try_state::<HubExpandedState>() {
+            if hub_state.0.load(Ordering::SeqCst) {
+                let _ = app_for_main.emit("hub:collapse-request", ());
+                return;
+            }
+        }
         if let Some(island) = app_for_main.get_webview_window("main") {
             let already_front = is_island_front_and_focused(&island);
             if already_front {
@@ -317,9 +348,14 @@ fn summon_or_dismiss_island(app: &AppHandle, click_through_flag: &Arc<AtomicBool
 fn set_island_layer(
     window: WebviewWindow,
     click_state: State<'_, ClickThroughState>,
+    hub_state: State<'_, HubExpandedState>,
     on_top: bool,
     focus: bool,
 ) -> Result<(), String> {
+    // Enquanto o Hub está expandido em tela cheia na Ilha, nunca rebaixa a janela para trás
+    if hub_state.0.load(Ordering::SeqCst) && !on_top {
+        return Ok(());
+    }
     let (always_on_top, _) = resolve_island_layer_flags(on_top);
     apply_island_layer_native(&window, &click_state.0, always_on_top, focus)
 }
@@ -345,58 +381,94 @@ fn update_island_hitbox(
     }
 }
 
+/// Expande a própria janela da Ilha Dinâmica (`main`, skipTaskbar=true, decorations=false)
+/// para tela cheia no monitor atual, sem abrir janela separada na barra de tarefas do Windows.
 fn open_or_focus_hub(app: &AppHandle, tab: Option<&str>) -> Result<(), String> {
     let safe_tab = normalize_hub_tab(tab);
+    let app_for_main = app.clone();
 
-    if let Some(existing) = app.get_webview_window("hub") {
-        let _ = existing.unminimize();
-        let _ = existing.show();
-        let _ = existing.set_focus();
-        let _ = existing.emit("hub:navigate", safe_tab);
-        return Ok(());
-    }
+    app.run_on_main_thread(move || {
+        let Some(island) = app_for_main.get_webview_window("main") else {
+            return;
+        };
 
-    let url = format!("index.html?window=hub&tab={safe_tab}");
-    let hub_window = WebviewWindowBuilder::new(app, "hub", WebviewUrl::App(url.into()))
-        .title("Sexta-Feira — Hub")
-        .inner_size(1240.0, 800.0)
-        .min_inner_size(960.0, 640.0)
-        .maximized(true)
-        .resizable(true)
-        .decorations(true)
-        .theme(Some(Theme::Dark))
-        .center()
-        .build()
-        .map_err(|err| err.to_string())?;
-
-    // Intercepta o fechamento do Hub para executar animacao fluida de retorno para a Ilha
-    let closing_flag = Arc::new(AtomicBool::new(false));
-    let hub_handle = hub_window.clone();
-    let app_handle = app.clone();
-    hub_window.on_window_event(move |event| {
-        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-            if !closing_flag.swap(true, Ordering::SeqCst) {
-                api.prevent_close();
-                let _ = hub_handle.emit("hub:closing", ());
-                let win_to_destroy = hub_handle.clone();
-                let app_to_notify = app_handle.clone();
-                tauri::async_runtime::spawn(async move {
-                    std::thread::sleep(Duration::from_millis(235));
-                    let _ = app_to_notify.emit("island:hub-returned", ());
-                    let _ = win_to_destroy.destroy();
-                });
-            }
+        if let Some(hub_state) = app_for_main.try_state::<HubExpandedState>() {
+            hub_state.0.store(true, Ordering::SeqCst);
         }
-    });
 
-    let _ = hub_window.set_focus();
-    Ok(())
+        let _ = island.set_skip_taskbar(true);
+        let _ = island.set_ignore_cursor_events(false);
+        if let Some(click_state) = app_for_main.try_state::<ClickThroughState>() {
+            click_state.0.store(false, Ordering::SeqCst);
+        }
+
+        let monitor = island
+            .current_monitor()
+            .ok()
+            .flatten()
+            .or_else(|| island.primary_monitor().ok().flatten());
+
+        if let Some(mon) = monitor {
+            let work = mon.work_area();
+            let bounds = compute_hub_fullscreen_bounds(
+                work.position.x,
+                work.position.y,
+                work.size.width,
+                work.size.height,
+            );
+            let _ = island.set_size(Size::Physical(PhysicalSize::new(
+                bounds.width,
+                bounds.height,
+            )));
+            let _ = island.set_position(Position::Physical(PhysicalPosition::new(
+                bounds.x, bounds.y,
+            )));
+        }
+
+        if let Some(click_state) = app_for_main.try_state::<ClickThroughState>() {
+            let _ = apply_island_layer_native(&island, &click_state.0, true, true);
+        } else {
+            let _ = island.show();
+            let _ = island.set_focus();
+        }
+
+        let _ = app_for_main.emit("hub:expand", safe_tab);
+        let _ = app_for_main.emit("hub:navigate", safe_tab);
+    })
+    .map_err(|err| err.to_string())
 }
 
-// IMPORTANTE: async fn evita deadlock do WebView2 na thread principal do Windows ao criar janelas
+fn collapse_hub_back_to_island(app: &AppHandle) -> Result<(), String> {
+    let app_for_main = app.clone();
+    app.run_on_main_thread(move || {
+        if let Some(hub_state) = app_for_main.try_state::<HubExpandedState>() {
+            hub_state.0.store(false, Ordering::SeqCst);
+        }
+        if let Some(island) = app_for_main.get_webview_window("main") {
+            let _ = island.set_skip_taskbar(true);
+            let _ = island.set_size(Size::Logical(LogicalSize::new(
+                ISLAND_WINDOW_WIDTH,
+                ISLAND_WINDOW_HEIGHT,
+            )));
+            position_island_top_center(&island);
+            if let Some(click_state) = app_for_main.try_state::<ClickThroughState>() {
+                let _ = apply_island_layer_native(&island, &click_state.0, false, false);
+            }
+        }
+        let _ = app_for_main.emit("island:hub-returned", ());
+    })
+    .map_err(|err| err.to_string())
+}
+
+// IMPORTANTE: async fn evita deadlock do WebView2 na thread principal do Windows
 #[tauri::command]
 async fn open_hub_window(app: AppHandle, tab: Option<String>) -> Result<(), String> {
     open_or_focus_hub(&app, tab.as_deref())
+}
+
+#[tauri::command]
+async fn close_hub_to_island(app: AppHandle) -> Result<(), String> {
+    collapse_hub_back_to_island(&app)
 }
 
 fn position_island_top_center(window: &WebviewWindow) {
@@ -418,10 +490,21 @@ fn spawn_click_through_watcher(
     window: WebviewWindow,
     hitbox: Arc<Mutex<IslandHitbox>>,
     click_through_flag: Arc<AtomicBool>,
+    hub_expanded_flag: Arc<AtomicBool>,
 ) {
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(Duration::from_millis(35));
+
+            // Quando o Hub está expandido em tela cheia na Ilha, toda a tela deve receber cliques
+            if hub_expanded_flag.load(Ordering::SeqCst) {
+                if click_through_flag.load(Ordering::SeqCst)
+                    && window.set_ignore_cursor_events(false).is_ok()
+                {
+                    click_through_flag.store(false, Ordering::SeqCst);
+                }
+                continue;
+            }
 
             let scale = window.scale_factor().unwrap_or(1.0);
             let Ok(cursor) = window.cursor_position() else {
@@ -1251,12 +1334,16 @@ pub fn run() {
     let watcher_click = Arc::clone(&click_through_arc);
     let hotkey_click = Arc::clone(&click_through_arc);
     let tray_click = Arc::clone(&click_through_arc);
+    let hub_expanded_arc = Arc::new(AtomicBool::new(false));
+    let watcher_hub = Arc::clone(&hub_expanded_arc);
+    let blur_hub = Arc::clone(&hub_expanded_arc);
     let active_shortcut_arc = Arc::new(Mutex::new("Ctrl+Shift+Espaço".to_string()));
     let setup_shortcut_arc = Arc::clone(&active_shortcut_arc);
 
     tauri::Builder::default()
         .manage(HitboxState(hitbox_arc))
         .manage(ClickThroughState(click_through_arc))
+        .manage(HubExpandedState(hub_expanded_arc))
         .manage(ActiveShortcutState(active_shortcut_arc))
         .manage(spotify::SpotifyOAuthCancelState(Arc::new(AtomicBool::new(
             false,
@@ -1301,15 +1388,19 @@ pub fn run() {
                     });
                 }
 
-                // Notifica o frontend ao perder foco (clicar fora da Ilha fecha o modo chat automaticamente)
+                // Notifica o frontend ao perder foco (clicar fora da Ilha fecha o modo chat automaticamente;
+                // ignorado enquanto o Hub estiver expandido em tela cheia)
                 let blur_handle = island.clone();
+                let blur_hub_flag = Arc::clone(&blur_hub);
                 island.on_window_event(move |event| {
                     if let tauri::WindowEvent::Focused(false) = event {
-                        let _ = blur_handle.emit("island:blur", ());
+                        if !blur_hub_flag.load(Ordering::SeqCst) {
+                            let _ = blur_handle.emit("island:blur", ());
+                        }
                     }
                 });
 
-                spawn_click_through_watcher(island, watcher_hitbox, watcher_click);
+                spawn_click_through_watcher(island, watcher_hitbox, watcher_click, watcher_hub);
             }
 
             // No Windows usa thread dedicada Win32 RegisterHotKey + GetMessageW sem bloquear o startup
@@ -1380,6 +1471,7 @@ pub fn run() {
             set_island_layer,
             update_island_hitbox,
             open_hub_window,
+            close_hub_to_island,
             autostart::get_autostart_status,
             autostart::set_autostart_enabled,
             email::email_oauth_listen,
@@ -1478,6 +1570,25 @@ mod tests {
             assert_eq!(candidates.len(), 3);
             assert_eq!(candidates[0].1, "Ctrl+Shift+Espaço");
         }
+    }
+
+    #[test]
+    fn computes_hub_fullscreen_bounds_from_monitor_work_area() {
+        let b = compute_hub_fullscreen_bounds(0, 0, 1920, 1040);
+        assert_eq!(
+            b,
+            HubFullscreenBounds {
+                x: 0,
+                y: 0,
+                width: 1920,
+                height: 1040
+            }
+        );
+        // Garante limites mínimos seguros em monitores ou ambientes pequenos
+        let small = compute_hub_fullscreen_bounds(1920, 0, 640, 480);
+        assert_eq!(small.x, 1920);
+        assert_eq!(small.width, 960);
+        assert_eq!(small.height, 600);
     }
 
     #[test]

@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.24.1`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0` e `v0.24.1` commitadas localmente aguardando push manual)
-- **Última entrega concluída:** **Etapa 23 concluída (`v0.24.0`) + Roadmap atualizado (`v0.24.1`)** — página **Início** em Bento Grid editorial (`InicioBentoDashboard.tsx` + `quickNotesDb.ts`), **Agenda** com feriados BR/legenda/Lista (`AgendaCalendar.tsx`), novas referências visuais (`ref-15..17`) e inclusão das Etapas 24 (Hub como expansão tela cheia da Ilha sem barra de tarefas) e 25 (Calendário Físico de Papel + Relógio Digital Empilhado no cabeçalho e Agenda).
-- **Próximo passo exato:** **Etapa 24 — Hub como Expansão em Tela Cheia da Própria Ilha Dinâmica (`v0.25.0`)** — transformar o modo Hub em uma expansão em tela cheia da própria Ilha Dinâmica (`skipTaskbar: true`, `decorations: false`, sem janela separada na barra de tarefas), com animação contínua de abertura/recolhimento e baixo consumo de RAM em idle.
-- **Pendências:** Push manual de `v0.24.0` e `v0.24.1` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Versão:** `0.25.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`, `v0.24.1` e `v0.25.0` commitadas localmente aguardando push manual)
+- **Última entrega concluída:** **Etapa 24 concluída (`v0.25.0`) — Hub como Expansão em Tela Cheia da Própria Ilha Dinâmica** — o modo Hub agora expande a própria janela `main` da Ilha Dinâmica (`skipTaskbar: true`, `decorations: false`, sem criar item na barra de tarefas do Windows) usando `work_area` do monitor, `HubExpandedState`, `close_hub_to_island`, morph contínuo em `App.tsx`/`HubApp.tsx`, botão **Recolher**, tecla `Esc` e atalho `Ctrl + Shift + Espaço`, desmontando os módulos do Hub ao recolher; validado via `pnpm verify` (24 arquivos / 101 testes Vitest + build + 23 testes Rust).
+- **Próximo passo exato:** **Etapa 25 — Calendário Físico de Papel + Relógio Digital Empilhado no Cabeçalho e na Agenda (`v0.26.0`)** — substituir data/horário simples no topo de todas as páginas (`ref-15`) pelo widget de **Calendário Físico de Papel** (`ref-16`: argolas metálicas, faixa superior colorida, folha com mês/dia/semana e canto dobrado) + **Relógio Digital Grande empilhado (`HH` / `MM`)** (`ref-17`) ao lado do dia, e aplicar a estética de folha física de calendário na seção **Agenda & Calendário**.
+- **Pendências:** Push manual de `v0.24.0`..`v0.25.0` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Copy, KeyRound, RefreshCw, X } from "lucide-react";
+import { Copy, KeyRound, Minimize2, RefreshCw, X } from "lucide-react";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import {
   DEFAULT_AI_CONFIG,
@@ -34,6 +34,7 @@ import {
   getAutostartStatus,
   onAuthChanged,
   onHubClosing,
+  onHubCollapseRequest,
   onHubNavigate,
   onSettingsUpdated,
   openExternalUrl,
@@ -57,6 +58,8 @@ import { WhatsAppView } from "./whatsapp/WhatsAppView";
 
 interface HubAppProps {
   initialTab: HubTabId;
+  isIslandOverlay?: boolean;
+  onCloseToIsland?: () => void;
 }
 
 const EMPTY_COUNTS: DashboardCounts = {
@@ -69,7 +72,7 @@ const EMPTY_COUNTS: DashboardCounts = {
   financeGoals: 0,
 };
 
-export function HubApp({ initialTab }: HubAppProps) {
+export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }: HubAppProps) {
   const { muted, assistantMode, setMuted, setAssistantMode } = useAssistantStore();
   const {
     status: authStatus,
@@ -190,11 +193,25 @@ export function HubApp({ initialTab }: HubAppProps) {
     return () => window.clearInterval(id);
   }, []);
 
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  const handleCollapseToIsland = useCallback(() => {
+    if (!onCloseToIsland || isClosing) return;
+    setIsClosing(true);
+    soundEngine.play("close", useAssistantStore.getState().muted);
+    window.setTimeout(() => {
+      onCloseToIsland();
+    }, 215);
+  }, [isClosing, onCloseToIsland]);
+
   // Escuta comandos de navegacao e fechamento animado vindos da Ilha/Tauri
   useEffect(() => {
     let unlistenNav: (() => void) | null = null;
     let unlistenSettings: (() => void) | null = null;
     let unlistenClosing: (() => void) | null = null;
+    let unlistenCollapseReq: (() => void) | null = null;
 
     void onHubNavigate((tab) => setActiveTab(tab)).then((fn) => {
       unlistenNav = fn;
@@ -215,13 +232,43 @@ export function HubApp({ initialTab }: HubAppProps) {
     }).then((fn) => {
       unlistenClosing = fn;
     });
+    if (typeof onHubCollapseRequest === "function") {
+      void onHubCollapseRequest(() => {
+        handleCollapseToIsland();
+      }).then((fn) => {
+        unlistenCollapseReq = fn;
+      });
+    }
 
     return () => {
       if (unlistenNav) unlistenNav();
       if (unlistenSettings) unlistenSettings();
       if (unlistenClosing) unlistenClosing();
+      if (unlistenCollapseReq) unlistenCollapseReq();
     };
-  }, [hydrateMascotAppearance, setAssistantMode, setMuted]);
+  }, [handleCollapseToIsland, hydrateMascotAppearance, setAssistantMode, setMuted]);
+
+  // Tecla Esc recolhe o Hub de volta para a Ilha Dinâmica (exceto quando digitando em campos)
+  useEffect(() => {
+    if (!isIslandOverlay || !onCloseToIsland) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "select" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      e.preventDefault();
+      handleCollapseToIsland();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleCollapseToIsland, isIslandOverlay, onCloseToIsland]);
 
   const handleSelectTab = (tab: HubTabId) => {
     if (tab === activeTab) return;
@@ -572,12 +619,26 @@ export function HubApp({ initialTab }: HubAppProps) {
 
   if (authStatus === "unauthenticated" || showManualAuth) {
     return (
-      <AuthScreen
-        onAuthenticated={() => {
-          setShowManualAuth(false);
-          void refreshData();
-        }}
-      />
+      <div className="relative h-full w-full">
+        {isIslandOverlay && onCloseToIsland && (
+          <button
+            type="button"
+            onClick={handleCollapseToIsland}
+            data-testid="hub-collapse-to-island-button"
+            aria-label="Recolher para a Ilha"
+            className="fixed right-5 top-5 z-50 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-white/[0.08] px-3.5 text-[12px] font-medium text-white/80 backdrop-blur-md transition-colors hover:bg-white/[0.15] hover:text-white"
+          >
+            <Minimize2 className="h-3.5 w-3.5" />
+            <span>Recolher para a Ilha</span>
+          </button>
+        )}
+        <AuthScreen
+          onAuthenticated={() => {
+            setShowManualAuth(false);
+            void refreshData();
+          }}
+        />
+      </div>
     );
   }
 
@@ -585,13 +646,18 @@ export function HubApp({ initialTab }: HubAppProps) {
     <motion.div
       data-testid="hub-root-shell"
       data-closing={isClosing ? "true" : "false"}
-      initial={{ opacity: 0.92, scale: 0.985, y: -6 }}
+      data-island-overlay={isIslandOverlay ? "true" : "false"}
+      initial={
+        isIslandOverlay
+          ? { opacity: 0.72, scale: 0.36, y: -26, borderRadius: 34 }
+          : { opacity: 0.92, scale: 0.985, y: -6, borderRadius: 0 }
+      }
       animate={
         isClosing
-          ? { opacity: 0, scale: 0.84, y: -44, borderRadius: 28 }
+          ? { opacity: 0, scale: 0.32, y: -38, borderRadius: 34 }
           : { opacity: 1, scale: 1, y: 0, borderRadius: 0 }
       }
-      transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+      transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
       style={{ transformOrigin: "50% 0%" }}
       className="flex h-full w-full overflow-hidden bg-[#09090D] text-[#F4F4F8]"
     >
@@ -623,10 +689,23 @@ export function HubApp({ initialTab }: HubAppProps) {
               onClick={() => void refreshData()}
               title="Atualizar dados do banco local"
               aria-label="Atualizar dados do banco local"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-white/65 transition-colors duration-150 hover:bg-white/[0.12] hover:text-white active:scale-95"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/[0.06] text-white/65 transition-colors duration-150 hover:bg-white/[0.12] hover:text-white active:scale-95"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
             </button>
+            {isIslandOverlay && onCloseToIsland && (
+              <button
+                type="button"
+                onClick={handleCollapseToIsland}
+                data-testid="hub-collapse-to-island-button"
+                title="Recolher para a Ilha Dinâmica (Esc)"
+                aria-label="Recolher para a Ilha"
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-violet-500/18 px-3 text-[12px] font-medium text-violet-200 transition-colors duration-150 hover:bg-violet-500/30 hover:text-white active:scale-95"
+              >
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>Recolher</span>
+              </button>
+            )}
           </div>
         </header>
 

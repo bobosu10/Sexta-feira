@@ -7,6 +7,7 @@ import {
   sendNotification,
 } from "@tauri-apps/plugin-notification";
 import type { AssistantMode } from "@/stores/assistantStore";
+import { useHubOverlayStore } from "@/stores/hubOverlayStore";
 import type { AgendaAlertPayload } from "./agendaUtils";
 import type { WorkoutTimerSnapshot } from "./workoutUtils";
 
@@ -84,13 +85,20 @@ export async function setIslandLayer(onTop: boolean, focus = false): Promise<voi
 
 export async function openHubWindow(tab: HubTabId = "inicio"): Promise<void> {
   if (!isTauriRuntime()) {
-    const url = new URL(window.location.href);
-    url.searchParams.set("window", "hub");
-    url.searchParams.set("tab", tab);
-    window.open(url.toString(), "_blank");
+    useHubOverlayStore.getState().openHubOverlay(tab);
     return;
   }
   await invoke("open_hub_window", { tab });
+}
+
+export async function closeHubToIsland(): Promise<void> {
+  useHubOverlayStore.getState().closeHubOverlay();
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke("close_hub_to_island");
+  } catch {
+    // Ignora se janela já estiver recolhida
+  }
 }
 
 export async function getAppVersion(): Promise<string> {
@@ -153,6 +161,26 @@ export async function onHubClosing(handler: () => void): Promise<UnlistenFn | nu
   if (!isTauriRuntime()) return null;
   try {
     return await listen("hub:closing", () => handler());
+  } catch {
+    return null;
+  }
+}
+
+export async function onHubExpand(handler: (tab: HubTabId) => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen<HubTabId>("hub:expand", (event) => {
+      handler(event.payload ?? "inicio");
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function onHubCollapseRequest(handler: () => void): Promise<UnlistenFn | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await listen("hub:collapse-request", () => handler());
   } catch {
     return null;
   }

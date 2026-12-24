@@ -8,6 +8,19 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.25.0] - 2026-12-24
+
+### Adicionado — Etapa 24: Hub como Expansão em Tela Cheia da Própria Ilha Dinâmica (Sem Barra de Tarefas)
+- **Expansão nativa da janela `main` da Ilha no Rust (`src-tauri/src/lib.rs`):**
+  - Substituída a criação de uma janela separada do Hub (`WebviewWindowBuilder("hub")`, que aparecia na barra de tarefas do Windows) por expansão direta da própria Ilha Dinâmica (`skipTaskbar: true`, `decorations: false`) para a área útil total do monitor (`work_area`), mantendo zero ícones extras na barra de tarefas.
+  - Novo estado `HubExpandedState`, comando `close_hub_to_island` (restaurando a Ilha para `640×620` centralizada no topo e emitindo `island:hub-returned`), suspensão automática do `click-through` e de `island:blur` enquanto o Hub está expandido, e suporte ao atalho global `Ctrl + Shift + Espaço` / System Tray para recolher ou expandir diretamente na aba desejada.
+- **Transição morph contínua e baixo consumo de RAM (`src/App.tsx`, `src/stores/hubOverlayStore.ts`, `src/lib/tauriBridge.ts`, `src/components/hub/HubApp.tsx`):**
+  - O `DynamicIsland` permanece leve em memória enquanto o `HubApp` é montado sob demanda dentro da própria janela da Ilha com morph a partir do topo (`transformOrigin: 50% 0%`) e desmontado ao recolher.
+  - Botão dedicado **Recolher** (`Recolher para a Ilha`) no cabeçalho do Hub (e também na tela de Login quando expandido), além da tecla **`Esc`** (fora de inputs) para retornar suavemente à pílula da Ilha.
+- **Verificação:** `pnpm verify` verde — **24 arquivos / 101 testes Vitest** + build Vite/`tsc` + **23 testes Rust** (incluindo `computes_hub_fullscreen_bounds_from_monitor_work_area`).
+
+---
+
 ## [0.24.1] - 2026-12-24
 
 ### Planejamento e Referências Visuais — Novas Etapas 24 e 25 no Roadmap

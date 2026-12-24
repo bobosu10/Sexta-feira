@@ -57,6 +57,8 @@ vi.mock("@/lib/tauriBridge", () => ({
   broadcastAgendaAlert: vi.fn().mockResolvedValue(undefined),
   onHubNavigate: vi.fn().mockResolvedValue(null),
   onHubClosing: vi.fn().mockResolvedValue(null),
+  onHubExpand: vi.fn().mockResolvedValue(null),
+  onHubCollapseRequest: vi.fn().mockResolvedValue(null),
   onSettingsUpdated: vi.fn().mockResolvedValue(null),
   onWorkoutTimerUpdate: vi.fn().mockResolvedValue(null),
   requestWorkoutTimerSync: vi.fn().mockResolvedValue(undefined),
@@ -289,5 +291,40 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     // Alterna Pulso Vivo para Inbox & Som
     await user.click(screen.getByRole("button", { name: /Inbox & Som/i }));
     expect(screen.getByText(/Spotify em repouso/i)).toBeInTheDocument();
+  });
+
+  it("expande o Hub dentro da própria Ilha Dinâmica (sem barra de tarefas) e recolhe via botão ou tecla Esc", async () => {
+    const user = userEvent.setup();
+    const onCloseToIsland = vi.fn();
+    render(
+      <HubApp initialTab="inicio" isIslandOverlay onCloseToIsland={onCloseToIsland} />
+    );
+
+    const shell = await screen.findByTestId("hub-root-shell");
+    expect(shell).toHaveAttribute("data-island-overlay", "true");
+    expect(shell).toHaveAttribute("data-closing", "false");
+
+    const collapseBtn = screen.getByTestId("hub-collapse-to-island-button");
+    await user.click(collapseBtn);
+
+    expect(shell).toHaveAttribute("data-closing", "true");
+    await waitFor(
+      () => {
+        expect(onCloseToIsland).toHaveBeenCalledTimes(1);
+      },
+      { timeout: 1000 }
+    );
+
+    // Também recolhe via tecla Esc fora de inputs
+    const onCloseEsc = vi.fn();
+    render(<HubApp initialTab="agenda" isIslandOverlay onCloseToIsland={onCloseEsc} />);
+    await screen.findByTestId("calendar-month-view");
+    await user.keyboard("{Escape}");
+    await waitFor(
+      () => {
+        expect(onCloseEsc).toHaveBeenCalledTimes(1);
+      },
+      { timeout: 1000 }
+    );
   });
 });

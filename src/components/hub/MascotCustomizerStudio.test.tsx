@@ -61,6 +61,8 @@ vi.mock("@/lib/tauriBridge", () => ({
   broadcastAgendaAlert: vi.fn().mockResolvedValue(undefined),
   onHubNavigate: vi.fn().mockResolvedValue(null),
   onHubClosing: vi.fn().mockResolvedValue(null),
+  onHubExpand: vi.fn().mockResolvedValue(null),
+  onHubCollapseRequest: vi.fn().mockResolvedValue(null),
   onSettingsUpdated: vi.fn().mockResolvedValue(null),
   onWorkoutTimerUpdate: vi.fn().mockResolvedValue(null),
   requestWorkoutTimerSync: vi.fn().mockResolvedValue(undefined),
