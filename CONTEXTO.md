@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.24.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0` commitada localmente aguardando push manual)
-- **Última entrega concluída:** **Etapa 23 concluída (`v0.24.0`) — Revisão Geral de UX e Redesign Bento Editorial (Início e Agenda)** — página **Início** redesenhada em Bento Grid editorial (`InicioBentoDashboard.tsx` + `quickNotesDb.ts`: saudação + 4 pílulas de ação rápida `+ Tarefa`/`+ Gasto`/`+ Compromisso`/`+ Nota`, cards expressivos Financeiro/Treinos, Mini-calendário lateral, Tarefas com 4 contadores + check direto, Pulso Vivo Metas/Inbox/Spotify e Notas Rápidas) e **Agenda** evoluída (`AgendaCalendar.tsx` + `agendaUtils.ts`: feriados nacionais e datas especiais brasileiras fixas/móveis, criação rápida `+` por dia, legenda interativa de categorias e visão Lista); validado via `pnpm verify` (24 arquivos / 100 testes Vitest + build + 22 testes Rust).
-- **Próximo passo exato:** **Etapa 24 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`)** — auditoria de consumo de RAM/CPU em idle + suspensão inteligente de animações/shaders, tela de Configurações completa (cores de luz, sons, atalhos, briefing, permissões `Always`, conta/logout, backup/restauração do SQLite e status do cofre DPAPI), sidecar `gowa.exe` (`externalBin`) e build do instalador Windows (`.exe`/`.msi`) para release `v1.0.0`.
-- **Pendências:** Push manual de `v0.24.0` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Versão:** `0.24.1`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0` e `v0.24.1` commitadas localmente aguardando push manual)
+- **Última entrega concluída:** **Etapa 23 concluída (`v0.24.0`) + Roadmap atualizado (`v0.24.1`)** — página **Início** em Bento Grid editorial (`InicioBentoDashboard.tsx` + `quickNotesDb.ts`), **Agenda** com feriados BR/legenda/Lista (`AgendaCalendar.tsx`), novas referências visuais (`ref-15..17`) e inclusão das Etapas 24 (Hub como expansão tela cheia da Ilha sem barra de tarefas) e 25 (Calendário Físico de Papel + Relógio Digital Empilhado no cabeçalho e Agenda).
+- **Próximo passo exato:** **Etapa 24 — Hub como Expansão em Tela Cheia da Própria Ilha Dinâmica (`v0.25.0`)** — transformar o modo Hub em uma expansão em tela cheia da própria Ilha Dinâmica (`skipTaskbar: true`, `decorations: false`, sem janela separada na barra de tarefas), com animação contínua de abertura/recolhimento e baixo consumo de RAM em idle.
+- **Pendências:** Push manual de `v0.24.0` e `v0.24.1` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
@@ -23,7 +23,7 @@
 - Windows DPAPI gera ciphertext não determinístico a cada chamada: ao atualizar `auth_sessions`, validar o token descriptografado e atualizar via `WHERE is_active = 1`.
 
 ## Mapa de Arquivos Principais
-- `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` / `.env.example` — Regras, rotina de testes, roadmap (Etapas 0–24), SemVer e referências visuais do Hub em `assets/imagens/referencias/ref-12..14`.
+- `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` / `.env.example` — Regras, rotina de testes, roadmap (Etapas 0–26), SemVer e referências visuais do Hub em `assets/imagens/referencias/ref-12..17`.
 - `src-tauri/src/` — `lib.rs` (Ilha + `click-through`, Hub async, Tray, GOWA hardened, SQLite v1–v9 com 21 tabelas), `vault.rs` (cofre nativo Windows DPAPI), `autostart.rs`, `email.rs` (OAuth PKCE + IMAP/SMTP TLS anti-SSRF/CRLF), `spotify.rs` (WinRT SMTC + OAuth escaped + `open_external_url` hardened) e 22 testes unitários Rust.
 - `src/lib/` — `database.ts`, `tauriBridge.ts`, `voiceEngine.ts`, `mascotCustomization.ts`, `dailyBriefingService.ts`, `quickNotesDb.ts`, `workoutsDb.ts`, `agendaUtils.ts`/`agendaDb.ts`, `financeUtils.ts`/`financeDb.ts`/`financeBankSync.ts`, `src/lib/security/`, `src/lib/auth/`, `src/lib/spotify/`, `src/lib/whatsapp/`, `src/lib/email/` e `src/lib/ai/`.
 - `src/stores/` & `src/hooks/` — `assistantStore`, `authStore`, `mascotCustomizationStore`, `aiActivityStore`, `workoutTimerStore`, `agendaAlertStore`, `spotifyStore`, `whatsappStore`, `emailStore`, `useWorkoutTimerTick`, `useAgendaAlertWatcher`, `useSpotifyPoller`, `useInterpolatedTrackProgress`.

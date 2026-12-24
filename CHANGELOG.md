@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.24.1] - 2026-12-24
+
+### Planejamento e Referências Visuais — Novas Etapas 24 e 25 no Roadmap
+- **Novas referências salvas em `assets/imagens/referencias/`:** `ref-15-header-data-hora-atual.png`, `ref-16-calendario-fisico-papel.png` e `ref-17-relogio-digital-empilhado.png`.
+- **Etapa 24 (`v0.25.0`) adicionada ao `ETAPAS.md`:** Hub como expansão em tela cheia da própria Ilha Dinâmica (`skipTaskbar: true`, sem janela separada na barra de tarefas do Windows).
+- **Etapa 25 (`v0.26.0`) adicionada ao `ETAPAS.md`:** Widget de Calendário Físico de Papel + Relógio Digital Grande empilhado (`HH` / `MM`) no cabeçalho de todas as páginas e estética de folha de calendário físico aplicada à seção **Agenda & Calendário**.
+- **Etapa 26 (`v1.0.0`):** Otimização 24/7, Configurações Completas e Release Final renumerada após as novas etapas.
+
+---
+
 ## [0.24.0] - 2026-12-17
 
 ### Evolução Visual & UX — Etapa 23: Redesign Bento Grid Editorial (Início e Agenda)
