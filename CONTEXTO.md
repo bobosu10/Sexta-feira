@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.27.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`..`v0.27.0` commitadas localmente aguardando push manual)
-- **Última entrega concluída:** **Etapa 26 concluída (`v0.27.0`) — Foto de Perfil do Usuário (Avatar do E-mail/Google + Alteração nas Configurações)** — criado `profileAvatar.ts` (prioridade foto personalizada > foto Google/e-mail > Gravatar SHA-256 > iniciais) e `UserAvatar.tsx` integrado na barra lateral (`HubSidebar`) e no card **Conta & Foto de Perfil** em **Configurações** (`HubViews`/`HubApp`), permitindo enviar imagem personalizada (recorte `256×256` salvo no SQLite) mesmo já tendo foto do e-mail e restaurar em 1 clique.
-- **Próximo passo exato:** **Etapa 27 — Clima & Localização Precisa (Open-Meteo) + Arte Animada Rio de Janeiro Dia/Noite no Início (`v0.28.0`)** — integrar Open-Meteo (temperatura, condição, `is_day`, `sunrise`, `sunset` + localização exata via Configurações ou pedindo à Sexta-Feira) e aplicar a arte animada minimalista do Rio de Janeiro (`ref-21..24`) como fundo vivo do banner hero do Menu Inicial.
-- **Pendências:** Push manual de `v0.24.0`..`v0.27.0` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Versão:** `0.28.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.27.0`; `v0.28.0` commitada localmente aguardando push manual)
+- **Última entrega concluída:** **Etapa 27 concluída (`v0.28.0`) — Clima Open-Meteo + Localização Precisa + Arte Animada Rio de Janeiro Dia/Noite no Início** — criados `weatherService.ts` + `weatherStore.ts` (Open-Meteo `is_day`/`sunrise`/`sunset`, geocodificação, detecção de região, atualização via **Configurações** ou pedindo à **Sexta-Feira** com `set_user_location`) e `RioHeroBackdrop.tsx` (ilustração animada do Rio com Pão de Açúcar, Cristo Redentor, palmeiras ao vento, mar cintilante e alternância automática entre Dia vibrante e Noite estrelada com lua) integrado ao banner hero do `InicioBentoDashboard.tsx`.
+- **Próximo passo exato:** **Etapa 28 — Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis (`v0.29.0`)** — ao clicar em **Novo item** na Agenda, rotacionar em 3D para a direita abrindo a tela inspirada no Outlook (`ref-19` e `ref-20`) com período de tempo, e-mails de participantes para notificar, cor/recorrência e blocos de eventos arrastáveis entre horários.
+- **Pendências:** Push manual de `v0.28.0` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

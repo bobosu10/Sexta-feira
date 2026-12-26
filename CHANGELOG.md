@@ -8,6 +8,20 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.28.0] - 2026-12-26
+
+### Adicionado — Etapa 27: Clima & Localização Precisa (Open-Meteo) + Arte Animada Rio de Janeiro Dia/Noite no Início
+- **Serviço de Clima, Localização e Ciclo Solar (`src/lib/weatherService.ts`, `src/stores/weatherStore.ts`):**
+  - Integração unificada com a API gratuita **Open-Meteo** + geocodificação + detecção automática de região (`GeoJS` HTTPS com fallback offline), obtendo temperatura, condição climática e horários reais de **nascer e pôr do sol (`isDay`, `sunrise`, `sunset`)**.
+  - Atualização da localização exata disponível tanto na aba **Configurações** (campos **Aplicar local** e **Detectar região** + status ao vivo) quanto por comando natural no chat/voz com a **Sexta-Feira** (`set_user_location` em `noAiEngine.ts` e `localTools.ts` — ex.: *"Minha localização é Rio de Janeiro"*).
+- **Arte Animada Minimalista do Rio de Janeiro no Banner do Início (`src/components/hub/RioHeroBackdrop.tsx`, `src/components/hub/InicioBentoDashboard.tsx`):**
+  - Mantidas todas as informações e ações do banner inicial (`Sexta-Feira · Início`, saudação, resumo dinâmico, `+ Tarefa`, `+ Gasto`, `+ Compromisso`, `+ Nota`, `Customizar Sexta-Feira`, `Ajustar sistema`) + pílula ao vivo de clima/nascer-pôr do sol sobre uma ilustração vetorial animada do Rio de Janeiro inspirada em `ref-21..24`:
+  - **Dia (`isDay = true`):** céu tropical vibrante, sol com halo e raios sutis, nuvens e pássaros, Pão de Açúcar, Morro da Urca, Cristo Redentor, mar turquesa cintilante, veleiro e palmeiras balançando suavemente ao vento.
+  - **Noite (`isDay = false`):** mesmo cenário em paleta noturna com céu estrelado cintilante, lua iluminada, luzinhas suaves na orla/morros e reflexos prateados da lua na água.
+- **Testes automatizados (`src/lib/weatherService.test.ts` e `src/components/hub/HubApp.test.tsx`).**
+
+---
+
 ## [0.27.0] - 2026-12-26
 
 ### Adicionado — Etapa 26: Foto de Perfil do Usuário (Avatar do E-mail/Google + Alteração nas Configurações)

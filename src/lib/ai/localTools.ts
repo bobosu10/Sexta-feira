@@ -49,7 +49,14 @@ import {
   formatToolPermissionPreview,
   useAiActivityStore,
 } from "@/stores/aiActivityStore";
+import {
+  fetchOpenMeteoWeather,
+  updateUserLocationByQuery,
+} from "@/lib/weatherService";
+import { useWeatherStore } from "@/stores/weatherStore";
 import { useWorkoutTimerStore } from "@/stores/workoutTimerStore";
+
+export { fetchOpenMeteoWeather };
 
 export interface LocalToolDefinition {
   name: string;
@@ -211,12 +218,28 @@ export const LOCAL_TOOL_DEFINITIONS: LocalToolDefinition[] = [
   },
   {
     name: "get_weather",
-    description: "Consulta o clima atual e previsão via Open-Meteo (gratuito, sem chave de API).",
+    description:
+      "Consulta o clima atual, nascer/pôr do sol e previsão via Open-Meteo (gratuito, sem chave de API).",
     parameters: {
       type: "object",
       properties: {
-        city: { type: "string", description: "Nome da cidade (ex.: São Paulo, Curitiba)." },
+        city: { type: "string", description: "Nome da cidade (ex.: Rio de Janeiro, São Paulo)." },
       },
+    },
+  },
+  {
+    name: "set_user_location",
+    description:
+      "Define e salva a localização exata do usuário (cidade/bairro) para o clima Open-Meteo e o ciclo Dia/Noite do Menu Inicial.",
+    parameters: {
+      type: "object",
+      properties: {
+        location: {
+          type: "string",
+          description: "Cidade ou região exata informada pelo usuário (ex.: Rio de Janeiro, RJ).",
+        },
+      },
+      required: ["location"],
     },
   },
   {
@@ -311,101 +334,6 @@ export const LOCAL_TOOL_DEFINITIONS: LocalToolDefinition[] = [
     },
   },
 ];
-
-const WMO_WEATHER_DESCRIPTIONS: Record<number, string> = {
-  0: "Céu limpo",
-  1: "Predominantemente limpo",
-  2: "Parcialmente nublado",
-  3: "Nublado",
-  45: "Neblina",
-  48: "Nevoeiro",
-  51: "Garoa leve",
-  53: "Garoa moderada",
-  55: "Garoa intensa",
-  61: "Chuva fraca",
-  63: "Chuva moderada",
-  65: "Chuva forte",
-  80: "Pancadas de chuva leves",
-  81: "Pancadas de chuva moderadas",
-  82: "Pancadas fortes",
-  95: "Tempestade",
-  96: "Tempestade com granizo",
-  99: "Tempestade severa",
-};
-
-export async function fetchOpenMeteoWeather(city: string): Promise<{
-  cityLabel: string;
-  temperature: number;
-  apparentTemperature: number;
-  windSpeed: number;
-  condition: string;
-  maxToday: number | null;
-  minToday: number | null;
-  rainChance: number | null;
-}> {
-  const safeCity = city.trim() || "São Paulo";
-  const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(safeCity)}&count=1&language=pt&format=json`;
-  const geoRes = await fetch(geoUrl);
-  if (!geoRes.ok) {
-    throw new Error("Não foi possível consultar o serviço de geolocalização Open-Meteo.");
-  }
-  const geoJson = (await geoRes.json()) as {
-    results?: Array<{ name: string; admin1?: string; latitude: number; longitude: number }>;
-  };
-  const place = geoJson.results?.[0];
-  if (!place) {
-    throw new Error(`Cidade "${safeCity}" não encontrada no Open-Meteo.`);
-  }
-
-  const forecastUrl =
-    `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}` +
-    `&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m` +
-    `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
-    `&timezone=auto&forecast_days=2`;
-
-  const weatherRes = await fetch(forecastUrl);
-  if (!weatherRes.ok) {
-    throw new Error("Não foi possível obter a previsão do tempo no Open-Meteo.");
-  }
-  const weatherJson = (await weatherRes.json()) as {
-    current?: {
-      temperature_2m: number;
-      apparent_temperature: number;
-      weather_code: number;
-      wind_speed_10m: number;
-    };
-    daily?: {
-      temperature_2m_max?: number[];
-      temperature_2m_min?: number[];
-      precipitation_probability_max?: number[];
-    };
-  };
-
-  const curr = weatherJson.current;
-  if (!curr) {
-    throw new Error("Dados climáticos indisponíveis no momento.");
-  }
-
-  return {
-    cityLabel: place.admin1 ? `${place.name}, ${place.admin1}` : place.name,
-    temperature: Math.round(curr.temperature_2m),
-    apparentTemperature: Math.round(curr.apparent_temperature),
-    windSpeed: Math.round(curr.wind_speed_10m),
-    condition: WMO_WEATHER_DESCRIPTIONS[curr.weather_code] ?? "Tempo variável",
-    maxToday:
-      typeof weatherJson.daily?.temperature_2m_max?.[0] === "number"
-        ? Math.round(weatherJson.daily.temperature_2m_max[0])
-        : null,
-    minToday:
-      typeof weatherJson.daily?.temperature_2m_min?.[0] === "number"
-        ? Math.round(weatherJson.daily.temperature_2m_min[0])
-        : null,
-    rainChance:
-      typeof weatherJson.daily?.precipitation_probability_max?.[0] === "number"
-        ? Math.round(weatherJson.daily.precipitation_probability_max[0])
-        : null,
-  };
-}
 
 export async function executeLocalTool(
   toolName: string,
@@ -763,11 +691,36 @@ export async function executeLocalTool(
         const range =
           w.minToday != null && w.maxToday != null ? ` (${w.minToday}°–${w.maxToday}°C)` : "";
         const rain = w.rainChance != null ? ` · chuva ${w.rainChance}%` : "";
+        const solar =
+          w.sunrise && w.sunset ? ` · sol ${w.sunrise}–${w.sunset}` : "";
         return finalize({
           toolName,
           ok: true,
-          summary: `${w.cityLabel}: ${w.temperature}°C, ${w.condition.toLowerCase()}${range}, sensação ${w.apparentTemperature}°C${rain}.`,
+          summary: `${w.cityLabel}: ${w.temperature}°C, ${w.condition.toLowerCase()}${range}, sensação ${w.apparentTemperature}°C${rain}${solar}.`,
           data: w,
+        });
+      }
+
+      case "set_user_location": {
+        const query = String(args.location ?? "").trim();
+        if (!query) {
+          return finalize({
+            toolName,
+            ok: false,
+            summary: "Informe o nome da cidade ou região para salvar sua localização.",
+          });
+        }
+        const { location, weather } = await updateUserLocationByQuery(query);
+        useWeatherStore.getState().applyExternalSnapshot(weather, location);
+        const solar =
+          weather.sunrise && weather.sunset
+            ? ` · ${weather.isDay ? "Dia" : "Noite"} (nascer ${weather.sunrise}, pôr ${weather.sunset})`
+            : "";
+        return finalize({
+          toolName,
+          ok: true,
+          summary: `Localização atualizada para ${location.label}! Agora faz ${weather.temperature}°C (${weather.condition.toLowerCase()})${solar}.`,
+          data: { location, weather },
         });
       }
 

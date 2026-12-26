@@ -34,6 +34,7 @@ export const MUTATING_TOOL_NAMES: ReadonlySet<string> = new Set([
   "control_spotify",
   "send_whatsapp_message",
   "send_email",
+  "set_user_location",
 ]);
 
 export function doesToolRequirePermission(
@@ -91,6 +92,13 @@ export function formatToolPermissionPreview(
       return {
         title: "Consultar panorama financeiro",
         commandPreview: `finance.overview(${focus})`,
+      };
+    }
+    case "set_user_location": {
+      const loc = String(args.location ?? "Região").trim();
+      return {
+        title: "Atualizar localização do clima",
+        commandPreview: `weather.setLocation "${loc}"`,
       };
     }
     case "create_workout_plan": {

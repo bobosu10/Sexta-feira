@@ -49,6 +49,7 @@ import { type AssistantMode, useAssistantStore } from "@/stores/assistantStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useHubOverlayStore } from "@/stores/hubOverlayStore";
 import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
+import { useWeatherStore } from "@/stores/weatherStore";
 import { PaperCalendarClock } from "@/components/ui/PaperCalendarClock";
 import { HUB_NAV_ITEMS, HubSidebar } from "./HubSidebar";
 import { ConfiguracoesView, InicioView } from "./HubViews";
@@ -123,6 +124,14 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     kind: "ok" | "error";
     text: string;
   } | null>(null);
+  const [weatherFeedback, setWeatherFeedback] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+  const weatherSnapshot = useWeatherStore((s) => s.snapshot);
+  const weatherBusy = useWeatherStore((s) => s.loading);
+  const setWeatherLocationByName = useWeatherStore((s) => s.setLocationByName);
+  const detectWeatherLocation = useWeatherStore((s) => s.detectAndSaveLocation);
 
   const refreshData = useCallback(async () => {
     setRefreshing(true);
@@ -691,6 +700,52 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     }
   };
 
+  const handleApplyWeatherLocation = async () => {
+    const query = aiConfig.weatherCity.trim();
+    if (!query) {
+      setWeatherFeedback({
+        kind: "error",
+        text: "Digite o nome da sua cidade ou região (ex.: Rio de Janeiro, RJ).",
+      });
+      return;
+    }
+    setWeatherFeedback(null);
+    try {
+      const { location, weather } = await setWeatherLocationByName(query);
+      setAiConfig((prev) => ({ ...prev, weatherCity: location.label }));
+      soundEngine.play("success", muted);
+      setWeatherFeedback({
+        kind: "ok",
+        text: `Localização salva: ${location.label} · ${weather.temperature}°C (${weather.isDay ? "Dia" : "Noite"}).`,
+      });
+    } catch (err) {
+      soundEngine.play("alert", muted);
+      setWeatherFeedback({
+        kind: "error",
+        text: err instanceof Error ? err.message : "Não foi possível buscar essa localização.",
+      });
+    }
+  };
+
+  const handleDetectWeatherLocation = async () => {
+    setWeatherFeedback(null);
+    try {
+      const { location, weather } = await detectWeatherLocation();
+      setAiConfig((prev) => ({ ...prev, weatherCity: location.label }));
+      soundEngine.play("success", muted);
+      setWeatherFeedback({
+        kind: "ok",
+        text: `Região detectada: ${location.label} · ${weather.temperature}°C (${weather.isDay ? "Dia" : "Noite"}).`,
+      });
+    } catch (err) {
+      soundEngine.play("alert", muted);
+      setWeatherFeedback({
+        kind: "error",
+        text: err instanceof Error ? err.message : "Não foi possível detectar sua região.",
+      });
+    }
+  };
+
   // Morph físico top-center (overflow-hidden) partindo exatamente das dimensões reais da Ilha
   // com cross-dissolve suave (sem retângulo preto vazio no início ou fim) e zero reflow interno
   const overlayShellMotion = {
@@ -972,6 +1027,11 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
                   avatarFeedback={avatarFeedback}
                   onChangeProfilePhoto={(file) => void handleChangeProfilePhoto(file)}
                   onResetProfilePhoto={() => void handleResetProfilePhoto()}
+                  weatherSnapshot={weatherSnapshot}
+                  weatherBusy={weatherBusy}
+                  weatherFeedback={weatherFeedback}
+                  onApplyWeatherLocation={() => void handleApplyWeatherLocation()}
+                  onDetectWeatherLocation={() => void handleDetectWeatherLocation()}
                   onLogout={() => void handleLogout()}
                   onOpenLogin={() => setShowManualAuth(true)}
                   muted={muted}

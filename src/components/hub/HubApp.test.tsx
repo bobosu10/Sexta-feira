@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { HubApp } from "./HubApp";
 import { useAssistantStore } from "@/stores/assistantStore";
 import { useAuthStore } from "@/stores/authStore";
+import { useWeatherStore } from "@/stores/weatherStore";
 
 const mockSetSetting = vi.fn().mockResolvedValue(undefined);
 const mockGetDashboardCounts = vi.fn().mockResolvedValue({
@@ -300,6 +301,31 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     // Alterna Pulso Vivo para Inbox & Som
     await user.click(screen.getByRole("button", { name: /Inbox & Som/i }));
     expect(screen.getByText(/Spotify em repouso/i)).toBeInTheDocument();
+
+    // Arte animada do Rio de Janeiro no Hero alterna Dia ↔ Noite conforme Open-Meteo
+    const backdrop = screen.getByTestId("rio-hero-backdrop");
+    expect(backdrop).toBeInTheDocument();
+    useWeatherStore.getState().applyExternalSnapshot({
+      cityLabel: "Rio de Janeiro, RJ",
+      latitude: -22.9068,
+      longitude: -43.1729,
+      temperature: 27,
+      apparentTemperature: 29,
+      windSpeed: 12,
+      weatherCode: 0,
+      condition: "Céu limpo",
+      maxToday: 31,
+      minToday: 23,
+      rainChance: 10,
+      isDay: false,
+      sunrise: "05:18",
+      sunset: "18:43",
+      fetchedAtMs: Date.now(),
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("rio-hero-backdrop")).toHaveAttribute("data-solar-mode", "night");
+      expect(screen.getByTestId("inicio-weather-pill")).toHaveTextContent(/Rio de Janeiro, RJ · 27°C/i);
+    });
   });
 
   it("expande o Hub dentro da própria Ilha Dinâmica (sem barra de tarefas) e recolhe via botão ou tecla Esc", async () => {

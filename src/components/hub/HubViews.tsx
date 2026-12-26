@@ -15,12 +15,16 @@ import {
   Laptop,
   Loader2,
   LogOut,
+  MapPin,
+  Moon,
+  Navigation,
   PlugZap,
   Power,
   RotateCcw,
   Save,
   ShieldCheck,
   Sparkles,
+  Sun,
   Sunrise,
   Trash2,
   Volume2,
@@ -31,6 +35,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { AuthUserPublic } from "@/lib/auth/authService";
+import type { WeatherSnapshot } from "@/lib/weatherService";
 import {
   AI_PROVIDER_ORDER,
   AI_PROVIDER_PRESETS,
@@ -129,6 +134,11 @@ interface ConfiguracoesViewProps {
   avatarFeedback?: { kind: "ok" | "error"; text: string } | null;
   onChangeProfilePhoto?: (file: File) => void;
   onResetProfilePhoto?: () => void;
+  weatherSnapshot?: WeatherSnapshot | null;
+  weatherBusy?: boolean;
+  weatherFeedback?: { kind: "ok" | "error"; text: string } | null;
+  onApplyWeatherLocation?: () => void;
+  onDetectWeatherLocation?: () => void;
   onLogout?: () => void;
   onOpenLogin?: () => void;
   muted: boolean;
@@ -177,6 +187,11 @@ export function ConfiguracoesView({
   avatarFeedback = null,
   onChangeProfilePhoto,
   onResetProfilePhoto,
+  weatherSnapshot = null,
+  weatherBusy = false,
+  weatherFeedback = null,
+  onApplyWeatherLocation,
+  onDetectWeatherLocation,
   onLogout,
   onOpenLogin,
   muted,
@@ -754,23 +769,84 @@ export function ConfiguracoesView({
             </div>
           </label>
 
-          {/* Cidade do Clima + Voz */}
-          <label className="flex flex-col gap-1">
-            <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#9898AD]">
-              <CloudSun className="h-3.5 w-3.5 text-sky-300" />
-              <span>Cidade padrão do Clima (Open-Meteo)</span>
-            </span>
-            <input
-              type="text"
-              aria-label="Cidade padrão do clima"
-              value={aiConfig.weatherCity}
-              onChange={(e) => onUpdateAiConfig({ weatherCity: e.target.value })}
-              placeholder="São Paulo"
-              className="rounded-xl border border-white/[0.08] bg-[#12121B] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:border-sky-400/50"
-            />
-          </label>
+          {/* Cidade / Localização Exata do Clima + Detecção Automática + Voz */}
+          <div className="flex flex-col gap-2 sm:col-span-2 rounded-xl border border-white/[0.06] bg-[#12121B] p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-[12px] font-medium text-[#E4E4F2]">
+                <CloudSun className="h-3.5 w-3.5 text-sky-300" />
+                <span>Localização exata & Clima (Open-Meteo · Dia/Noite no Início)</span>
+              </span>
+              {weatherSnapshot && (
+                <span className="tabular-nums inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] text-[#D8D8EC]">
+                  {weatherSnapshot.isDay ? (
+                    <Sun className="h-3 w-3 text-amber-300" />
+                  ) : (
+                    <Moon className="h-3 w-3 text-sky-300" />
+                  )}
+                  <span>
+                    {weatherSnapshot.cityLabel} · {weatherSnapshot.temperature}°C
+                    {weatherSnapshot.sunrise && weatherSnapshot.sunset
+                      ? ` · Sol ${weatherSnapshot.sunrise}–${weatherSnapshot.sunset}`
+                      : ""}
+                  </span>
+                </span>
+              )}
+            </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#12121B] px-3.5 py-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                aria-label="Cidade padrão do clima"
+                value={aiConfig.weatherCity}
+                onChange={(e) => onUpdateAiConfig({ weatherCity: e.target.value })}
+                placeholder="Ex.: Rio de Janeiro, RJ ou São Paulo"
+                className="min-w-[200px] flex-1 rounded-xl border border-white/[0.08] bg-[#171724] px-3 py-2 text-[12.5px] text-[#F4F4F8] outline-none focus:border-sky-400/50"
+              />
+              {onApplyWeatherLocation && (
+                <button
+                  type="button"
+                  disabled={weatherBusy}
+                  onClick={onApplyWeatherLocation}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-sky-500/20 px-3.5 text-[12px] font-medium text-sky-100 transition-colors hover:bg-sky-500/30 disabled:opacity-50"
+                >
+                  {weatherBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <MapPin className="h-3.5 w-3.5" />
+                  )}
+                  <span>Aplicar local</span>
+                </button>
+              )}
+              {onDetectWeatherLocation && (
+                <button
+                  type="button"
+                  disabled={weatherBusy}
+                  onClick={onDetectWeatherLocation}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-white/[0.07] px-3.5 text-[12px] font-medium text-[#D8D8EC] transition-colors hover:bg-white/[0.13] disabled:opacity-50"
+                >
+                  <Navigation className="h-3.5 w-3.5 text-amber-300" />
+                  <span>Detectar região</span>
+                </button>
+              )}
+            </div>
+
+            <p className="text-[11px] text-[#84849C]">
+              Você também pode dizer à Sexta-Feira no chat: &ldquo;Minha localização é Rio de Janeiro&rdquo;.
+            </p>
+
+            {weatherFeedback && (
+              <p
+                role="status"
+                className={`text-[11.5px] ${
+                  weatherFeedback.kind === "ok" ? "text-emerald-300" : "text-rose-300"
+                }`}
+              >
+                {weatherFeedback.text}
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#12121B] px-3.5 py-2 sm:col-span-2">
             <div>
               <p className="text-[12.5px] font-medium text-[#F4F4F8]">Leitura por voz (TTS)</p>
               <p className="text-[11px] text-[#808098]">Lê respostas em português na Ilha</p>

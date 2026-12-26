@@ -277,7 +277,19 @@ export async function runNoAiCommand(
     return { reply: `Hoje é ${today}.`, executedTools: [] };
   }
 
-  // 3. Clima (Open-Meteo gratuito)
+  // 3a. Definir localização exata do usuário via chat/voz ("minha localização é Rio de Janeiro", "moro em Curitiba", "definir cidade para ...")
+  const setLocationMatch = text.match(
+    /(?:minha\s+localiza[cç][aã]o\s+(?:[eé]|fica\s+em)|estou\s+em|moro\s+em|(?:definir|mudar|alterar|atualizar)\s+(?:minha\s+)?(?:localiza[cç][aã]o|cidade(?:\s+do\s+clima)?)\s+(?:para|em))\s+([a-zA-ZÀ-ÿ0-9,\s-]{2,60})/i
+  );
+  if (setLocationMatch) {
+    const location = setLocationMatch[1].replace(/[?!.]+$/, "").trim();
+    if (location) {
+      const res = await executeLocalTool("set_user_location", { location });
+      return { reply: res.summary, executedTools: ["set_user_location"] };
+    }
+  }
+
+  // 3b. Clima (Open-Meteo gratuito)
   if (
     lower.includes("clima") ||
     lower.includes("tempo") ||

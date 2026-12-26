@@ -14,12 +14,15 @@ import {
   Dumbbell,
   Keyboard,
   Mail,
+  MapPin,
   MessageCircle,
+  Moon,
   Music2,
   Pin,
   Plus,
   Power,
   Sparkles,
+  Sun,
   Target,
   Trash2,
   TrendingUp,
@@ -77,7 +80,9 @@ import type { WorkoutLogEntry, WorkoutPlanWithExercises } from "@/lib/workoutUti
 import { type AssistantMode, useAssistantStore } from "@/stores/assistantStore";
 import { useEmailStore } from "@/stores/emailStore";
 import { useSpotifyStore } from "@/stores/spotifyStore";
+import { useWeatherStore } from "@/stores/weatherStore";
 import { useWhatsAppStore } from "@/stores/whatsappStore";
+import { RioHeroBackdrop } from "./RioHeroBackdrop";
 
 type QuickActionKind = "task" | "expense" | "event" | "note" | null;
 
@@ -106,6 +111,9 @@ export function InicioBentoDashboard({
   const waChats = useWhatsAppStore((s) => s.chats);
   const emailMessages = useEmailStore((s) => s.messages);
   const spotifyTrack = useSpotifyStore((s) => s.playback);
+  const weatherSnapshot = useWeatherStore((s) => s.snapshot);
+  const weatherIsDay = useWeatherStore((s) => s.isDay);
+  const refreshWeather = useWeatherStore((s) => s.refreshWeather);
 
   const [events, setEvents] = useState<AgendaEvent[]>([]);
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
@@ -150,7 +158,8 @@ export function InicioBentoDashboard({
 
   useEffect(() => {
     void loadBentoData();
-  }, [loadBentoData]);
+    void refreshWeather();
+  }, [loadBentoData, refreshWeather]);
 
   const now = new Date();
   const today = startOfLocalDay(now);
@@ -369,47 +378,74 @@ export function InicioBentoDashboard({
 
   return (
     <div className="flex flex-col gap-5" data-testid="inicio-bento-dashboard">
-      {/* HERO BANNER EDITORIAL (inspirado em ref-14-hub-inicio-inspiracao.jpg) */}
-      <section className="relative overflow-hidden rounded-3xl bg-[#16161F] p-6">
-        <div
-          className="pointer-events-none absolute -top-20 right-16 h-56 w-80 rounded-full blur-3xl"
-          style={{ background: "rgba(139, 92, 246, 0.24)" }}
-        />
-        <div
-          className="pointer-events-none absolute -bottom-24 left-12 h-44 w-72 rounded-full blur-3xl"
-          style={{ background: "rgba(16, 185, 129, 0.12)" }}
-        />
+      {/* HERO BANNER EDITORIAL COM ARTE ANIMADA RIO DE JANEIRO (DIA / NOITE VIA OPEN-METEO) */}
+      <section
+        data-testid="inicio-hero-banner"
+        className="relative overflow-hidden rounded-3xl bg-[#16161F] p-6 ring-1 ring-white/[0.08] shadow-[0_22px_50px_-24px_rgba(0,0,0,0.75)]"
+      >
+        <RioHeroBackdrop isDay={weatherIsDay} />
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.11em] text-violet-300/85">
-              Sexta-Feira · Início · {formattedDateUpper}
-            </p>
-            <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-[#F4F4F8]">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.11em] text-amber-200/95 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+                Sexta-Feira · Início · {formattedDateUpper}
+              </p>
+              <button
+                type="button"
+                data-testid="inicio-weather-pill"
+                onClick={() => onNavigate("configuracoes")}
+                title="Clique para ajustar sua localização exata nas Configurações"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-0.5 text-[10.5px] font-medium text-white/95 backdrop-blur-md ring-1 ring-white/15 transition-colors hover:bg-black/50"
+              >
+                {weatherIsDay ? (
+                  <Sun className="h-3 w-3 text-amber-300" />
+                ) : (
+                  <Moon className="h-3 w-3 text-sky-200" />
+                )}
+                {weatherSnapshot ? (
+                  <span className="tabular-nums">
+                    {weatherSnapshot.cityLabel} · {weatherSnapshot.temperature}°C ·{" "}
+                    {weatherSnapshot.condition}
+                    {weatherIsDay && weatherSnapshot.sunset
+                      ? ` · Pôr ${weatherSnapshot.sunset}`
+                      : !weatherIsDay && weatherSnapshot.sunrise
+                        ? ` · Nascer ${weatherSnapshot.sunrise}`
+                        : ""}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-2.5 w-2.5 text-amber-300" />
+                    <span>{weatherIsDay ? "Dia" : "Noite"} · Definir local</span>
+                  </span>
+                )}
+              </button>
+            </div>
+            <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-[#FFFFFF] drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
               {greeting}
               {firstName ? (
                 <>
-                  , <span className="italic text-violet-300">{firstName}!</span>
+                  , <span className="italic text-violet-200">{firstName}!</span>
                 </>
               ) : (
                 "!"
               )}
             </h1>
-            <p className="max-w-xl text-[12px] font-medium uppercase leading-relaxed tracking-[0.04em] text-[#9898B0]">
+            <p className="max-w-xl text-[12px] font-medium uppercase leading-relaxed tracking-[0.04em] text-[#E1E1F0] drop-shadow-[0_1px_4px_rgba(0,0,0,0.55)]">
               Você tem{" "}
-              <strong className="text-[#ECECF6]">
+              <strong className="text-white">
                 {taskStats.dueToday.length + taskStats.overdue.length}{" "}
                 {taskStats.dueToday.length + taskStats.overdue.length === 1
                   ? "tarefa pendente"
                   : "tarefas pendentes"}
               </strong>
-              , <strong className="text-[#ECECF6]">{todayOccurrences.length} na agenda hoje</strong>
-              , <strong className="text-[#ECECF6]">{plans.length} fichas de treino</strong>
+              , <strong className="text-white">{todayOccurrences.length} na agenda hoje</strong>
+              , <strong className="text-white">{plans.length} fichas de treino</strong>
               {cashflow.pendingExpense > 0 ? (
                 <>
                   {" "}
                   e{" "}
-                  <strong className="text-rose-300">
+                  <strong className="text-rose-200">
                     {formatBRL(cashflow.pendingExpense)} a pagar
                   </strong>{" "}
                   este mês.
@@ -435,10 +471,10 @@ export function InicioBentoDashboard({
                     key={pill.id}
                     type="button"
                     onClick={() => openQuickAction(pill.id)}
-                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-all ${
+                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12px] font-medium backdrop-blur-md transition-all ${
                       active
-                        ? "bg-violet-500/28 text-violet-100 ring-1 ring-violet-400/50"
-                        : "bg-white/[0.07] text-[#D8D8EA] hover:bg-white/[0.13] hover:text-white"
+                        ? "bg-violet-500/40 text-white ring-1 ring-violet-300/70"
+                        : "bg-black/32 text-[#F2F2FA] ring-1 ring-white/15 hover:bg-black/48 hover:text-white"
                     }`}
                   >
                     {pill.label}
