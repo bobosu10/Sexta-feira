@@ -46,6 +46,7 @@ describe("PaperCalendarClock & PaperCalendarSheet — Calendário físico de pap
     expect(screen.getByTestId("hero-stacked-clock")).toBeInTheDocument();
 
     expect(screen.getByTestId("paper-calendar-sheet")).toBeInTheDocument();
+    expect(screen.getByTestId("paper-calendar-stack-layers")).toBeInTheDocument();
     expect(screen.getByTestId("sheet-sample")).toHaveTextContent("DEZEMBRO · 2026");
     expect(screen.getByText("Conteúdo da folha")).toBeInTheDocument();
   });

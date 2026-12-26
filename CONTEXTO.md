@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.26.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`..`v0.26.0` commitadas localmente aguardando push manual)
-- **Última entrega concluída:** **Etapa 25 concluída (`v0.26.0`) — Calendário Físico de Papel + Relógio Digital Empilhado no Cabeçalho e na Agenda** — criado `PaperCalendarClock` (`variant="header"` em todas as páginas do Hub, clicável para abrir Agenda, e `variant="hero"` acompanhando o dia selecionado na Agenda) com argolas metálicas 3D, faixa vermelha, folha marfim em camadas, canto dobrado SVG (`ref-16`) e relógio digital grande empilhado `HH` / `MM` ao lado (`ref-17`), além da moldura física `PaperCalendarSheet` aplicada às 4 visões da Agenda (**Mensal**, **Semanal**, **Diária** e **Lista**).
+- **Versão:** `0.26.1`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`..`v0.26.1` commitadas localmente aguardando push manual)
+- **Última entrega concluída:** **Etapa 25 refinada (`v0.26.1`) — Widget Abaixo de Recolher e Pilha Realista de Páginas de Papel** — `PaperCalendarClock` reposicionado diretamente abaixo de `Atualizar`/`Recolher` em todas as páginas do Hub; calendário da Agenda (`PaperCalendarSheet`) e mini-calendários aprimorados com textura de fibra de papel, vinco/picote sob a faixa vermelha, pilha visível de múltiplas páginas empilhadas na base e lateral direita e canto dobrado revelando as próximas folhas.
 - **Próximo passo exato:** **Etapa 26 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`)** — auditoria de consumo RAM/CPU em idle, tela de Configurações completa (cores de luz, sons, atalhos, briefing, permissões `Always`, conta, backup/restauração SQLite), embutir `gowa.exe` como sidecar do Tauri e gerar instalador Windows (`.exe`/`.msi`).
-- **Pendências:** Push manual de `v0.24.0`..`v0.26.0` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Pendências:** Push manual de `v0.24.0`..`v0.26.1` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

@@ -795,47 +795,50 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Cabecalho superior contextual com Calendario Fisico de Papel + Relogio Empilhado */}
-        <header className="flex h-[78px] shrink-0 items-center justify-between bg-[#09090D]/90 px-7">
-          <div className="flex items-center gap-3">
+        {/* Cabecalho superior contextual: Recolher/Atualizar no topo direito e Calendario Fisico + Relogio logo abaixo */}
+        <header className="flex shrink-0 items-start justify-between bg-[#09090D]/90 px-7 pt-3.5 pb-1.5">
+          <div className="flex items-center gap-3 pt-1.5">
             <h1 className="text-[15px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
               {currentNav.label}
             </h1>
             <span className="text-[12.5px] text-[#6E6E85]">/ {currentNav.subtitle}</span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col items-end gap-2">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => void refreshData()}
+                title="Atualizar dados do banco local"
+                aria-label="Atualizar dados do banco local"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/[0.06] text-white/65 transition-colors duration-150 hover:bg-white/[0.12] hover:text-white active:scale-95"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+              </button>
+              {isIslandOverlay && onCloseToIsland && (
+                <button
+                  type="button"
+                  onClick={handleCollapseToIsland}
+                  data-testid="hub-collapse-to-island-button"
+                  title="Recolher para a Ilha Dinâmica (Esc)"
+                  aria-label="Recolher para a Ilha"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-violet-500/18 px-3 text-[12px] font-medium text-violet-200 transition-colors duration-150 hover:bg-violet-500/30 hover:text-white active:scale-95"
+                >
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  <span>Recolher</span>
+                </button>
+              )}
+            </div>
+
             <PaperCalendarClock
               variant="header"
               onClick={() => handleSelectTab("agenda")}
             />
-            <button
-              type="button"
-              onClick={() => void refreshData()}
-              title="Atualizar dados do banco local"
-              aria-label="Atualizar dados do banco local"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/[0.06] text-white/65 transition-colors duration-150 hover:bg-white/[0.12] hover:text-white active:scale-95"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            </button>
-            {isIslandOverlay && onCloseToIsland && (
-              <button
-                type="button"
-                onClick={handleCollapseToIsland}
-                data-testid="hub-collapse-to-island-button"
-                title="Recolher para a Ilha Dinâmica (Esc)"
-                aria-label="Recolher para a Ilha"
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-violet-500/18 px-3 text-[12px] font-medium text-violet-200 transition-colors duration-150 hover:bg-violet-500/30 hover:text-white active:scale-95"
-              >
-                <Minimize2 className="h-3.5 w-3.5" />
-                <span>Recolher</span>
-              </button>
-            )}
           </div>
         </header>
 
         {/* Area principal com transicao fluida */}
-        <main className="flex-1 overflow-y-auto px-7 py-6">
+        <main className="flex-1 overflow-y-auto px-7 pt-3 pb-6">
           {lastRecoveryKey && (
             <div
               data-testid="recovery-key-banner"

@@ -145,12 +145,12 @@ export function AgendaCalendar({
                     isSelected
                       ? "border-violet-500/70 bg-violet-500/[0.08] shadow-sm ring-1 ring-violet-500/40"
                       : isHoliday && inMonth
-                        ? "border-rose-300/80 bg-rose-50/90 hover:bg-rose-100/70"
+                        ? "border-rose-300/80 bg-[#FDF1EE]/90 hover:bg-[#FCE6E1]"
                         : isToday
-                          ? "border-[#DC2626]/55 bg-[#FFF5F5]"
+                          ? "border-[#DC2626]/55 bg-[#FFF4F1]"
                           : inMonth
-                            ? "border-[#E6E1D8] bg-white/85 hover:border-[#CFC8BC] hover:bg-white"
-                            : "border-transparent bg-[#ECE8E0]/45 opacity-45 hover:opacity-75"
+                            ? "border-[#DFD6C7] bg-[#FFFDFA]/80 hover:border-[#C7BCAE] hover:bg-[#FFFDF9]"
+                            : "border-[#E9E2D6]/60 bg-[#EDE6D9]/45 opacity-50 hover:opacity-75"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">

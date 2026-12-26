@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.26.1] - 2026-12-25
+
+### Refinado — Widget Abaixo de Recolher e Pilha Realista de Páginas de Papel no Calendário
+- **Reposicionamento no cabeçalho (`src/components/hub/HubApp.tsx`):**
+  - Movido o `PaperCalendarClock` para ficar alinhado **diretamente abaixo** dos botões `Atualizar` / `Recolher` no canto superior direito de todas as páginas, em vez de ao lado.
+- **Estética tátil de pilha de páginas de papel (`src/components/ui/PaperCalendarClock.tsx`, `src/components/hub/agenda/AgendaCalendar.tsx`):**
+  - Adicionada textura orgânica de fibra de papel (`feTurbulence` SVG leve), vinco + linha de picote logo abaixo da encadernação vermelha, **pilha visível de 5 folhas empilhadas** com bordas e leve angulação natural na base e lateral direita do calendário da Agenda (e 3 folhas empilhadas sob o widget do cabeçalho/hero), além de canto dobrado revelando as linhas das próximas páginas do bloco por baixo.
+
+---
+
 ## [0.26.0] - 2026-12-25
 
 ### Adicionado — Etapa 25: Calendário Físico de Papel + Relógio Digital Empilhado no Cabeçalho e na Agenda

@@ -57,6 +57,31 @@ function useLiveNow(): Date {
 }
 
 /**
+ * Textura orgânica sutil de fibra de papel (SVG fractalNoise inline, leve e offline).
+ */
+function PaperGrainOverlay({ opacity = 0.055 }: { opacity?: number }) {
+  const filterId = useId();
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-10 h-full w-full select-none mix-blend-multiply"
+      style={{ opacity }}
+    >
+      <filter id={filterId}>
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.82"
+          numOctaves="3"
+          stitchTiles="stitch"
+        />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+      <rect width="100%" height="100%" filter={`url(#${filterId})`} />
+    </svg>
+  );
+}
+
+/**
  * Argolas metálicas 3D estilo espiral de calendário físico (inspirado em ref-16).
  */
 function SpiralRingsRow({
@@ -108,11 +133,12 @@ function SpiralRingsRow({
 }
 
 /**
- * Canto inferior direito dobrado realista (page curl SVG fiel à ref-16).
+ * Canto inferior direito dobrado realista revelando a próxima folha do bloco por baixo (ref-16).
  */
 function PaperPageCurl({ size = 24 }: { size?: number }) {
   const gradId = useId();
   const shadowId = useId();
+  const underPageId = useId();
   return (
     <svg
       aria-hidden="true"
@@ -122,32 +148,40 @@ function PaperPageCurl({ size = 24 }: { size?: number }) {
       className="pointer-events-none absolute right-0 bottom-0 z-20 block select-none"
     >
       <defs>
+        <linearGradient id={underPageId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#DDD5C7" />
+          <stop offset="55%" stopColor="#EAE3D6" />
+          <stop offset="100%" stopColor="#D6CEBF" />
+        </linearGradient>
         <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="46%" stopColor="#EAE6DE" />
-          <stop offset="82%" stopColor="#C8C2B7" />
-          <stop offset="100%" stopColor="#A9A296" />
+          <stop offset="0%" stopColor="#FFFDF9" />
+          <stop offset="46%" stopColor="#ECE6DA" />
+          <stop offset="82%" stopColor="#C8BFB1" />
+          <stop offset="100%" stopColor="#A69D8F" />
         </linearGradient>
         <linearGradient id={shadowId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="rgba(15, 15, 25, 0.24)" />
-          <stop offset="55%" stopColor="rgba(15, 15, 25, 0.08)" />
-          <stop offset="100%" stopColor="rgba(15, 15, 25, 0)" />
+          <stop offset="0%" stopColor="rgba(25, 18, 12, 0.3)" />
+          <stop offset="55%" stopColor="rgba(25, 18, 12, 0.1)" />
+          <stop offset="100%" stopColor="rgba(25, 18, 12, 0)" />
         </linearGradient>
       </defs>
-      {/* Fundo da folha de baixo exposta sob a dobra */}
-      <path d="M 64 6 L 64 64 L 6 64 C 28 62, 54 44, 64 6 Z" fill="#E6E1D8" />
+      {/* Próxima folha do calendário exposta por baixo da dobra */}
+      <path d="M 64 4 L 64 64 L 4 64 C 28 62, 54 44, 64 4 Z" fill={`url(#${underPageId})`} />
+      {/* Linhas sutis das páginas empilhadas sob o canto levantado */}
+      <line x1="22" y1="59" x2="62" y2="59" stroke="rgba(120,108,92,0.28)" strokeWidth="0.9" />
+      <line x1="34" y1="53" x2="62" y2="53" stroke="rgba(120,108,92,0.2)" strokeWidth="0.8" />
       {/* Sombra projetada da dobra na folha inferior */}
-      <path d="M 64 12 L 64 64 L 12 64 C 34 58, 52 40, 64 12 Z" fill={`url(#${shadowId})`} />
+      <path d="M 64 10 L 64 64 L 10 64 C 34 58, 52 40, 64 10 Z" fill={`url(#${shadowId})`} />
       {/* Verso curvado da folha virando */}
       <path
-        d="M 64 6 C 58 26, 46 38, 34 32 C 30 45, 22 57, 6 64 C 28 58, 48 44, 64 6 Z"
+        d="M 64 4 C 58 25, 45 37, 33 31 C 29 44, 21 57, 4 64 C 28 58, 48 44, 64 4 Z"
         fill={`url(#${gradId})`}
       />
       {/* Borda sutil luminosa do papel dobrado */}
       <path
-        d="M 64 6 C 58 26, 46 38, 34 32 C 30 45, 22 57, 6 64"
+        d="M 64 4 C 58 25, 45 37, 33 31 C 29 44, 21 57, 4 64"
         fill="none"
-        stroke="rgba(120, 113, 102, 0.35)"
+        stroke="rgba(120, 108, 92, 0.42)"
         strokeWidth="1.2"
       />
     </svg>
@@ -165,7 +199,7 @@ interface PaperCalendarClockProps {
 }
 
 /**
- * Widget combinado: Calendário Físico de Papel (ref-16) + Relógio Digital Grande Empilhado HH/MM (ref-17).
+ * Widget combinado: Calendário Físico de Papel em Pilha (ref-16) + Relógio Digital Grande Empilhado HH/MM (ref-17).
  */
 export function PaperCalendarClock({
   date,
@@ -192,10 +226,10 @@ export function PaperCalendarClock({
       data-testid={isHero ? "hero-paper-calendar-clock" : "header-paper-calendar-clock"}
       className={`inline-flex items-center select-none ${isHero ? "gap-4" : "gap-2.5"} ${className}`}
     >
-      {/* ================= FOLHA DE CALENDÁRIO FÍSICO DE PAPEL (REF-16) ================= */}
+      {/* ================= FOLHA DE CALENDÁRIO FÍSICO EM PILHA DE PAPEL (REF-16) ================= */}
       <div
         data-testid={isHero ? "hero-paper-calendar-card" : "header-paper-calendar-card"}
-        className={`relative shrink-0 ${isHero ? "pt-2.5" : "pt-1.5"}`}
+        className={`relative shrink-0 ${isHero ? "pt-2.5 pb-2.5" : "pt-1.5 pb-1.5"}`}
       >
         {/* Argolas metálicas no topo */}
         <div
@@ -210,32 +244,53 @@ export function PaperCalendarClock({
           />
         </div>
 
-        {/* Camadas de papel empilhadas embaixo */}
+        {/* Pilha real de páginas abaixo da folha principal */}
         <div
           aria-hidden="true"
-          className={`absolute inset-x-1 -bottom-[3px] rounded-b-[7px] bg-[#D9D4CB] ${
-            isHero ? "h-3" : "h-1.5"
+          className={`absolute inset-x-[3px] bottom-0 border border-[#B9B0A0]/70 bg-[#CFC7B9] ${
+            isHero ? "h-4 rounded-b-[11px]" : "h-2 rounded-b-[7px]"
           }`}
-          style={{ boxShadow: "0 4px 12px rgba(0, 0, 0, 0.45)" }}
+          style={{ boxShadow: "0 6px 14px rgba(0, 0, 0, 0.5)" }}
+        />
+        <div
+          aria-hidden="true"
+          className={`absolute inset-x-[2px] border border-[#C6BEB0]/80 bg-[#DDD6C9] ${
+            isHero ? "bottom-[3px] h-4 rounded-b-[11px]" : "bottom-[1.5px] h-2 rounded-b-[7px]"
+          }`}
+        />
+        <div
+          aria-hidden="true"
+          className={`absolute inset-x-[1px] border border-[#D4CCC0]/90 bg-[#EBE5DA] ${
+            isHero ? "bottom-[6px] h-4 rounded-b-[11px]" : "bottom-[3px] h-2 rounded-b-[7px]"
+          }`}
         />
 
-        {/* Folha principal */}
+        {/* Folha principal com textura de papel */}
         <div
-          className={`relative overflow-hidden bg-gradient-to-b from-[#FFFFFF] via-[#FAF8F4] to-[#EFECE5] text-center ${
+          className={`relative overflow-hidden border border-[#DFD8CA] bg-gradient-to-b from-[#FFFEFA] via-[#FAF6EE] to-[#EFE8DB] text-center ${
             isHero
-              ? "w-[104px] rounded-[11px] shadow-[0_14px_28px_-10px_rgba(0,0,0,0.72)]"
-              : "w-[54px] rounded-[7px] shadow-[0_8px_18px_-6px_rgba(0,0,0,0.68)]"
+              ? "w-[104px] rounded-[11px] shadow-[0_12px_24px_-10px_rgba(0,0,0,0.68)]"
+              : "w-[54px] rounded-[7px] shadow-[0_6px_14px_-5px_rgba(0,0,0,0.62)]"
           }`}
         >
+          <PaperGrainOverlay opacity={0.05} />
+
           {/* Faixa superior vermelha brilhante */}
           <div
-            className={`relative w-full ${isHero ? "h-[24px]" : "h-[13px]"}`}
+            className={`relative z-10 w-full ${isHero ? "h-[24px]" : "h-[13px]"}`}
             style={{
               background:
                 "linear-gradient(180deg, #F03636 0%, #DF2222 54%, #BE1818 100%)",
               boxShadow:
                 "inset 0 1px 0 rgba(255,255,255,0.35), 0 1px 2px rgba(0,0,0,0.22)",
             }}
+          />
+
+          {/* Linha de vinco / picote sutil abaixo da encadernação */}
+          <div
+            aria-hidden="true"
+            className="relative z-10 h-[2px] w-full border-b border-dashed border-[#D3C9B9]"
+            style={{ boxShadow: "inset 0 2px 3px -1px rgba(85, 55, 35, 0.22)" }}
           />
 
           {/* Conteúdo tipográfico da folha (com animação suave de virada ao mudar o dia) */}
@@ -247,7 +302,7 @@ export function PaperCalendarClock({
               exit={{ opacity: 0.3, y: 3 }}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
               className={`relative z-10 flex flex-col items-center justify-center ${
-                isHero ? "px-2 pt-2 pb-2.5" : "px-1 pt-0.5 pb-1"
+                isHero ? "px-2 pt-1.5 pb-2.5" : "px-1 pt-0.5 pb-1"
               }`}
               style={{ fontFamily: 'Georgia, "Times New Roman", Cambria, serif' }}
             >
@@ -313,7 +368,7 @@ export function PaperCalendarClock({
         onClick={onClick}
         title={`Abrir Agenda & Calendário (${ariaDateText})`}
         aria-label={`Abrir Agenda e Calendário · ${ariaDateText}`}
-        className="group cursor-pointer rounded-2xl px-2 py-1 transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98]"
+        className="group cursor-pointer rounded-2xl px-1.5 py-0.5 transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98]"
       >
         {content}
       </button>
@@ -336,8 +391,9 @@ interface PaperCalendarSheetProps {
 }
 
 /**
- * Moldura de Calendário Físico de Folha de Papel (ref-16) aplicada à seção Agenda & Calendário:
- * argolas metálicas 3D, faixa superior vermelha, folha de papel marfim em camadas e canto dobrado.
+ * Moldura de Calendário Físico em Pilha de Folhas de Papel (ref-16) aplicada à seção Agenda & Calendário:
+ * argolas metálicas 3D, faixa vermelha com picote de destaque, textura fibrosa de papel marfim,
+ * pilha visível de múltiplas páginas empilhadas na base e lateral direita, e canto dobrado realista.
  */
 export function PaperCalendarSheet({
   headerTitle,
@@ -349,32 +405,65 @@ export function PaperCalendarSheet({
   return (
     <div
       data-testid="paper-calendar-sheet"
-      className="relative pt-3.5 pb-2"
+      className="relative pt-3.5 pr-3 pb-6"
     >
-      {/* Argolas metálicas no topo da folha inteira */}
-      <div className="pointer-events-none absolute inset-x-4 top-0 z-30">
+      {/* Argolas metálicas no topo da pilha */}
+      <div className="pointer-events-none absolute inset-x-4 top-0 right-7 z-40">
         <SpiralRingsRow count={10} ringWidth={9} ringHeight={26} holeSize={12} />
       </div>
 
-      {/* Camadas de folhas empilhadas na base */}
+      {/* ================= PILHA DE FOLHAS DE PAPEL (5 PÁGINAS VISÍVEIS EMPILHADAS) ================= */}
+      {/* Base traseira da pilha (bloco mais profundo com leve inclinação natural de papel) */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-3 bottom-0 h-5 rounded-b-[26px] bg-[#CFC9BE]"
-        style={{ boxShadow: "0 18px 36px -14px rgba(0, 0, 0, 0.72)" }}
+        data-testid="paper-calendar-stack-layers"
+        className="pointer-events-none absolute inset-x-2 top-8 bottom-0 right-0 rounded-[22px] border border-[#ADA494]/65 bg-[#BEB5A6]"
+        style={{
+          transform: "rotate(0.45deg)",
+          boxShadow: "0 24px 44px -14px rgba(0, 0, 0, 0.78)",
+        }}
       />
+      {/* Página 5 */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-1.5 bottom-[4px] h-5 rounded-b-[26px] bg-[#E3DED5]"
+        className="pointer-events-none absolute inset-x-1.5 top-7 bottom-[4px] right-[2px] rounded-[22px] border border-[#BBB2A3]/75 bg-[#CFC7B9]"
+        style={{ transform: "rotate(-0.25deg)" }}
+      />
+      {/* Página 4 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-1 top-6 bottom-[8px] right-[4px] rounded-[23px] border border-[#C8BFB1]/85 bg-[#DDD5C7]"
+      />
+      {/* Página 3 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0.5 top-5 bottom-[12px] right-[6px] rounded-[23px] border border-[#D4CCB9]/90 bg-[#E8E1D4]"
+      />
+      {/* Página 2 (logo abaixo da folha atual — com estrias sutis de bloco de papel) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-4 bottom-[16px] right-[8px] rounded-[24px] border border-[#DDD5C7] bg-[#F2ECE0]"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(180deg, rgba(160,145,120,0.06) 0px, rgba(160,145,120,0.06) 1px, transparent 1px, transparent 4px)",
+        }}
       />
 
-      {/* Folha principal de papel físico */}
+      {/* ================= FOLHA PRINCIPAL DO MÊS (PAPEL TEXTURIZADO MARFIM) ================= */}
       <div
         data-testid={testId}
-        className="relative overflow-hidden rounded-[24px] bg-gradient-to-b from-[#FFFFFF] via-[#FAF8F4] to-[#F3EFE8] text-[#17171F] shadow-[0_22px_45px_-20px_rgba(0,0,0,0.78)]"
+        className="relative z-10 overflow-hidden rounded-[24px] border border-[#DED6C8] bg-gradient-to-b from-[#FFFDF9] via-[#FAF5EC] to-[#EFE8DA] text-[#17171F]"
+        style={{
+          boxShadow:
+            "0 10px 26px -10px rgba(25, 18, 12, 0.45), inset 0 0 42px rgba(175, 155, 125, 0.16)",
+        }}
       >
+        {/* Textura de fibra de papel natural */}
+        <PaperGrainOverlay opacity={0.055} />
+
         {/* Cabeçalho superior vermelho de encadernação */}
         <div
-          className="relative flex flex-wrap items-end justify-between gap-3 px-6 pt-6 pb-3.5 text-white"
+          className="relative z-10 flex flex-wrap items-end justify-between gap-3 px-6 pt-6 pb-3.5 text-white"
           style={{
             background:
               "linear-gradient(180deg, #EB3131 0%, #D92020 55%, #BC1717 100%)",
@@ -398,11 +487,29 @@ export function PaperCalendarSheet({
           {headerRight && <div className="flex items-center gap-2">{headerRight}</div>}
         </div>
 
-        {/* Corpo da folha de papel */}
-        <div className="relative z-10 p-5 pb-8">{children}</div>
+        {/* Vinco + picote de destaque da folha física logo abaixo da faixa vermelha */}
+        <div
+          aria-hidden="true"
+          className="relative z-10 flex h-2.5 w-full items-center justify-between px-4"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(110, 75, 50, 0.14) 0%, rgba(110, 75, 50, 0.03) 55%, transparent 100%)",
+          }}
+        >
+          <div
+            className="h-[2px] w-full opacity-55"
+            style={{
+              backgroundImage:
+                "repeating-linear-gradient(90deg, #B7AC9A 0px, #B7AC9A 5px, transparent 5px, transparent 11px)",
+            }}
+          />
+        </div>
 
-        {/* Canto inferior direito dobrado realista */}
-        <PaperPageCurl size={54} />
+        {/* Corpo da folha de papel */}
+        <div className="relative z-10 px-5 pt-3 pb-9">{children}</div>
+
+        {/* Canto inferior direito dobrado realista revelando as páginas empilhadas */}
+        <PaperPageCurl size={62} />
       </div>
     </div>
   );
