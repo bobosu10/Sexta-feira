@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.26.1`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`..`v0.26.1` commitadas localmente aguardando push manual)
-- **Última entrega concluída:** **Etapa 25 refinada (`v0.26.1`) — Widget Abaixo de Recolher e Pilha Realista de Páginas de Papel** — `PaperCalendarClock` reposicionado diretamente abaixo de `Atualizar`/`Recolher` em todas as páginas do Hub; calendário da Agenda (`PaperCalendarSheet`) e mini-calendários aprimorados com textura de fibra de papel, vinco/picote sob a faixa vermelha, pilha visível de múltiplas páginas empilhadas na base e lateral direita e canto dobrado revelando as próximas folhas.
-- **Próximo passo exato:** **Etapa 26 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`)** — auditoria de consumo RAM/CPU em idle, tela de Configurações completa (cores de luz, sons, atalhos, briefing, permissões `Always`, conta, backup/restauração SQLite), embutir `gowa.exe` como sidecar do Tauri e gerar instalador Windows (`.exe`/`.msi`).
-- **Pendências:** Push manual de `v0.24.0`..`v0.26.1` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Versão:** `0.26.2`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`..`v0.26.2` commitadas localmente aguardando push manual)
+- **Última entrega concluída:** **Planejamento e referências das novas Etapas 26–29 (`v0.26.2`)** — salvas 8 referências visuais (`ref-18..25`) e adicionadas ao `ETAPAS.md`: Foto de Perfil (`Etapa 26`), Clima Open-Meteo + Arte Animada Rio de Janeiro Dia/Noite no Início (`Etapa 27`), Agenda Outlook 3D com blocos arrastáveis e convites por e-mail (`Etapa 28`), e aba Dieta & Mercado + Copo d'Água 5×400ml (`Etapa 29`), renumerando Release Final para `Etapa 30 (v1.0.0)`.
+- **Próximo passo exato:** **Etapa 26 — Foto de Perfil do Usuário (`v0.27.0`)** — exibir foto de perfil vinda do login por e-mail/Google na barra lateral (`ref-18`) e adicionar controle em **Configurações** para alterar/trocar ou restaurar a foto de perfil mesmo para quem já usa foto do e-mail.
+- **Pendências:** Push manual de `v0.24.0`..`v0.26.2` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
@@ -23,7 +23,7 @@
 - Windows DPAPI gera ciphertext não determinístico a cada chamada: ao atualizar `auth_sessions`, validar o token descriptografado e atualizar via `WHERE is_active = 1`.
 
 ## Mapa de Arquivos Principais
-- `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` / `.env.example` — Regras, rotina de testes, roadmap (Etapas 0–26), SemVer e referências visuais do Hub em `assets/imagens/referencias/ref-12..17`.
+- `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` / `.env.example` — Regras, rotina de testes, roadmap (Etapas 0–30), SemVer e referências visuais do Hub em `assets/imagens/referencias/ref-12..25`.
 - `src-tauri/src/` — `lib.rs` (Ilha + `click-through`, Hub async, Tray, GOWA hardened, SQLite v1–v9 com 21 tabelas), `vault.rs` (cofre nativo Windows DPAPI), `autostart.rs`, `email.rs` (OAuth PKCE + IMAP/SMTP TLS anti-SSRF/CRLF), `spotify.rs` (WinRT SMTC + OAuth escaped + `open_external_url` hardened) e 22 testes unitários Rust.
 - `src/lib/` — `database.ts`, `tauriBridge.ts`, `voiceEngine.ts`, `mascotCustomization.ts`, `dailyBriefingService.ts`, `quickNotesDb.ts`, `workoutsDb.ts`, `agendaUtils.ts`/`agendaDb.ts`, `financeUtils.ts`/`financeDb.ts`/`financeBankSync.ts`, `src/lib/security/`, `src/lib/auth/`, `src/lib/spotify/`, `src/lib/whatsapp/`, `src/lib/email/` e `src/lib/ai/`.
 - `src/stores/` & `src/hooks/` — `assistantStore`, `authStore`, `mascotCustomizationStore`, `aiActivityStore`, `workoutTimerStore`, `agendaAlertStore`, `spotifyStore`, `whatsappStore`, `emailStore`, `useWorkoutTimerTick`, `useAgendaAlertWatcher`, `useSpotifyPoller`, `useInterpolatedTrackProgress`.

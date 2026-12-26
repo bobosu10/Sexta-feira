@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.26.1`  
+> **Versão atual:** `0.26.2`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -183,7 +183,27 @@
 - [x] Adicionar ao lado do dia um **Relógio Digital Grande empilhado em 2 linhas (`HH` / `MM`)** no formato de `ref-17-relogio-digital-empilhado.png`, atualizado ao vivo minuto a minuto com tipografia limpa e alto contraste
 - [x] Aplicar a estética de **Calendário Físico de Folha de Papel** (argolas metálicas, cabeçalho da folha com vinco/picote, textura fibrosa de papel marfim, pilha visível de múltiplas páginas empilhadas, canto dobrado realista, tipografia editorial e carimbos de feriados) na seção **Agenda & Calendário**, com o widget posicionado abaixo do botão `Recolher` em todas as páginas + testes automatizados (`pnpm verify`)
 
-## Etapa 26 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`) · *Complexidade: Muito Alta (Empacotamento)*
+## Etapa 26 — Foto de Perfil do Usuário (E-mail/Google + Alteração nas Configurações) (`v0.27.0`) · *Complexidade: Baixa–Média*
+- [ ] Exibir automaticamente a foto de perfil da conta de e-mail/Google (`avatar_url`, com fallback inteligente por e-mail/iniciais) no rodapé da barra lateral (`ref-18-avatar-perfil-sidebar.png`) e demais pontos de perfil do Hub
+- [ ] Adicionar seção **Foto de Perfil** na aba **Configurações** permitindo escolher/alterar uma imagem local personalizada (com recorte/redimensionamento leve em Data URL salvo no SQLite local) ou restaurar a foto do e-mail/iniciais — funcionando mesmo para quem já possui foto vinda do login por e-mail + testes automatizados (`pnpm verify`)
+
+## Etapa 27 — Clima & Localização Precisa (Open-Meteo) + Arte Animada Rio de Janeiro Dia/Noite no Início (`v0.28.0`) · *Complexidade: Alta*
+- [ ] Integrar API confiável e gratuita de clima/localização (**Open-Meteo** + geocodificação + detecção de localização aproximada com fallback offline) retornando temperatura, condição climática e horários reais de **nascer e pôr do sol (`is_day`, `sunrise`, `sunset`)** da região do usuário
+- [ ] Permitir definir ou atualizar a **localização exata** tanto na aba **Configurações** quanto pedindo diretamente para a **Sexta-Feira** (chat/voz no Modo Sem IA e IA na Nuvem) com persistência no SQLite
+- [ ] Transformar o banner hero do **Menu Inicial** (`ref-21-hero-inicio-arte-noturna.png`) mantendo todas as informações e ações existentes (`Sexta-Feira · Início`, saudação, resumo dinâmico, `+ Tarefa`, `+ Gasto`, `+ Compromisso`, `+ Nota`, `Customizar Sexta-Feira`, `Ajustar sistema` + badge ao vivo do clima/cidade) sobre uma **arte animada minimalista do Rio de Janeiro** inspirada em `ref-22-rio-arte-orla-pordosol.jpg`, `ref-23-rio-arte-pao-de-acucar.jpg` e `ref-24-rio-arte-cristo-palmeiras.jpg`:
+  - **De dia (após o nascer do sol):** cores vibrantes, brilho/raios do sol, Pão de Açúcar e Cristo Redentor/morros, palmeiras e árvores com movimento orgânico suave, mar cintilante e nuvens/pássaros
+  - **À noite (após o pôr do sol):** mesmo cenário costeiro do Rio em paleta noturna com céu estrelado cintilante, lua iluminada, luzes suaves na orla/morros e reflexos brilhantes da lua no mar + testes automatizados (`pnpm verify`)
+
+## Etapa 28 — Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis (`v0.29.0`) · *Complexidade: Alta*
+- [ ] Ao clicar em **Novo item** na Agenda, executar transição com **rotação 3D para a direita** (mesma fluidez da entrada em `Customizar Sexta-Feira`) levando à nova página **Agenda Studio / Outlook** inspirada em `ref-19-agenda-blocos-arrastaveis.jpg` e `ref-20-agenda-outlook-mensal.png`
+- [ ] Permitir configurar período de tempo (data, hora inicial/final), lista de **e-mails de participantes para notificar** (integrado ao serviço de envio de E-mail do app), cor/categoria customizável do evento e escolha clara entre **evento único** ou **rotineiro/recorrente**
+- [ ] Implementar grade temporal interativa com **arrastar e soltar (drag & drop)** de blocos de eventos entre diferentes faixas de horário e dias, com persistência imediata no SQLite e sincronização com os alertas da Ilha + testes automatizados (`pnpm verify`)
+
+## Etapa 29 — Nova Aba Dieta & Mercado + Lembrete e Copo d'Água Interativo (5× 400ml) (`v0.30.0`) · *Complexidade: Média–Alta*
+- [ ] Criar nova aba **Dieta & Mercado** na barra lateral do Hub com plano alimentar diário, lista de compras de mercado (com check e categorias) e painel de configuração do **lembrete diário de água** (meta diária, volume por gole/clique, intervalo de alertas na Ilha Dinâmica) persistidos no SQLite
+- [ ] Criar o **widget interativo de Copo d'Água** inspirado em `ref-25-copo-agua-interativo.png` (copo translúcido com água animada, gelo, rodela de limão e marcações de volume) que **esvazia gradualmente a cada clique** registrando a hidratação — padrão de **5 cliques para esvaziar (400ml por vez = 2,0L)**, com som suave, celebração ao atingir a meta, botão de reencher e atalho visível também no **Início** + testes automatizados (`pnpm verify`)
+
+## Etapa 30 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`) · *Complexidade: Muito Alta (Empacotamento)*
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações e shaders quando inativo
 - [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, briefing automático ao iniciar, gerenciamento de permissões `Always`, conta/logout, backup/restauração do SQLite e cofre de credenciais)
 - [ ] Embutir o binário `gowa.exe` como sidecar do Tauri (`externalBin`) no instalador Windows para pareamento imediato do WhatsApp via QR Code sem downloads extras

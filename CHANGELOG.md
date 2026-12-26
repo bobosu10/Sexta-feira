@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.26.2] - 2026-12-26
+
+### Planejamento e Referências Visuais — Novas Etapas 26 a 29 no Roadmap
+- **8 novas referências visuais salvas em `assets/imagens/referencias/`:** `ref-18-avatar-perfil-sidebar.png`, `ref-19-agenda-blocos-arrastaveis.jpg`, `ref-20-agenda-outlook-mensal.png`, `ref-21-hero-inicio-arte-noturna.png`, `ref-22-rio-arte-orla-pordosol.jpg`, `ref-23-rio-arte-pao-de-acucar.jpg`, `ref-24-rio-arte-cristo-palmeiras.jpg` e `ref-25-copo-agua-interativo.png`.
+- **Etapa 26 (`v0.27.0`):** Foto de Perfil do Usuário (avatar automático do e-mail/Google + opção nas Configurações para alterar/personalizar).
+- **Etapa 27 (`v0.28.0`):** Clima & Localização Precisa (API Open-Meteo + atualização via chat/Configurações) + Arte Animada Minimalista do Rio de Janeiro (Dia/Noite conforme nascer/pôr do sol) no banner do Menu Inicial.
+- **Etapa 28 (`v0.29.0`):** Agenda Estilo Outlook com rotação 3D para a direita ao clicar em `Novo item`, convites por e-mail, cores/recorrência e blocos de eventos arrastáveis entre horários.
+- **Etapa 29 (`v0.30.0`):** Nova aba **Dieta & Mercado** + lembrete diário de hidratação com widget interativo de **Copo d'Água** que esvazia em 5 cliques (`400ml` por vez).
+- **Etapa 30 (`v1.0.0`):** Otimização 24/7, Configurações Completas e Release Final renumerada.
+
+---
+
 ## [0.26.1] - 2026-12-25
 
 ### Refinado — Widget Abaixo de Recolher e Pilha Realista de Páginas de Papel no Calendário
