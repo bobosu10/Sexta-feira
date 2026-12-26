@@ -8,6 +8,21 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.26.0] - 2026-12-25
+
+### Adicionado — Etapa 25: Calendário Físico de Papel + Relógio Digital Empilhado no Cabeçalho e na Agenda
+- **Novo componente tátil de Calendário Físico + Relógio Digital Empilhado (`src/components/ui/PaperCalendarClock.tsx`):**
+  - **Calendário Físico de Papel (inspirado em `ref-16`):** argolas metálicas 3D prateadas no topo perfurando a encadernação, faixa superior vermelha brilhante, folha de papel marfim em camadas com tipografia editorial serifada (mês, dia em destaque e dia da semana), animação suave de virada ao trocar a data e **canto inferior direito dobrado realista em SVG** com sombra projetada.
+  - **Relógio Digital Grande empilhado em 2 linhas (`HH` / `MM`, inspirado em `ref-17`):** posicionado ao lado do dia no calendário com dígitos limpos em `tabular-nums`, atualizado ao vivo a cada segundo.
+- **Cabeçalho global de todas as páginas do Hub (`src/components/hub/HubApp.tsx`):**
+  - Substituído o texto simples de data/hora (`ref-15`) pelo `PaperCalendarClock` (`variant="header"`), clicável para abrir diretamente a aba **Agenda & Calendário** a partir de qualquer tela.
+- **Folha de Calendário Físico aplicada à seção Agenda & Calendário (`src/components/hub/agenda/AgendaView.tsx`, `src/components/hub/agenda/AgendaCalendar.tsx`):**
+  - Banner hero da Agenda atualizado com `PaperCalendarClock` (`variant="hero"`) acompanhando dinamicamente o dia selecionado no calendário + relógio digital empilhado grande ao lado.
+  - Novo `PaperCalendarSheet` envolvendo todas as visões (**Mensal**, **Semanal**, **Diária** e **Lista**) como uma folha física de calendário de mesa/parede: 10 argolas metálicas, faixa vermelha de encadernação, folha marfim em camadas, tipografia de alto contraste, fins de semana e hoje carimbados em vermelho, feriados brasileiros em destaque e canto inferior direito dobrado.
+- **Testes automatizados (`PaperCalendarClock.test.tsx`, `HubApp.test.tsx`, `AgendaView.test.tsx`):** cobertura completa do widget, navegação ao clicar no calendário do cabeçalho e renderização da folha física na Agenda.
+
+---
+
 ## [0.25.4] - 2026-12-25
 
 ### Corrigido — Fim do Pulso 388×82 em StrictMode e Cross-Dissolve Sem Bloco Preto Vazio

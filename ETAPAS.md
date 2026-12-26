@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.25.4`  
+> **Versão atual:** `0.26.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -179,9 +179,9 @@
 - [x] Refinar fluidez da transição (`v0.25.1` → `v0.25.4`): janela transparente fixa na `work_area` com `click-through` fora da hitbox (zero resize DWM), morph físico `overflow-hidden` com cross-dissolve sem bloco preto vazio, cleanup seguro contra duplicação de listeners em StrictMode + timestamp `lastOverlayCollapseAtMs` (fim definitivo do pulso `388×82` ao recolher) e camada normal (`HWND_NOTOPMOST`) permitindo alternar livremente para Opera/outros apps
 
 ## Etapa 25 — Calendário Físico de Papel + Relógio Digital Empilhado no Cabeçalho e na Agenda (`v0.26.0`) · *Complexidade: Média*
-- [ ] Substituir o bloco simples de data e horário exibido em todas as páginas (`ref-15-header-data-hora-atual.png`) por um **widget de Calendário Físico de Papel** inspirado em `ref-16-calendario-fisico-papel.png` (argolas metálicas no topo, faixa superior vermelha/temática, folha de papel com mês, dia em destaque, dia da semana e dobra curva realista no canto inferior direito)
-- [ ] Adicionar ao lado do dia um **Relógio Digital Grande empilhado em 2 linhas (`HH` / `MM`)** no formato de `ref-17-relogio-digital-empilhado.png`, atualizado ao vivo minuto a minuto com tipografia limpa e alto contraste
-- [ ] Aplicar a estética de **Calendário Físico de Folha de Papel** (argolas metálicas, cabeçalho da folha, camadas de papel/canto dobrado, tipografia editorial e carimbos de feriados) na seção **Agenda & Calendário** + testes automatizados (`pnpm verify`)
+- [x] Substituir o bloco simples de data e horário exibido em todas as páginas (`ref-15-header-data-hora-atual.png`) por um **widget de Calendário Físico de Papel** inspirado em `ref-16-calendario-fisico-papel.png` (argolas metálicas no topo, faixa superior vermelha/temática, folha de papel com mês, dia em destaque, dia da semana e dobra curva realista no canto inferior direito)
+- [x] Adicionar ao lado do dia um **Relógio Digital Grande empilhado em 2 linhas (`HH` / `MM`)** no formato de `ref-17-relogio-digital-empilhado.png`, atualizado ao vivo minuto a minuto com tipografia limpa e alto contraste
+- [x] Aplicar a estética de **Calendário Físico de Folha de Papel** (argolas metálicas, cabeçalho da folha, camadas de papel/canto dobrado, tipografia editorial e carimbos de feriados) na seção **Agenda & Calendário** + testes automatizados (`pnpm verify`)
 
 ## Etapa 26 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`) · *Complexidade: Muito Alta (Empacotamento)*
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações e shaders quando inativo

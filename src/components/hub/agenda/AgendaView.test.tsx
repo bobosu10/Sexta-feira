@@ -38,6 +38,8 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, CRUD e alerta na Il
 
     await waitFor(() => {
       expect(screen.getByTestId("calendar-month-view")).toBeInTheDocument();
+      expect(screen.getByTestId("paper-calendar-sheet")).toBeInTheDocument();
+      expect(screen.getByTestId("hero-paper-calendar-clock")).toBeInTheDocument();
       expect(screen.getByTestId("agenda-category-legend")).toBeInTheDocument();
     });
 

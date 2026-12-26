@@ -119,6 +119,14 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
 
     await waitFor(() => {
       expect(screen.getByText(/SQLite local ativo/i)).toBeInTheDocument();
+      expect(screen.getByTestId("header-paper-calendar-clock")).toBeInTheDocument();
+      expect(screen.getByTestId("header-stacked-clock")).toBeInTheDocument();
+    });
+
+    // Clicar no calendário físico do cabeçalho abre diretamente a aba Agenda
+    await user.click(screen.getByRole("button", { name: /Abrir Agenda e Calendário/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Agenda & Calendário/i)).toBeInTheDocument();
     });
 
     const sidebarNav = screen.getByRole("navigation");

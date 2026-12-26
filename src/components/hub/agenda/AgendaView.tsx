@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   BellRing,
-  CalendarDays,
   CalendarPlus,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
+import { PaperCalendarClock } from "@/components/ui/PaperCalendarClock";
 import {
   deleteAgendaEvent,
   listAgendaEvents,
@@ -244,25 +244,23 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      {/* Banner Hero soft da Agenda */}
+      {/* Banner Hero da Agenda com Calendário Físico de Papel + Relógio Digital Empilhado */}
       <section className="relative overflow-hidden rounded-3xl bg-[#16161F] p-6">
         <div
           className="pointer-events-none absolute -top-20 right-12 h-48 w-80 rounded-full blur-3xl"
-          style={{ background: "rgba(245, 158, 11, 0.18)" }}
+          style={{ background: "rgba(220, 38, 38, 0.16)" }}
         />
         <div
           className="pointer-events-none absolute -bottom-24 left-12 h-40 w-64 rounded-full blur-3xl"
           style={{ background: "rgba(139, 92, 246, 0.12)" }}
         />
 
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-5">
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/16 text-amber-300">
-              <CalendarDays className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-amber-300/90">
-                Rotinas & Lembretes · Sexta-Feira
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
+          <div className="flex flex-wrap items-center gap-5">
+            <PaperCalendarClock variant="hero" date={selectedDate} />
+            <div className="max-w-md">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-rose-300/90">
+                Folha Física & Lembretes · Sexta-Feira
               </p>
               <h2 className="mt-0.5 text-2xl font-semibold tracking-[-0.03em] text-[#F4F4F8]">
                 Agenda & Calendário
@@ -275,8 +273,8 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="tabular-nums inline-flex items-center gap-2 rounded-full bg-amber-500/14 px-4 py-2 text-[12.5px] font-medium text-amber-200">
-              <span className="h-2 w-2 rounded-full bg-amber-400" />
+            <span className="tabular-nums inline-flex items-center gap-2 rounded-full bg-rose-500/14 px-4 py-2 text-[12.5px] font-medium text-rose-200">
+              <span className="h-2 w-2 rounded-full bg-rose-400" />
               {events.length} {events.length === 1 ? "item" : "itens"} · {pendingTasksCount}{" "}
               {pendingTasksCount === 1 ? "tarefa pendente" : "tarefas pendentes"}
             </span>

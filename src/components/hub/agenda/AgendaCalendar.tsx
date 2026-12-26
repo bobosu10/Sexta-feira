@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Bell, CheckCircle2, Circle, Clock, Plus, Repeat, Sparkles } from "lucide-react";
+import { PaperCalendarSheet } from "@/components/ui/PaperCalendarClock";
 import {
   AGENDA_CATEGORIES,
   AGENDA_CATEGORY_ORDER,
@@ -77,184 +78,208 @@ export function AgendaCalendar({
     return map;
   }, [viewMode, monthDates, weekDates, selectedDate, visibleEvents]);
 
-  /* ================= VISÃO MENSAL (INSPIRADA EM REF-13) ================= */
+  const monthUpperTitle = `${anchorDate
+    .toLocaleDateString("pt-BR", { month: "long" })
+    .toUpperCase()} · ${anchorDate.getFullYear()}`;
+
+  /* ================= VISÃO MENSAL — FOLHA FÍSICA DE CALENDÁRIO (REF-16 + REF-13) ================= */
   if (viewMode === "month") {
     const activeMonth = anchorDate.getMonth();
+    const totalMonthOccs = monthDates
+      .filter((d) => d.getMonth() === activeMonth)
+      .reduce((acc, d) => acc + (occurrencesByDate.get(toDateKey(d))?.length ?? 0), 0);
+
     return (
-      <div
-        data-testid="calendar-month-view"
-        className="flex flex-col gap-4 rounded-3xl bg-[#15151E] p-5"
+      <PaperCalendarSheet
+        testId="calendar-month-view"
+        headerTitle={monthUpperTitle}
+        headerSubtitle="Calendário Mensal · Clique num dia para ver ou agendar"
+        headerRight={
+          <span className="tabular-nums rounded-full bg-black/20 px-3 py-1 text-[11px] font-semibold text-white/95 backdrop-blur-sm">
+            {totalMonthOccs} {totalMonthOccs === 1 ? "compromisso" : "compromissos"}
+          </span>
+        }
       >
-        <div className="grid grid-cols-7 gap-2 text-center text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#7F7F97]">
-          {WEEKDAY_LABELS.map((label) => (
-            <div key={label} className="pb-1">
-              {label}
-            </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-7 gap-2">
-          {monthDates.map((date) => {
-            const key = toDateKey(date);
-            const inMonth = date.getMonth() === activeMonth;
-            const isToday = key === todayKey;
-            const isSelected = key === selectedKey;
-            const dayOccs = occurrencesByDate.get(key) ?? [];
-            const special = getBrazilianSpecialDate(date);
-            const isHoliday = special?.kind === "holiday";
-
-            return (
+        <div className="flex flex-col gap-3.5">
+          {/* Cabeçalho dos dias da semana estilo calendário impresso */}
+          <div className="grid grid-cols-7 gap-2 border-b border-[#E4DFD6] pb-2 text-center text-[10.5px] font-bold uppercase tracking-[0.11em]">
+            {WEEKDAY_LABELS.map((label, idx) => (
               <div
-                key={key}
-                role="button"
-                tabIndex={0}
-                onClick={() => onSelectDate(date)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onSelectDate(date);
-                  }
-                }}
-                aria-label={date.toLocaleDateString("pt-BR", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                })}
-                className={`group relative flex min-h-[104px] cursor-pointer flex-col justify-between rounded-2xl p-2.5 text-left transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60 ${
-                  isSelected
-                    ? "bg-violet-500/18 ring-1 ring-violet-400/60"
-                    : isHoliday && inMonth
-                      ? "bg-rose-500/[0.11] ring-1 ring-rose-400/35 hover:bg-rose-500/[0.16]"
-                      : isToday
-                        ? "bg-amber-500/[0.11] ring-1 ring-amber-400/40"
-                        : inMonth
-                          ? "bg-[#1C1C26] hover:bg-[#232331]"
-                          : "bg-white/[0.015] opacity-40 hover:opacity-75"
-                }`}
+                key={label}
+                className={idx === 0 || idx === 6 ? "text-[#C61D1D]" : "text-[#5E5B6B]"}
               >
-                <div className="flex items-center justify-between gap-1">
-                  <span
-                    className={`tabular-nums inline-flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-medium ${
-                      isToday
-                        ? "bg-rose-500 font-semibold text-white"
-                        : isSelected
-                          ? "bg-violet-500/35 font-semibold text-violet-100"
-                          : "text-[#D8D8E8]"
-                    }`}
-                  >
-                    {date.getDate()}
-                  </span>
+                {label}
+              </div>
+            ))}
+          </div>
 
-                  <div className="flex items-center gap-1">
-                    {dayOccs.length > 0 && (
-                      <span className="tabular-nums rounded-full bg-white/[0.07] px-1.5 py-0.5 text-[9.5px] font-medium text-[#A2A2BA]">
-                        {dayOccs.length}
+          <div className="grid grid-cols-7 gap-2">
+            {monthDates.map((date) => {
+              const key = toDateKey(date);
+              const inMonth = date.getMonth() === activeMonth;
+              const isToday = key === todayKey;
+              const isSelected = key === selectedKey;
+              const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+              const dayOccs = occurrencesByDate.get(key) ?? [];
+              const special = getBrazilianSpecialDate(date);
+              const isHoliday = special?.kind === "holiday";
+
+              return (
+                <div
+                  key={key}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onSelectDate(date)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectDate(date);
+                    }
+                  }}
+                  aria-label={date.toLocaleDateString("pt-BR", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                  })}
+                  className={`group relative flex min-h-[102px] cursor-pointer flex-col justify-between rounded-xl border p-2 text-left transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-violet-500/70 ${
+                    isSelected
+                      ? "border-violet-500/70 bg-violet-500/[0.08] shadow-sm ring-1 ring-violet-500/40"
+                      : isHoliday && inMonth
+                        ? "border-rose-300/80 bg-rose-50/90 hover:bg-rose-100/70"
+                        : isToday
+                          ? "border-[#DC2626]/55 bg-[#FFF5F5]"
+                          : inMonth
+                            ? "border-[#E6E1D8] bg-white/85 hover:border-[#CFC8BC] hover:bg-white"
+                            : "border-transparent bg-[#ECE8E0]/45 opacity-45 hover:opacity-75"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span
+                      style={{ fontFamily: 'Georgia, "Times New Roman", Cambria, serif' }}
+                      className={`tabular-nums inline-flex h-6 w-6 items-center justify-center rounded-full text-[13px] font-bold ${
+                        isToday
+                          ? "bg-[#DC2626] text-white shadow-sm"
+                          : isSelected
+                            ? "bg-violet-600 text-white"
+                            : isHoliday || isWeekend
+                              ? "text-[#C61D1D]"
+                              : "text-[#17171F]"
+                      }`}
+                    >
+                      {date.getDate()}
+                    </span>
+
+                    <div className="flex items-center gap-1">
+                      {dayOccs.length > 0 && (
+                        <span className="tabular-nums rounded-full bg-[#EAE5DC] px-1.5 py-0.5 text-[9.5px] font-semibold text-[#545163]">
+                          {dayOccs.length}
+                        </span>
+                      )}
+                      {onQuickCreateDate && inMonth && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onQuickCreateDate(date);
+                          }}
+                          title={`Novo item em ${date.getDate()}/${date.getMonth() + 1}`}
+                          aria-label={`Adicionar compromisso em ${date.getDate()}/${date.getMonth() + 1}`}
+                          className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[#6B687A] opacity-0 transition-opacity hover:bg-[#17171F]/10 hover:text-[#17171F] group-hover:opacity-100"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-1.5 flex flex-col gap-1">
+                    {special && (
+                      <span
+                        className={`inline-flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-[9.5px] font-bold leading-tight ${
+                          isHoliday
+                            ? "bg-[#DC2626]/12 text-[#B91C1C]"
+                            : "bg-amber-500/15 text-[#92400E]"
+                        }`}
+                      >
+                        <span aria-hidden="true">★</span>
+                        <span className="truncate">{special.label}</span>
                       </span>
                     )}
-                    {onQuickCreateDate && inMonth && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onQuickCreateDate(date);
-                        }}
-                        title={`Novo item em ${date.getDate()}/${date.getMonth() + 1}`}
-                        aria-label={`Adicionar compromisso em ${date.getDate()}/${date.getMonth() + 1}`}
-                        className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[#8E8EA6] opacity-0 transition-opacity hover:bg-white/[0.12] hover:text-white group-hover:opacity-100"
+
+                    {dayOccs.slice(0, special ? 1 : 2).map((occ) => (
+                      <div
+                        key={`${occ.event.id}_${occ.occurrenceKey}`}
+                        className={`flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[10.5px] font-medium leading-tight ${
+                          occ.event.completed
+                            ? "bg-[#EFECE6] text-[#848192] line-through"
+                            : "bg-[#F3F0E9] text-[#1D1D27]"
+                        }`}
                       >
-                        <Plus className="h-3 w-3" />
-                      </button>
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: occ.event.color }}
+                        />
+                        <span className="truncate">{occ.event.title}</span>
+                      </div>
+                    ))}
+                    {dayOccs.length > (special ? 1 : 2) && (
+                      <span className="px-1 text-[10px] font-semibold text-[#666376]">
+                        +{dayOccs.length - (special ? 1 : 2)} mais
+                      </span>
                     )}
                   </div>
                 </div>
-
-                <div className="mt-1.5 flex flex-col gap-1">
-                  {special && (
-                    <span
-                      className={`inline-flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-[9.5px] font-semibold leading-tight ${
-                        isHoliday
-                          ? "bg-rose-500/20 text-rose-200"
-                          : "bg-amber-500/14 text-amber-200"
-                      }`}
-                    >
-                      <span aria-hidden="true">★</span>
-                      <span className="truncate">{special.label}</span>
-                    </span>
-                  )}
-
-                  {dayOccs.slice(0, special ? 1 : 2).map((occ) => (
-                    <div
-                      key={`${occ.event.id}_${occ.occurrenceKey}`}
-                      className={`flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-[10.5px] leading-tight ${
-                        occ.event.completed
-                          ? "bg-white/[0.04] text-[#7D7D95] line-through"
-                          : "bg-white/[0.07] text-[#F0F0F8]"
-                      }`}
-                    >
-                      <span
-                        className="h-1.5 w-1.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: occ.event.color }}
-                      />
-                      <span className="truncate">{occ.event.title}</span>
-                    </div>
-                  ))}
-                  {dayOccs.length > (special ? 1 : 2) && (
-                    <span className="px-1 text-[10px] font-medium text-[#9292AA]">
-                      +{dayOccs.length - (special ? 1 : 2)} mais
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Legenda editorial de categorias + feriados (estilo ref-13) */}
-        <div
-          data-testid="agenda-category-legend"
-          className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            {AGENDA_CATEGORY_ORDER.map((cat) => {
-              const meta = AGENDA_CATEGORIES[cat];
-              const active = categoryFilter === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  aria-label={`Filtrar categoria ${meta.label}`}
-                  onClick={() => onChangeCategoryFilter?.(active ? null : cat)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${
-                    active
-                      ? "bg-white/[0.14] text-white ring-1 ring-white/25"
-                      : categoryFilter
-                        ? "text-[#6D6D84] hover:text-[#D4D4E4]"
-                        : "text-[#9C9CB4] hover:bg-white/[0.05] hover:text-[#F4F4F8]"
-                  }`}
-                >
-                  <span
-                    className="h-2 w-2 rounded-[3px]"
-                    style={{ backgroundColor: meta.color }}
-                  />
-                  <span>{meta.label}</span>
-                </button>
               );
             })}
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/12 px-2.5 py-1 text-[10.5px] font-medium text-rose-200">
-              <Sparkles className="h-3 w-3" />
-              <span>Feriados BR</span>
-            </span>
           </div>
 
-          <span className="text-[11px] text-[#7B7B93]">
-            Clique num dia para ver ou criar compromissos
-          </span>
+          {/* Legenda editorial de categorias + feriados (com margem à direita para não sobrepor a dobra do papel) */}
+          <div
+            data-testid="agenda-category-legend"
+            className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4DFD6] pt-3 pr-10"
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              {AGENDA_CATEGORY_ORDER.map((cat) => {
+                const meta = AGENDA_CATEGORIES[cat];
+                const active = categoryFilter === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    aria-label={`Filtrar categoria ${meta.label}`}
+                    onClick={() => onChangeCategoryFilter?.(active ? null : cat)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                      active
+                        ? "bg-[#17171F] text-white shadow-sm"
+                        : categoryFilter
+                          ? "text-[#8E8B9E] hover:text-[#17171F]"
+                          : "bg-[#EFEBE3] text-[#454254] hover:bg-[#E5E0D6] hover:text-[#17171F]"
+                    }`}
+                  >
+                    <span
+                      className="h-2 w-2 rounded-[3px]"
+                      style={{ backgroundColor: meta.color }}
+                    />
+                    <span>{meta.label}</span>
+                  </button>
+                );
+              })}
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#DC2626]/12 px-2.5 py-1 text-[10.5px] font-bold text-[#B91C1C]">
+                <Sparkles className="h-3 w-3" />
+                <span>Feriados BR</span>
+              </span>
+            </div>
+
+            <span className="text-[11px] font-medium text-[#6B687A]">
+              Folha física · Sexta-Feira
+            </span>
+          </div>
         </div>
-      </div>
+      </PaperCalendarSheet>
     );
   }
 
-  /* ================= VISÃO LISTA (INSPIRADA EM REF-13) ================= */
+  /* ================= VISÃO LISTA — FOLHA FÍSICA ================= */
   if (viewMode === "list") {
     const activeMonth = anchorDate.getMonth();
     const monthDays = monthDates.filter((d) => d.getMonth() === activeMonth);
@@ -271,30 +296,23 @@ export function AgendaCalendar({
       .filter((d) => d.occs.length > 0 || d.special !== null);
 
     return (
-      <div
-        data-testid="calendar-list-view"
-        className="flex flex-col gap-3 rounded-3xl bg-[#15151E] p-6"
+      <PaperCalendarSheet
+        testId="calendar-list-view"
+        headerTitle={`LISTA · ${monthUpperTitle}`}
+        headerSubtitle="Compromissos, tarefas e feriados brasileiros em ordem cronológica"
       >
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-[16px] font-semibold capitalize tracking-[-0.02em] text-[#F4F4F8]">
-              Lista de{" "}
-              {anchorDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
-            </h3>
-            <p className="mt-0.5 text-[12px] text-[#8E8EA6]">
-              Compromissos, tarefas e feriados brasileiros em ordem cronológica
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5 pr-4">
           {populatedDays.map((entry) => (
-            <div key={entry.key} className="rounded-2xl bg-[#1C1C26] p-4">
+            <div
+              key={entry.key}
+              className="rounded-2xl border border-[#E5E0D7] bg-white/85 p-4 shadow-[0_2px_8px_-4px_rgba(20,20,30,0.08)]"
+            >
               <div className="mb-2 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => onSelectDate(entry.date)}
-                  className="cursor-pointer text-[12.5px] font-semibold capitalize text-[#ECECF6] hover:text-violet-300"
+                  style={{ fontFamily: 'Georgia, "Times New Roman", Cambria, serif' }}
+                  className="cursor-pointer text-[13.5px] font-bold capitalize text-[#17171F] hover:text-[#C61D1D]"
                 >
                   {entry.date.toLocaleDateString("pt-BR", {
                     weekday: "short",
@@ -303,7 +321,7 @@ export function AgendaCalendar({
                   })}
                 </button>
                 {entry.special && (
-                  <span className="rounded-full bg-rose-500/18 px-2.5 py-0.5 text-[10px] font-semibold text-rose-200">
+                  <span className="rounded-full bg-[#DC2626]/12 px-2.5 py-0.5 text-[10px] font-bold text-[#B91C1C]">
                     ★ {entry.special.label}
                   </span>
                 )}
@@ -314,7 +332,7 @@ export function AgendaCalendar({
                   {entry.occs.map((occ) => (
                     <div
                       key={`${occ.event.id}_${occ.occurrenceKey}`}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-[#15151E] px-3 py-2 text-[12.5px]"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-[#ECE7DE] bg-[#FAF8F4] px-3 py-2 text-[12.5px]"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         {occ.event.isTask ? (
@@ -322,10 +340,10 @@ export function AgendaCalendar({
                             type="button"
                             onClick={() => onToggleTask(occ.event)}
                             aria-label={`Alternar tarefa ${occ.event.title}`}
-                            className="cursor-pointer text-[#9898AD] hover:text-emerald-300"
+                            className="cursor-pointer text-[#6E6B7E] hover:text-emerald-600"
                           >
                             {occ.event.completed ? (
-                              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                             ) : (
                               <Circle className="h-4 w-4" />
                             )}
@@ -339,72 +357,92 @@ export function AgendaCalendar({
                         <button
                           type="button"
                           onClick={() => onSelectEvent(occ.event)}
-                          className={`truncate cursor-pointer text-left font-medium ${
-                            occ.event.completed ? "text-[#7D7D95] line-through" : "text-[#F4F4F8]"
+                          className={`truncate cursor-pointer text-left font-semibold ${
+                            occ.event.completed ? "text-[#8C899A] line-through" : "text-[#17171F]"
                           }`}
                         >
                           {occ.event.title}
                         </button>
                       </div>
-                      <span className="tabular-nums shrink-0 text-[11px] text-[#8E8EA6]">
+                      <span className="tabular-nums shrink-0 text-[11px] font-semibold text-[#666376]">
                         {formatTimeHHMM(occ.startDate)}
                       </span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-[11.5px] text-[#84849C]">Sem compromissos neste feriado.</p>
+                <p className="text-[11.5px] text-[#6E6B7E]">Sem compromissos neste feriado.</p>
               )}
             </div>
           ))}
 
           {populatedDays.length === 0 && (
-            <div className="rounded-2xl bg-[#1A1A24] py-12 text-center text-[12.5px] text-[#84849C]">
+            <div className="rounded-2xl border border-dashed border-[#DDD7CC] bg-white/60 py-12 text-center text-[12.5px] text-[#6E6B7E]">
               Nenhum compromisso ou data especial neste mês.
             </div>
           )}
         </div>
-      </div>
+      </PaperCalendarSheet>
     );
   }
 
-  /* ================= VISÃO SEMANAL ================= */
+  /* ================= VISÃO SEMANAL — FOLHA FÍSICA ================= */
   if (viewMode === "week") {
+    const weekTitle = `${weekDates[0].toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "short",
+    })} – ${weekDates[6].toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })}`.toUpperCase();
+
     return (
-      <div
-        data-testid="calendar-week-view"
-        className="rounded-3xl bg-[#15151E] p-5"
+      <PaperCalendarSheet
+        testId="calendar-week-view"
+        headerTitle={`SEMANA · ${weekTitle}`}
+        headerSubtitle="Planejamento semanal na folha física"
       >
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-7">
           {weekDates.map((date) => {
             const key = toDateKey(date);
             const isToday = key === todayKey;
             const isSelected = key === selectedKey;
+            const isWeekend = date.getDay() === 0 || date.getDay() === 6;
             const dayOccs = occurrencesByDate.get(key) ?? [];
             const special = getBrazilianSpecialDate(date);
 
             return (
               <div
                 key={key}
-                className={`flex min-h-[300px] flex-col rounded-2xl p-2.5 transition-colors ${
+                className={`flex min-h-[300px] flex-col rounded-2xl border p-2.5 transition-colors ${
                   isSelected
-                    ? "bg-violet-500/14 ring-1 ring-violet-400/40"
+                    ? "border-violet-500/65 bg-violet-500/[0.07] ring-1 ring-violet-500/30"
                     : isToday
-                      ? "bg-amber-500/[0.09] ring-1 ring-amber-400/30"
-                      : "bg-[#1B1B25]"
+                      ? "border-[#DC2626]/50 bg-[#FFF5F5]"
+                      : "border-[#E6E1D8] bg-white/85"
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => onSelectDate(date)}
-                  className="mb-2 flex cursor-pointer items-center justify-between pb-1.5 text-left"
+                  className="mb-2 flex cursor-pointer items-center justify-between border-b border-[#ECE7DE] pb-1.5 text-left"
                 >
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#8E8EA6]">
+                  <span
+                    className={`text-[10.5px] font-bold uppercase tracking-[0.06em] ${
+                      isWeekend ? "text-[#C61D1D]" : "text-[#636073]"
+                    }`}
+                  >
                     {WEEKDAY_LABELS[date.getDay()]}
                   </span>
                   <span
-                    className={`tabular-nums inline-flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-semibold ${
-                      isToday ? "bg-rose-500 text-white" : "text-[#F4F4F8]"
+                    style={{ fontFamily: 'Georgia, "Times New Roman", Cambria, serif' }}
+                    className={`tabular-nums inline-flex h-6 w-6 items-center justify-center rounded-full text-[13px] font-bold ${
+                      isToday
+                        ? "bg-[#DC2626] text-white"
+                        : isWeekend
+                          ? "text-[#C61D1D]"
+                          : "text-[#17171F]"
                     }`}
                   >
                     {date.getDate()}
@@ -412,7 +450,7 @@ export function AgendaCalendar({
                 </button>
 
                 {special && (
-                  <span className="mb-2 truncate rounded-md bg-rose-500/16 px-1.5 py-0.5 text-[9.5px] font-semibold text-rose-200">
+                  <span className="mb-2 truncate rounded-md bg-[#DC2626]/12 px-1.5 py-0.5 text-[9.5px] font-bold text-[#B91C1C]">
                     ★ {special.label}
                   </span>
                 )}
@@ -421,7 +459,7 @@ export function AgendaCalendar({
                   {dayOccs.map((occ) => (
                     <div
                       key={`${occ.event.id}_${occ.occurrenceKey}`}
-                      className="group relative flex flex-col gap-1.5 overflow-hidden rounded-xl bg-[#232331] p-2.5 pl-3 text-left transition-colors hover:bg-[#2A2A3B]"
+                      className="group relative flex flex-col gap-1.5 overflow-hidden rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] p-2.5 pl-3 text-left transition-colors hover:bg-white"
                     >
                       <span
                         className="absolute inset-y-2 left-1 w-1 rounded-full"
@@ -431,8 +469,8 @@ export function AgendaCalendar({
                         <button
                           type="button"
                           onClick={() => onSelectEvent(occ.event)}
-                          className={`min-w-0 flex-1 cursor-pointer text-left text-[11.5px] font-medium leading-snug ${
-                            occ.event.completed ? "text-[#7D7D95] line-through" : "text-[#F4F4F8]"
+                          className={`min-w-0 flex-1 cursor-pointer text-left text-[11.5px] font-semibold leading-snug ${
+                            occ.event.completed ? "text-[#8A879A] line-through" : "text-[#17171F]"
                           }`}
                         >
                           {occ.event.title}
@@ -442,10 +480,10 @@ export function AgendaCalendar({
                             type="button"
                             onClick={() => onToggleTask(occ.event)}
                             aria-label={`Marcar tarefa ${occ.event.title}`}
-                            className="shrink-0 cursor-pointer text-[#9898AD] hover:text-emerald-300"
+                            className="shrink-0 cursor-pointer text-[#6E6B7E] hover:text-emerald-600"
                           >
                             {occ.event.completed ? (
-                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                             ) : (
                               <Circle className="h-3.5 w-3.5" />
                             )}
@@ -453,17 +491,17 @@ export function AgendaCalendar({
                         )}
                       </div>
 
-                      <div className="tabular-nums flex items-center gap-1.5 text-[10px] text-[#9292AA]">
+                      <div className="tabular-nums flex items-center gap-1.5 text-[10px] font-medium text-[#6B687A]">
                         <span>{formatTimeHHMM(occ.startDate)}</span>
                         {occ.event.recurrence !== "none" && (
-                          <Repeat className="h-2.5 w-2.5 text-violet-300" />
+                          <Repeat className="h-2.5 w-2.5 text-violet-600" />
                         )}
                       </div>
                     </div>
                   ))}
 
                   {dayOccs.length === 0 && (
-                    <div className="flex flex-1 items-center justify-center text-[11px] text-[#64647B]">
+                    <div className="flex flex-1 items-center justify-center text-[11px] font-medium text-[#9A96A8]">
                       Livre
                     </div>
                   )}
@@ -472,51 +510,46 @@ export function AgendaCalendar({
             );
           })}
         </div>
-      </div>
+      </PaperCalendarSheet>
     );
   }
 
-  /* ================= VISÃO DIÁRIA ================= */
+  /* ================= VISÃO DIÁRIA — FOLHA FÍSICA ================= */
   const dayOccs = occurrencesByDate.get(selectedKey) ?? [];
   const specialToday = getBrazilianSpecialDate(selectedDate);
-  const fullDayTitle = selectedDate.toLocaleDateString("pt-BR", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
+  const fullDayTitle = selectedDate
+    .toLocaleDateString("pt-BR", {
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    })
+    .toUpperCase();
 
   return (
-    <div
-      data-testid="calendar-day-view"
-      className="flex flex-col gap-4 rounded-3xl bg-[#15151E] p-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-[17px] font-semibold capitalize tracking-[-0.02em] text-[#F4F4F8]">
-            {fullDayTitle}
-          </h3>
-          <p className="mt-0.5 text-[12.5px] text-[#8E8EA6]">
-            {dayOccs.length === 0
-              ? "Nenhum compromisso ou rotina neste dia."
-              : `${dayOccs.length} ${dayOccs.length === 1 ? "item agendado" : "itens agendados"}`}
-          </p>
-        </div>
-
-        {specialToday && (
-          <span className="rounded-full bg-rose-500/18 px-3 py-1 text-[11.5px] font-semibold text-rose-200">
+    <PaperCalendarSheet
+      testId="calendar-day-view"
+      headerTitle={fullDayTitle}
+      headerSubtitle={
+        dayOccs.length === 0
+          ? "Nenhum compromisso ou rotina neste dia."
+          : `${dayOccs.length} ${dayOccs.length === 1 ? "item agendado" : "itens agendados"}`
+      }
+      headerRight={
+        specialToday ? (
+          <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
             ★ {specialToday.label}
           </span>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2.5">
+        ) : undefined
+      }
+    >
+      <div className="flex flex-col gap-2.5 pr-4">
         {dayOccs.map((occ) => {
           const catMeta = AGENDA_CATEGORIES[occ.event.category];
           return (
             <div
               key={`${occ.event.id}_${occ.occurrenceKey}`}
-              className="relative flex items-start justify-between gap-3 overflow-hidden rounded-2xl bg-[#1C1C26] p-4 pl-5 transition-colors hover:bg-[#222230]"
+              className="relative flex items-start justify-between gap-3 overflow-hidden rounded-2xl border border-[#E5E0D7] bg-white/90 p-4 pl-5 transition-colors hover:bg-white"
             >
               <span
                 className="absolute inset-y-3 left-1.5 w-1.5 rounded-full"
@@ -528,10 +561,10 @@ export function AgendaCalendar({
                     type="button"
                     onClick={() => onToggleTask(occ.event)}
                     aria-label={`Alternar conclusão de ${occ.event.title}`}
-                    className="mt-0.5 shrink-0 cursor-pointer text-[#9898AD] hover:text-emerald-300"
+                    className="mt-0.5 shrink-0 cursor-pointer text-[#6E6B7E] hover:text-emerald-600"
                   >
                     {occ.event.completed ? (
-                      <CheckCircle2 className="h-4.5 w-4.5 text-emerald-400" />
+                      <CheckCircle2 className="h-4.5 w-4.5 text-emerald-600" />
                     ) : (
                       <Circle className="h-4.5 w-4.5" />
                     )}
@@ -546,23 +579,24 @@ export function AgendaCalendar({
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`text-[14.5px] font-semibold ${
-                        occ.event.completed ? "text-[#7D7D95] line-through" : "text-[#F4F4F8]"
+                        occ.event.completed ? "text-[#8B889B] line-through" : "text-[#17171F]"
                       }`}
                     >
                       {occ.event.title}
                     </span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-medium ${catMeta.badgeClass}`}
+                      className="rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-white"
+                      style={{ backgroundColor: occ.event.color }}
                     >
                       {catMeta.label}
                     </span>
                     {occ.event.isTask && (
-                      <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[10px] text-[#C4C4D8]">
+                      <span className="rounded-full bg-[#ECE8E0] px-2 py-0.5 text-[10px] font-semibold text-[#4D4A5C]">
                         Tarefa
                       </span>
                     )}
                     {occ.event.recurrence !== "none" && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/16 px-2 py-0.5 text-[10px] text-violet-200">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-800">
                         <Repeat className="h-2.5 w-2.5" />
                         {RECURRENCE_META[occ.event.recurrence].short}
                       </span>
@@ -570,17 +604,17 @@ export function AgendaCalendar({
                   </div>
 
                   {occ.event.description && (
-                    <p className="mt-1.5 text-[12.5px] text-[#9898B0]">{occ.event.description}</p>
+                    <p className="mt-1.5 text-[12.5px] text-[#555264]">{occ.event.description}</p>
                   )}
 
-                  <div className="tabular-nums mt-2.5 flex flex-wrap items-center gap-3 text-[11.5px] text-[#8888A0]">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.05] px-2.5 py-0.5">
+                  <div className="tabular-nums mt-2.5 flex flex-wrap items-center gap-3 text-[11.5px] font-medium text-[#646174]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFEBE3] px-2.5 py-0.5 text-[#373445]">
                       <Clock className="h-3 w-3" />
                       {formatTimeHHMM(occ.startDate)}
                       {occ.endDate ? ` – ${formatTimeHHMM(occ.endDate)}` : ""}
                     </span>
                     {occ.event.remindBeforeMin >= 0 && (
-                      <span className="inline-flex items-center gap-1 text-amber-300/90">
+                      <span className="inline-flex items-center gap-1 text-amber-700">
                         <Bell className="h-3.5 w-3.5" />
                         {occ.event.remindBeforeMin === 0
                           ? "Alerta na hora"
@@ -595,12 +629,12 @@ export function AgendaCalendar({
         })}
 
         {dayOccs.length === 0 && (
-          <div className="rounded-2xl bg-[#1A1A24] py-14 text-center text-[13px] text-[#84849C]">
-            Dia livre! Use o botão <strong className="text-[#E4E4F0]">Novo item</strong> para
+          <div className="rounded-2xl border border-dashed border-[#DDD7CC] bg-white/60 py-14 text-center text-[13px] text-[#666376]">
+            Dia livre! Use o botão <strong className="text-[#17171F]">Novo item</strong> para
             cadastrar compromissos, tarefas ou rotinas recorrentes.
           </div>
         )}
       </div>
-    </div>
+    </PaperCalendarSheet>
   );
 }

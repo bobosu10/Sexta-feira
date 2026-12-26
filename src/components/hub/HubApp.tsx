@@ -48,6 +48,7 @@ import { type AssistantMode, useAssistantStore } from "@/stores/assistantStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useHubOverlayStore } from "@/stores/hubOverlayStore";
 import { useMascotCustomizationStore } from "@/stores/mascotCustomizationStore";
+import { PaperCalendarClock } from "@/components/ui/PaperCalendarClock";
 import { HUB_NAV_ITEMS, HubSidebar } from "./HubSidebar";
 import { ConfiguracoesView, InicioView } from "./HubViews";
 import { AgendaView } from "./agenda/AgendaView";
@@ -114,7 +115,6 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
   const [detectingLocalAi, setDetectingLocalAi] = useState(false);
   const [localAiServers, setLocalAiServers] = useState<LocalAiServerInfo[]>([]);
   const [refreshing, setRefreshing] = useState(false);
-  const [clockText, setClockText] = useState("");
 
   const refreshData = useCallback(async () => {
     setRefreshing(true);
@@ -182,25 +182,6 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
       if (unlistenAuth) unlistenAuth();
     };
   }, [hydrateAuth]);
-
-  // Relogio discreto no cabecalho
-  useEffect(() => {
-    const updateClock = () => {
-      const now = new Date();
-      setClockText(
-        now.toLocaleDateString("pt-BR", {
-          weekday: "short",
-          day: "2-digit",
-          month: "short",
-        }) +
-          " · " +
-          now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
-      );
-    };
-    updateClock();
-    const id = window.setInterval(updateClock, 15000);
-    return () => window.clearInterval(id);
-  }, []);
 
   useEffect(() => {
     const syncViewport = () => {
@@ -814,8 +795,8 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Cabecalho superior contextual (soft sem borda dura) */}
-        <header className="flex h-[64px] shrink-0 items-center justify-between bg-[#09090D]/90 px-7">
+        {/* Cabecalho superior contextual com Calendario Fisico de Papel + Relogio Empilhado */}
+        <header className="flex h-[78px] shrink-0 items-center justify-between bg-[#09090D]/90 px-7">
           <div className="flex items-center gap-3">
             <h1 className="text-[15px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
               {currentNav.label}
@@ -824,7 +805,10 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="tabular-nums text-[12px] capitalize text-[#8A8AA2]">{clockText}</span>
+            <PaperCalendarClock
+              variant="header"
+              onClick={() => handleSelectTab("agenda")}
+            />
             <button
               type="button"
               onClick={() => void refreshData()}

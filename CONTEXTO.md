@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.25.4`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`..`v0.25.4` commitadas localmente aguardando push manual)
-- **Última entrega concluída:** **Etapa 24 polida via análise de vídeo 24 FPS (`v0.25.4`) — Zero Pulso `388×82` em StrictMode e Cross-Dissolve Contínuo** — corrigido vazamento de listener assíncrono `onIslandHubReturned`/`onHubExpand` em `React.StrictMode` + timestamp idempotente `lastOverlayCollapseAtMs` (eliminando o salto para `388×82` após recolher), e ajustado cross-dissolve da casca/conteúdo do Hub (`0.18s` fade-in + conteúdo aos `0.04s`, recolhimento em `0.48s`) eliminando o retângulo preto vazio tanto ao abrir quanto ao recolher.
-- **Próximo passo exato:** **Etapa 25 — Calendário Físico de Papel + Relógio Digital Empilhado no Cabeçalho e na Agenda (`v0.26.0`)** — substituir data/horário simples no topo de todas as páginas (`ref-15`) pelo widget de **Calendário Físico de Papel** (`ref-16`: argolas metálicas, faixa superior colorida, folha com mês/dia/semana e canto dobrado) + **Relógio Digital Grande empilhado (`HH` / `MM`)** (`ref-17`) ao lado do dia, e aplicar a estética de folha física de calendário na seção **Agenda & Calendário**.
-- **Pendências:** Push manual de `v0.24.0`..`v0.25.4` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Versão:** `0.26.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`..`v0.26.0` commitadas localmente aguardando push manual)
+- **Última entrega concluída:** **Etapa 25 concluída (`v0.26.0`) — Calendário Físico de Papel + Relógio Digital Empilhado no Cabeçalho e na Agenda** — criado `PaperCalendarClock` (`variant="header"` em todas as páginas do Hub, clicável para abrir Agenda, e `variant="hero"` acompanhando o dia selecionado na Agenda) com argolas metálicas 3D, faixa vermelha, folha marfim em camadas, canto dobrado SVG (`ref-16`) e relógio digital grande empilhado `HH` / `MM` ao lado (`ref-17`), além da moldura física `PaperCalendarSheet` aplicada às 4 visões da Agenda (**Mensal**, **Semanal**, **Diária** e **Lista**).
+- **Próximo passo exato:** **Etapa 26 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`)** — auditoria de consumo RAM/CPU em idle, tela de Configurações completa (cores de luz, sons, atalhos, briefing, permissões `Always`, conta, backup/restauração SQLite), embutir `gowa.exe` como sidecar do Tauri e gerar instalador Windows (`.exe`/`.msi`).
+- **Pendências:** Push manual de `v0.24.0`..`v0.26.0` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
