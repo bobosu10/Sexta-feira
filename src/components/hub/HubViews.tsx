@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Bell,
   Brain,
+  Camera,
   CheckCircle2,
   ClipboardPaste,
   CloudSun,
@@ -16,18 +17,19 @@ import {
   LogOut,
   PlugZap,
   Power,
+  RotateCcw,
   Save,
   ShieldCheck,
   Sparkles,
   Sunrise,
   Trash2,
-  UserCheck,
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { AuthUserPublic } from "@/lib/auth/authService";
 import {
   AI_PROVIDER_ORDER,
@@ -123,6 +125,10 @@ interface ConfiguracoesViewProps {
   autostartFeedback: string | null;
   autostartWarning?: string | null;
   authUser?: AuthUserPublic | null;
+  avatarBusy?: boolean;
+  avatarFeedback?: { kind: "ok" | "error"; text: string } | null;
+  onChangeProfilePhoto?: (file: File) => void;
+  onResetProfilePhoto?: () => void;
   onLogout?: () => void;
   onOpenLogin?: () => void;
   muted: boolean;
@@ -167,6 +173,10 @@ export function ConfiguracoesView({
   autostartFeedback,
   autostartWarning,
   authUser,
+  avatarBusy = false,
+  avatarFeedback = null,
+  onChangeProfilePhoto,
+  onResetProfilePhoto,
   onLogout,
   onOpenLogin,
   muted,
@@ -197,6 +207,7 @@ export function ConfiguracoesView({
   onTestNotification,
 }: ConfiguracoesViewProps) {
   const [showApiKey, setShowApiKey] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const currentPreset = AI_PROVIDER_PRESETS[aiConfig.provider];
 
   const handleSelectProvider = (nextProvider: AiProviderId) => {
@@ -216,43 +227,119 @@ export function ConfiguracoesView({
         </p>
       </div>
 
-      {/* Conta e Sessao */}
-      <section className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#111119] p-5">
-        <div className="flex items-start gap-3.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
-            {authUser ? <UserCheck className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
+      {/* Conta, Sessao e Foto de Perfil */}
+      <section
+        data-testid="profile-settings-card"
+        className="flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-[#111119] p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <UserAvatar
+              name={authUser?.name ?? "Sexta-Feira"}
+              avatarUrl={authUser?.avatarUrl}
+              size="lg"
+              testId="settings-user-avatar"
+            />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[14.5px] font-semibold text-[#F4F4F8]">
+                  {authUser ? authUser.name : "Conta e Login único"}
+                </p>
+                {authUser && (
+                  <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[10.5px] font-medium text-[#B8B8CE]">
+                    {authUser.avatarSource === "custom"
+                      ? "Foto personalizada"
+                      : authUser.avatarSource === "email"
+                        ? "Foto do e-mail"
+                        : "Iniciais"}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-[12.5px] text-[#8888A0]">
+                {authUser
+                  ? `${authUser.email} · Usa a foto da conta de e-mail automaticamente ou uma imagem personalizada.`
+                  : "Crie sua conta local ou entre com Google para sincronizar sua foto de perfil."}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-[14px] font-medium text-[#F4F4F8]">
-              {authUser ? `Conta conectada · ${authUser.name}` : "Conta e Login único"}
-            </p>
-            <p className="mt-0.5 text-[12.5px] text-[#8888A0]">
-              {authUser
-                ? `${authUser.email} · Sessão permanente ativa até você clicar em Sair.`
-                : "Crie sua conta local para proteger o acesso com login feito apenas uma vez."}
-            </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {onChangeProfilePhoto && (
+              <>
+                <input
+                  ref={avatarInputRef}
+                  data-testid="profile-photo-file-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) onChangeProfilePhoto(file);
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={avatarBusy}
+                  onClick={() => avatarInputRef.current?.click()}
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-violet-500/18 px-3.5 text-[12px] font-medium text-violet-100 transition-colors hover:bg-violet-500/30 disabled:opacity-50"
+                >
+                  {avatarBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Camera className="h-3.5 w-3.5" />
+                  )}
+                  <span>{avatarBusy ? "Salvando..." : "Alterar foto"}</span>
+                </button>
+              </>
+            )}
+
+            {authUser?.avatarSource === "custom" && onResetProfilePhoto && (
+              <button
+                type="button"
+                disabled={avatarBusy}
+                onClick={onResetProfilePhoto}
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-[12px] font-medium text-[#D6D6E8] transition-colors hover:bg-white/[0.12] disabled:opacity-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>
+                  {authUser.emailAvatarUrl ? "Usar foto do e-mail" : "Remover foto"}
+                </span>
+              </button>
+            )}
+
+            {authUser && onLogout ? (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-rose-500/14 px-4 text-[12px] font-medium text-rose-200 transition-colors hover:bg-rose-500/24"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sair da conta</span>
+              </button>
+            ) : onOpenLogin ? (
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-violet-500/18 px-4 text-[12px] font-medium text-violet-200 transition-colors hover:bg-violet-500/28"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Entrar / Criar conta</span>
+              </button>
+            ) : null}
           </div>
         </div>
 
-        {authUser && onLogout ? (
-          <button
-            type="button"
-            onClick={onLogout}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-rose-500/14 px-4 text-[12.5px] font-medium text-rose-200 transition-colors hover:bg-rose-500/24"
+        {avatarFeedback && (
+          <p
+            role="status"
+            className={`text-[12px] ${
+              avatarFeedback.kind === "ok" ? "text-emerald-300" : "text-rose-300"
+            }`}
           >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>Sair da conta</span>
-          </button>
-        ) : onOpenLogin ? (
-          <button
-            type="button"
-            onClick={onOpenLogin}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-violet-500/18 px-4 text-[12.5px] font-medium text-violet-200 transition-colors hover:bg-violet-500/28"
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Entrar / Criar conta</span>
-          </button>
-        ) : null}
+            {avatarFeedback.text}
+          </p>
+        )}
       </section>
 
       {/* Sistema e Windows */}

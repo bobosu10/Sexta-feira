@@ -4,8 +4,10 @@ import {
   loginAuthAccount,
   logoutAuthAccount,
   registerAuthAccount,
+  resetAuthUserCustomAvatar,
   resetPasswordWithRecovery,
   restorePersistedSession,
+  updateAuthUserCustomAvatar,
   type AuthUserPublic,
 } from "@/lib/auth/authService";
 import { isTauriRuntime } from "@/lib/tauriBridge";
@@ -36,10 +38,12 @@ interface AuthStoreState {
     confirmPassword: string;
   }) => Promise<AuthUserPublic>;
   logout: () => Promise<void>;
+  updateAvatar: (dataUrl: string) => Promise<void>;
+  resetAvatar: () => Promise<void>;
   clearLastRecoveryKey: () => void;
 }
 
-export const useAuthStore = create<AuthStoreState>((set) => ({
+export const useAuthStore = create<AuthStoreState>((set, get) => ({
   status: "loading",
   user: null,
   hasAnyAccount: false,
@@ -106,6 +110,20 @@ export const useAuthStore = create<AuthStoreState>((set) => ({
   logout: async () => {
     await logoutAuthAccount();
     set({ status: "unauthenticated", user: null, lastRecoveryKey: null });
+  },
+
+  updateAvatar: async (dataUrl) => {
+    const current = get().user;
+    if (!current) return;
+    const updated = await updateAuthUserCustomAvatar(current, dataUrl);
+    set({ user: updated });
+  },
+
+  resetAvatar: async () => {
+    const current = get().user;
+    if (!current) return;
+    const updated = await resetAuthUserCustomAvatar(current);
+    set({ user: updated });
   },
 
   clearLastRecoveryKey: () => set({ lastRecoveryKey: null }),

@@ -13,7 +13,8 @@ import {
 import { SolidCalendarIcon, SolidHomeIcon, WhatsAppIcon } from "@/components/icons/SolidIcons";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { SpotifyIcon } from "@/components/spotify/SpotifyIcon";
-import { getUserInitials, type AuthUserPublic } from "@/lib/auth/authService";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import type { AuthUserPublic } from "@/lib/auth/authService";
 import type { HubTabId } from "@/lib/tauriBridge";
 
 export interface HubNavItem {
@@ -149,9 +150,20 @@ export function HubSidebar({
               collapsed ? "justify-center" : ""
             }`}
           >
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-500/25 text-[11px] font-semibold text-violet-200">
-              {getUserInitials(authUser.name)}
-            </div>
+            <button
+              type="button"
+              onClick={() => onSelectTab("configuracoes")}
+              title="Alterar foto de perfil nas Configurações"
+              aria-label="Abrir configurações de foto de perfil"
+              className="group relative shrink-0 cursor-pointer rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70"
+            >
+              <UserAvatar
+                name={authUser.name}
+                avatarUrl={authUser.avatarUrl}
+                size="sm"
+                testId="sidebar-user-avatar"
+              />
+            </button>
             {!collapsed && (
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[12px] font-medium text-[#E8E8F4]">{authUser.name}</p>

@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HubApp } from "./HubApp";
 import { useAssistantStore } from "@/stores/assistantStore";
+import { useAuthStore } from "@/stores/authStore";
 
 const mockSetSetting = vi.fn().mockResolvedValue(undefined);
 const mockGetDashboardCounts = vi.fn().mockResolvedValue({
@@ -334,5 +335,86 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
       },
       { timeout: 1500 }
     );
+  });
+
+  it("exibe foto de perfil do e-mail na barra lateral e permite alterar ou restaurar nas Configurações", async () => {
+    const user = userEvent.setup();
+    const googleUrl = "https://lh3.googleusercontent.com/a/lucas-email-photo";
+    const originalHydrate = useAuthStore.getState().hydrate;
+    const originalUpdate = useAuthStore.getState().updateAvatar;
+    const originalReset = useAuthStore.getState().resetAvatar;
+
+    useAuthStore.setState({
+      status: "authenticated",
+      user: {
+        id: "usr_lucas",
+        name: "Lucas Barbosa",
+        email: "lucas@gmail.com",
+        createdAt: "2026-12-26T00:00:00.000Z",
+        avatarUrl: googleUrl,
+        avatarSource: "email",
+        emailAvatarUrl: googleUrl,
+      },
+      hydrate: vi.fn().mockResolvedValue(undefined),
+      updateAvatar: vi.fn().mockImplementation(async (dataUrl: string) => {
+        useAuthStore.setState((state) => ({
+          user: state.user
+            ? { ...state.user, avatarUrl: dataUrl, avatarSource: "custom" }
+            : null,
+        }));
+      }),
+      resetAvatar: vi.fn().mockImplementation(async () => {
+        useAuthStore.setState((state) => ({
+          user: state.user
+            ? { ...state.user, avatarUrl: googleUrl, avatarSource: "email" }
+            : null,
+        }));
+      }),
+    });
+
+    try {
+      render(<HubApp initialTab="configuracoes" />);
+
+      const sidebarAvatar = await screen.findByTestId("sidebar-user-avatar");
+      expect(sidebarAvatar).toHaveAttribute("data-avatar-mode", "image");
+      expect(within(sidebarAvatar).getByRole("img")).toHaveAttribute("src", googleUrl);
+
+      const settingsAvatar = screen.getByTestId("settings-user-avatar");
+      expect(within(settingsAvatar).getByRole("img")).toHaveAttribute("src", googleUrl);
+      expect(screen.getByText(/Foto do e-mail/i)).toBeInTheDocument();
+
+      // Altera para foto personalizada mesmo já tendo foto do e-mail
+      const fileInput = screen.getByTestId("profile-photo-file-input") as HTMLInputElement;
+      const customFile = new File([new Uint8Array([137, 80, 78, 71])], "nova-foto.png", {
+        type: "image/png",
+      });
+      await user.upload(fileInput, customFile);
+
+      await waitFor(() => {
+        expect(screen.getByText(/Foto de perfil atualizada e salva localmente/i)).toBeInTheDocument();
+        expect(screen.getByText(/Foto personalizada/i)).toBeInTheDocument();
+      });
+      expect(within(screen.getByTestId("sidebar-user-avatar")).getByRole("img").getAttribute("src")).toMatch(
+        /^data:image\/png;base64,/
+      );
+
+      // Restaura foto original do e-mail em 1 clique
+      await user.click(screen.getByRole("button", { name: /Usar foto do e-mail/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Foto do e-mail/i)).toBeInTheDocument();
+        expect(within(screen.getByTestId("sidebar-user-avatar")).getByRole("img")).toHaveAttribute(
+          "src",
+          googleUrl
+        );
+      });
+    } finally {
+      useAuthStore.setState({
+        status: "guest",
+        user: null,
+        hydrate: originalHydrate,
+        updateAvatar: originalUpdate,
+        resetAvatar: originalReset,
+      });
+    }
   });
 });

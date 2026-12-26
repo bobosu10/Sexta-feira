@@ -23,6 +23,9 @@ export interface AuthUserPublic {
   name: string;
   email: string;
   createdAt: string;
+  avatarUrl?: string | null;
+  avatarSource?: "custom" | "email" | "initials";
+  emailAvatarUrl?: string | null;
 }
 
 export interface AuthSessionRecord {

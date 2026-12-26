@@ -7,6 +7,12 @@ import {
   openExternalUrl,
 } from "@/lib/tauriBridge";
 import {
+  clearCustomProfileAvatar,
+  resolveUserAvatar,
+  saveCustomProfileAvatar,
+  saveEmailProfileAvatar,
+} from "./profileAvatar";
+import {
   createActiveSession,
   deactivateAllSessions,
   findAuthUserByEmail,
@@ -174,6 +180,33 @@ export function getUserInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+export async function enrichPublicUserWithAvatar(user: AuthUserPublic): Promise<AuthUserPublic> {
+  const resolved = await resolveUserAvatar(user.id, user.email);
+  return {
+    ...user,
+    avatarUrl: resolved.avatarUrl,
+    avatarSource: resolved.avatarSource,
+    emailAvatarUrl: resolved.emailAvatarUrl,
+  };
+}
+
+export async function updateAuthUserCustomAvatar(
+  user: AuthUserPublic,
+  dataUrl: string
+): Promise<AuthUserPublic> {
+  await saveCustomProfileAvatar(user.id, dataUrl);
+  await broadcastAuthChanged();
+  return enrichPublicUserWithAvatar(user);
+}
+
+export async function resetAuthUserCustomAvatar(
+  user: AuthUserPublic
+): Promise<AuthUserPublic> {
+  await clearCustomProfileAvatar(user.id);
+  await broadcastAuthChanged();
+  return enrichPublicUserWithAvatar(user);
+}
+
 export async function restorePersistedSession(): Promise<{
   user: AuthUserPublic | null;
   hasAnyAccount: boolean;
@@ -192,7 +225,7 @@ export async function restorePersistedSession(): Promise<{
   }
 
   void touchActiveSession(activeSession.token, new Date().toISOString()).catch(() => {});
-  return { user: toPublicUser(user), hasAnyAccount };
+  return { user: await enrichPublicUserWithAvatar(toPublicUser(user)), hasAnyAccount };
 }
 
 export async function registerAuthAccount(params: {
@@ -255,7 +288,7 @@ export async function registerAuthAccount(params: {
   await broadcastAuthChanged();
 
   return {
-    user: toPublicUser(created),
+    user: await enrichPublicUserWithAvatar(toPublicUser(created)),
     recoveryKey,
   };
 }
@@ -294,7 +327,7 @@ export async function loginAuthAccount(params: {
   });
   await broadcastAuthChanged();
 
-  return toPublicUser(user);
+  return enrichPublicUserWithAvatar(toPublicUser(user));
 }
 
 export async function logoutAuthAccount(): Promise<void> {
@@ -420,7 +453,7 @@ export async function resetPasswordWithRecovery(params: {
   });
   await broadcastAuthChanged();
 
-  return toPublicUser(user);
+  return enrichPublicUserWithAvatar(toPublicUser(user));
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {
@@ -563,6 +596,7 @@ export async function authenticateWithGoogleOAuth(params: {
     email?: string;
     name?: string;
     given_name?: string;
+    picture?: string;
   };
   const email = normalizeEmailInput(profile.email ?? "");
   if (!isValidAuthEmail(email)) {
@@ -571,10 +605,14 @@ export async function authenticateWithGoogleOAuth(params: {
 
   const displayName =
     profile.name?.trim() || profile.given_name?.trim() || email.split("@")[0] || "Usuário";
+  const googlePicture = profile.picture?.trim() || "";
   const nowIso = new Date().toISOString();
 
   const existing = await findAuthUserByEmail(email);
   if (existing) {
+    if (googlePicture) {
+      await saveEmailProfileAvatar(existing.id, googlePicture);
+    }
     await createActiveSession({
       token: `ses_${bytesToHex(randomBytes(24))}`,
       userId: existing.id,
@@ -584,7 +622,7 @@ export async function authenticateWithGoogleOAuth(params: {
     });
     await broadcastAuthChanged();
     return {
-      user: toPublicUser(existing),
+      user: await enrichPublicUserWithAvatar(toPublicUser(existing)),
       isNewAccount: false,
       recoveryKey: null,
     };
@@ -610,6 +648,10 @@ export async function authenticateWithGoogleOAuth(params: {
     updatedAt: nowIso,
   });
 
+  if (googlePicture) {
+    await saveEmailProfileAvatar(created.id, googlePicture);
+  }
+
   await createActiveSession({
     token: `ses_${bytesToHex(randomBytes(24))}`,
     userId: created.id,
@@ -620,7 +662,7 @@ export async function authenticateWithGoogleOAuth(params: {
   await broadcastAuthChanged();
 
   return {
-    user: toPublicUser(created),
+    user: await enrichPublicUserWithAvatar(toPublicUser(created)),
     isNewAccount: true,
     recoveryKey,
   };

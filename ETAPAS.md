@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.26.2`  
+> **Versão atual:** `0.27.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -184,8 +184,8 @@
 - [x] Aplicar a estética de **Calendário Físico de Folha de Papel** (argolas metálicas, cabeçalho da folha com vinco/picote, textura fibrosa de papel marfim, pilha visível de múltiplas páginas empilhadas, canto dobrado realista, tipografia editorial e carimbos de feriados) na seção **Agenda & Calendário**, com o widget posicionado abaixo do botão `Recolher` em todas as páginas + testes automatizados (`pnpm verify`)
 
 ## Etapa 26 — Foto de Perfil do Usuário (E-mail/Google + Alteração nas Configurações) (`v0.27.0`) · *Complexidade: Baixa–Média*
-- [ ] Exibir automaticamente a foto de perfil da conta de e-mail/Google (`avatar_url`, com fallback inteligente por e-mail/iniciais) no rodapé da barra lateral (`ref-18-avatar-perfil-sidebar.png`) e demais pontos de perfil do Hub
-- [ ] Adicionar seção **Foto de Perfil** na aba **Configurações** permitindo escolher/alterar uma imagem local personalizada (com recorte/redimensionamento leve em Data URL salvo no SQLite local) ou restaurar a foto do e-mail/iniciais — funcionando mesmo para quem já possui foto vinda do login por e-mail + testes automatizados (`pnpm verify`)
+- [x] Exibir automaticamente a foto de perfil da conta de e-mail/Google (`avatar_url`, com fallback inteligente por e-mail/iniciais) no rodapé da barra lateral (`ref-18-avatar-perfil-sidebar.png`) e demais pontos de perfil do Hub
+- [x] Adicionar seção **Foto de Perfil** na aba **Configurações** permitindo escolher/alterar uma imagem local personalizada (com recorte/redimensionamento leve em Data URL salvo no SQLite local) ou restaurar a foto do e-mail/iniciais — funcionando mesmo para quem já possui foto vinda do login por e-mail + testes automatizados (`pnpm verify`)
 
 ## Etapa 27 — Clima & Localização Precisa (Open-Meteo) + Arte Animada Rio de Janeiro Dia/Noite no Início (`v0.28.0`) · *Complexidade: Alta*
 - [ ] Integrar API confiável e gratuita de clima/localização (**Open-Meteo** + geocodificação + detecção de localização aproximada com fallback offline) retornando temperatura, condição climática e horários reais de **nascer e pôr do sol (`is_day`, `sunrise`, `sunset`)** da região do usuário

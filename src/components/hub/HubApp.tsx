@@ -27,6 +27,7 @@ import {
   type DashboardCounts,
 } from "@/lib/database";
 import { soundEngine } from "@/lib/soundEngine";
+import { prepareAvatarImageFile } from "@/lib/auth/profileAvatar";
 import {
   broadcastSettings,
   getAppVersion,
@@ -82,6 +83,8 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     lastRecoveryKey,
     hydrate: hydrateAuth,
     logout: logoutAuth,
+    updateAvatar: updateAuthAvatar,
+    resetAvatar: resetAuthAvatar,
     clearLastRecoveryKey,
   } = useAuthStore();
   const hydrateMascotAppearance = useMascotCustomizationStore((s) => s.hydrate);
@@ -115,6 +118,11 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
   const [detectingLocalAi, setDetectingLocalAi] = useState(false);
   const [localAiServers, setLocalAiServers] = useState<LocalAiServerInfo[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarFeedback, setAvatarFeedback] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
 
   const refreshData = useCallback(async () => {
     setRefreshing(true);
@@ -632,6 +640,57 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     soundEngine.play("close", muted);
   };
 
+  const handleChangeProfilePhoto = async (file: File) => {
+    if (!authUser) {
+      setAvatarFeedback({
+        kind: "error",
+        text: "Entre na sua conta para salvar uma foto de perfil personalizada.",
+      });
+      return;
+    }
+    setAvatarBusy(true);
+    setAvatarFeedback(null);
+    try {
+      const optimizedDataUrl = await prepareAvatarImageFile(file);
+      await updateAuthAvatar(optimizedDataUrl);
+      soundEngine.play("success", muted);
+      setAvatarFeedback({
+        kind: "ok",
+        text: "Foto de perfil atualizada e salva localmente!",
+      });
+    } catch (err) {
+      soundEngine.play("alert", muted);
+      setAvatarFeedback({
+        kind: "error",
+        text: err instanceof Error ? err.message : "Não foi possível atualizar a foto de perfil.",
+      });
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleResetProfilePhoto = async () => {
+    if (!authUser) return;
+    setAvatarBusy(true);
+    setAvatarFeedback(null);
+    try {
+      await resetAuthAvatar();
+      soundEngine.play("tick", muted);
+      setAvatarFeedback({
+        kind: "ok",
+        text: "Foto personalizada removida. Voltando para a foto da conta de e-mail / iniciais.",
+      });
+    } catch (err) {
+      soundEngine.play("alert", muted);
+      setAvatarFeedback({
+        kind: "error",
+        text: err instanceof Error ? err.message : "Não foi possível restaurar a foto de perfil.",
+      });
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
   // Morph físico top-center (overflow-hidden) partindo exatamente das dimensões reais da Ilha
   // com cross-dissolve suave (sem retângulo preto vazio no início ou fim) e zero reflow interno
   const overlayShellMotion = {
@@ -909,6 +968,10 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
                   autostartFeedback={autostartFeedback}
                   autostartWarning={autostartWarning}
                   authUser={authUser}
+                  avatarBusy={avatarBusy}
+                  avatarFeedback={avatarFeedback}
+                  onChangeProfilePhoto={(file) => void handleChangeProfilePhoto(file)}
+                  onResetProfilePhoto={() => void handleResetProfilePhoto()}
                   onLogout={() => void handleLogout()}
                   onOpenLogin={() => setShowManualAuth(true)}
                   muted={muted}

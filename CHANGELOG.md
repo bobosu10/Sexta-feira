@@ -8,6 +8,19 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.27.0] - 2026-12-26
+
+### Adicionado — Etapa 26: Foto de Perfil do Usuário (Avatar do E-mail/Google + Alteração nas Configurações)
+- **Avatar automático da conta de e-mail/Google (`src/lib/auth/profileAvatar.ts`, `src/lib/auth/authService.ts`, `src/lib/auth/authDb.ts`, `src/stores/authStore.ts`):**
+  - O login via Google OAuth agora captura e persiste automaticamente o campo `picture` da Conta Google; contas criadas por e-mail/senha contam com fallback automático via Gravatar SHA-256 (`d=404`) e recaem suavemente para as iniciais do nome se estiver offline ou sem foto pública.
+- **Componente reutilizável `UserAvatar` (`src/components/ui/UserAvatar.tsx`) na barra lateral (`src/components/hub/HubSidebar.tsx`):**
+  - Rodapé da barra lateral (`ref-18`) agora exibe a foto de perfil do usuário com atalho de 1 clique para abrir a configuração de foto.
+- **Controle de Foto de Perfil em Configurações (`src/components/hub/HubViews.tsx`, `src/components/hub/HubApp.tsx`):**
+  - Seção **Conta & Foto de Perfil** com prévia ampliada, selo da origem ativa (`Foto personalizada`, `Foto do e-mail` ou `Iniciais`), botão **Alterar foto** (recorte/redimensionamento quadrado `256×256` salvo no SQLite local, funcionando mesmo quando já existe foto do e-mail) e botão **Usar foto do e-mail / Remover foto** para restaurar em 1 clique.
+- **Testes automatizados (`src/lib/auth/profileAvatar.test.ts` e `src/components/hub/HubApp.test.tsx`).**
+
+---
+
 ## [0.26.2] - 2026-12-26
 
 ### Planejamento e Referências Visuais — Novas Etapas 26 a 29 no Roadmap

@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.26.2`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`..`v0.26.2` commitadas localmente aguardando push manual)
-- **Última entrega concluída:** **Planejamento e referências das novas Etapas 26–29 (`v0.26.2`)** — salvas 8 referências visuais (`ref-18..25`) e adicionadas ao `ETAPAS.md`: Foto de Perfil (`Etapa 26`), Clima Open-Meteo + Arte Animada Rio de Janeiro Dia/Noite no Início (`Etapa 27`), Agenda Outlook 3D com blocos arrastáveis e convites por e-mail (`Etapa 28`), e aba Dieta & Mercado + Copo d'Água 5×400ml (`Etapa 29`), renumerando Release Final para `Etapa 30 (v1.0.0)`.
-- **Próximo passo exato:** **Etapa 26 — Foto de Perfil do Usuário (`v0.27.0`)** — exibir foto de perfil vinda do login por e-mail/Google na barra lateral (`ref-18`) e adicionar controle em **Configurações** para alterar/trocar ou restaurar a foto de perfil mesmo para quem já usa foto do e-mail.
-- **Pendências:** Push manual de `v0.24.0`..`v0.26.2` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Versão:** `0.27.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`..`v0.27.0` commitadas localmente aguardando push manual)
+- **Última entrega concluída:** **Etapa 26 concluída (`v0.27.0`) — Foto de Perfil do Usuário (Avatar do E-mail/Google + Alteração nas Configurações)** — criado `profileAvatar.ts` (prioridade foto personalizada > foto Google/e-mail > Gravatar SHA-256 > iniciais) e `UserAvatar.tsx` integrado na barra lateral (`HubSidebar`) e no card **Conta & Foto de Perfil** em **Configurações** (`HubViews`/`HubApp`), permitindo enviar imagem personalizada (recorte `256×256` salvo no SQLite) mesmo já tendo foto do e-mail e restaurar em 1 clique.
+- **Próximo passo exato:** **Etapa 27 — Clima & Localização Precisa (Open-Meteo) + Arte Animada Rio de Janeiro Dia/Noite no Início (`v0.28.0`)** — integrar Open-Meteo (temperatura, condição, `is_day`, `sunrise`, `sunset` + localização exata via Configurações ou pedindo à Sexta-Feira) e aplicar a arte animada minimalista do Rio de Janeiro (`ref-21..24`) como fundo vivo do banner hero do Menu Inicial.
+- **Pendências:** Push manual de `v0.24.0`..`v0.27.0` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
