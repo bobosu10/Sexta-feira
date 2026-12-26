@@ -230,14 +230,14 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     if (!onCloseToIsland || isClosing) return;
     setIsClosing(true);
     const overlayStore = useHubOverlayStore.getState();
-    overlayStore.setSkipNextReturnBanner(true);
+    overlayStore.markOverlayCollapsed();
     overlayStore.setHubClosing(true);
     soundEngine.play("close", useAssistantStore.getState().muted);
     if (collapseTimeoutRef.current) window.clearTimeout(collapseTimeoutRef.current);
     collapseTimeoutRef.current = window.setTimeout(() => {
       collapseTimeoutRef.current = null;
       onCloseToIsland();
-    }, 590);
+    }, 490);
   }, [isClosing, onCloseToIsland]);
 
   // Escuta comandos de navegacao e fechamento animado vindos da Ilha/Tauri
@@ -652,7 +652,7 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
   };
 
   // Morph físico top-center (overflow-hidden) partindo exatamente das dimensões reais da Ilha
-  // e mantendo o conteúdo interno fixo em 100vw x 100vh (zero reflow interno e impossível piscar em tela cheia no frame 0)
+  // com cross-dissolve suave (sem retângulo preto vazio no início ou fim) e zero reflow interno
   const overlayShellMotion = {
     initial: isIslandOverlay
       ? {
@@ -660,8 +660,8 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
           height: originBounds.height,
           borderBottomLeftRadius: originBounds.radius,
           borderBottomRightRadius: originBounds.radius,
-          backgroundColor: "#040406",
-          opacity: 1,
+          backgroundColor: "#060609",
+          opacity: 0,
         }
       : { opacity: 0.92, scale: 0.985, y: -6 },
     animate: isIslandOverlay
@@ -672,7 +672,7 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
             borderBottomLeftRadius: restingTargetBounds.radius,
             borderBottomRightRadius: restingTargetBounds.radius,
             backgroundColor: "#040406",
-            opacity: [1, 1, 0],
+            opacity: [1, 0.92, 0],
           }
         : {
             width: viewportSize.width,
@@ -688,34 +688,34 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     transition: isIslandOverlay
       ? isClosing
         ? {
-            width: { duration: 0.52, ease: [0.22, 1, 0.36, 1] as const },
-            height: { duration: 0.52, ease: [0.22, 1, 0.36, 1] as const },
-            borderBottomLeftRadius: { duration: 0.46, ease: [0.22, 1, 0.36, 1] as const },
-            borderBottomRightRadius: { duration: 0.46, ease: [0.22, 1, 0.36, 1] as const },
-            backgroundColor: { duration: 0.4, ease: [0.22, 1, 0.36, 1] as const },
-            opacity: { duration: 0.58, times: [0, 0.78, 1], ease: "easeOut" as const },
+            width: { duration: 0.46, ease: [0.22, 1, 0.36, 1] as const },
+            height: { duration: 0.46, ease: [0.22, 1, 0.36, 1] as const },
+            borderBottomLeftRadius: { duration: 0.42, ease: [0.22, 1, 0.36, 1] as const },
+            borderBottomRightRadius: { duration: 0.42, ease: [0.22, 1, 0.36, 1] as const },
+            backgroundColor: { duration: 0.36, ease: [0.22, 1, 0.36, 1] as const },
+            opacity: { duration: 0.48, times: [0, 0.56, 1], ease: "easeOut" as const },
           }
         : {
-            width: { duration: 0.56, ease: [0.16, 1, 0.3, 1] as const },
-            height: { duration: 0.56, ease: [0.16, 1, 0.3, 1] as const },
+            width: { duration: 0.52, ease: [0.16, 1, 0.3, 1] as const },
+            height: { duration: 0.52, ease: [0.16, 1, 0.3, 1] as const },
             borderBottomLeftRadius: { duration: 0.48, ease: [0.16, 1, 0.3, 1] as const },
             borderBottomRightRadius: { duration: 0.48, ease: [0.16, 1, 0.3, 1] as const },
-            backgroundColor: { duration: 0.48, ease: [0.16, 1, 0.3, 1] as const },
-            opacity: { duration: 0.01 },
+            backgroundColor: { duration: 0.44, ease: [0.16, 1, 0.3, 1] as const },
+            opacity: { duration: 0.18, ease: [0.16, 1, 0.3, 1] as const },
           }
       : { duration: 0.24, ease: [0.32, 0.72, 0, 1] as const },
   };
 
   const innerContentMotion = {
-    initial: isIslandOverlay ? { opacity: 0, y: -12, scale: 0.985 } : false,
+    initial: isIslandOverlay ? { opacity: 0, y: -10, scale: 0.97 } : false,
     animate: isIslandOverlay
       ? isClosing
-        ? { opacity: 0, y: -16, scale: 0.98 }
+        ? { opacity: 0, y: -14, scale: 0.975 }
         : { opacity: 1, y: 0, scale: 1 }
       : undefined,
     transition: isClosing
-      ? { duration: 0.2, ease: [0.4, 0, 1, 1] as const }
-      : { duration: 0.38, delay: 0.14, ease: [0.16, 1, 0.3, 1] as const },
+      ? { duration: 0.24, ease: [0.4, 0, 1, 1] as const }
+      : { duration: 0.38, delay: 0.04, ease: [0.16, 1, 0.3, 1] as const },
   };
 
   const shellPositionStyle = isIslandOverlay

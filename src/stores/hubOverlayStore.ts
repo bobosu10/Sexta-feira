@@ -20,11 +20,11 @@ interface HubOverlayStoreState {
   originBounds: HubMorphOrigin;
   restingTargetBounds: HubMorphOrigin;
   targetViewport: HubExpandViewport | null;
-  skipNextReturnBanner: boolean;
+  lastOverlayCollapseAtMs: number;
   setOriginBounds: (bounds: HubMorphOrigin) => void;
   setRestingTargetBounds: (bounds: HubMorphOrigin) => void;
   setHubClosing: (closing: boolean) => void;
-  setSkipNextReturnBanner: (skip: boolean) => void;
+  markOverlayCollapsed: () => void;
   openHubOverlay: (tab?: HubTabId, viewport?: HubExpandViewport) => void;
   closeHubOverlay: () => void;
 }
@@ -36,11 +36,11 @@ export const useHubOverlayStore = create<HubOverlayStoreState>((set) => ({
   originBounds: DEFAULT_ISLAND_NOTCH_ORIGIN,
   restingTargetBounds: DEFAULT_ISLAND_NOTCH_ORIGIN,
   targetViewport: null,
-  skipNextReturnBanner: false,
+  lastOverlayCollapseAtMs: 0,
   setOriginBounds: (bounds) => set({ originBounds: bounds }),
   setRestingTargetBounds: (bounds) => set({ restingTargetBounds: bounds }),
   setHubClosing: (closing) => set({ isHubClosing: closing }),
-  setSkipNextReturnBanner: (skip) => set({ skipNextReturnBanner: skip }),
+  markOverlayCollapsed: () => set({ lastOverlayCollapseAtMs: Date.now() }),
   openHubOverlay: (tab = "inicio", viewport) =>
     set({
       isHubOpen: true,

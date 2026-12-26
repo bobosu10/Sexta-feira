@@ -10,6 +10,7 @@ import { useAiActivityStore } from "@/stores/aiActivityStore";
 import { useAssistantStore } from "@/stores/assistantStore";
 import { saveEmailAccount, upsertEmailMessages } from "@/lib/email/emailDb";
 import { useEmailStore } from "@/stores/emailStore";
+import { useHubOverlayStore } from "@/stores/hubOverlayStore";
 import { useSpotifyStore } from "@/stores/spotifyStore";
 import { EMPTY_GOWA_STATUS, useWhatsAppStore } from "@/stores/whatsappStore";
 import { DEFAULT_WHATSAPP_CONFIG } from "@/lib/whatsapp/whatsappDb";
@@ -548,6 +549,19 @@ describe("DynamicIsland — rotina de testes de todos os botões e comportamento
     // Continua diretamente no modo música compacto, sem alternar para o banner intermediário da Sexta-Feira
     expect(screen.queryByTestId("island-hub-returning")).not.toBeInTheDocument();
     expect(screen.getByTestId("island-compact-spotify")).toBeInTheDocument();
+  });
+
+  it("não dispara o banner 388x82 após recolhimento suave do overlay mesmo com eventos duplicados (StrictMode)", () => {
+    useHubOverlayStore.getState().markOverlayCollapsed();
+    render(<DynamicIsland />);
+
+    act(() => {
+      hubReturnedCallback?.();
+      hubReturnedCallback?.();
+    });
+
+    expect(screen.queryByTestId("island-hub-returning")).not.toBeInTheDocument();
+    useHubOverlayStore.setState({ lastOverlayCollapseAtMs: 0 });
   });
 
   it("não prende erro temporário em amarelo/Lembrete e limpa automaticamente ao abrir ou fechar", async () => {

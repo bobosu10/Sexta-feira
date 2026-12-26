@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.25.3`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`..`v0.25.3` commitadas localmente aguardando push manual)
-- **Última entrega concluída:** **Etapa 24 blindada (`v0.25.3`) — Zero-Resize na `work_area` e Morph Físico Contínuo** — a janela transparente `main` permanece fixa na `work_area` do monitor (com `click-through` fora da hitbox em repouso), eliminando redimensionamentos DWM/WebView2 que causavam flash na abertura e pulso na pílula ao recolher; o Hub faz morph físico `overflow-hidden` a partir das dimensões reais da Ilha sem reflow interno e converge diretamente para a pílula ativa (música `236×48` ou repouso `264×48`), em camada normal (`HWND_NOTOPMOST`) permitindo alternar livremente para Opera/outros apps.
+- **Versão:** `0.25.4`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.23.0`; `v0.24.0`..`v0.25.4` commitadas localmente aguardando push manual)
+- **Última entrega concluída:** **Etapa 24 polida via análise de vídeo 24 FPS (`v0.25.4`) — Zero Pulso `388×82` em StrictMode e Cross-Dissolve Contínuo** — corrigido vazamento de listener assíncrono `onIslandHubReturned`/`onHubExpand` em `React.StrictMode` + timestamp idempotente `lastOverlayCollapseAtMs` (eliminando o salto para `388×82` após recolher), e ajustado cross-dissolve da casca/conteúdo do Hub (`0.18s` fade-in + conteúdo aos `0.04s`, recolhimento em `0.48s`) eliminando o retângulo preto vazio tanto ao abrir quanto ao recolher.
 - **Próximo passo exato:** **Etapa 25 — Calendário Físico de Papel + Relógio Digital Empilhado no Cabeçalho e na Agenda (`v0.26.0`)** — substituir data/horário simples no topo de todas as páginas (`ref-15`) pelo widget de **Calendário Físico de Papel** (`ref-16`: argolas metálicas, faixa superior colorida, folha com mês/dia/semana e canto dobrado) + **Relógio Digital Grande empilhado (`HH` / `MM`)** (`ref-17`) ao lado do dia, e aplicar a estética de folha física de calendário na seção **Agenda & Calendário**.
-- **Pendências:** Push manual de `v0.24.0`..`v0.25.3` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Pendências:** Push manual de `v0.24.0`..`v0.25.4` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

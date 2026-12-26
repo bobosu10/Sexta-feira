@@ -679,6 +679,7 @@ export function DynamicIsland() {
 
   // Animação fluida de retorno quando o Hub em Tela Cheia é fechado
   useEffect(() => {
+    let cancelled = false;
     let unlistenReturn: (() => void) | null = null;
     void onIslandHubReturned(() => {
       setIsIntroPlaying(false);
@@ -687,6 +688,7 @@ export function DynamicIsland() {
       setExpanded(false);
 
       const overlayState = useHubOverlayStore.getState();
+      const collapsedRecentlyViaOverlay = Date.now() - overlayState.lastOverlayCollapseAtMs < 2000;
       const playbackNow = useSpotifyStore.getState().playback;
       const musicActiveNow =
         Boolean(playbackNow.available && playbackNow.isPlaying) &&
@@ -694,9 +696,8 @@ export function DynamicIsland() {
         useWorkoutTimerStore.getState().timer.status === "idle";
 
       // Quando o Hub já fez o morph contínuo direto para a pílula real (ou há música tocando),
-      // não interrompe com o banner intermediário da Sexta-Feira — mantém a pílula final fluida e intacta
-      if (overlayState.skipNextReturnBanner || musicActiveNow) {
-        overlayState.setSkipNextReturnBanner(false);
+      // não interrompe com o banner intermediário 388x82 — mantém a pílula final imóvel e fluida
+      if (collapsedRecentlyViaOverlay || musicActiveNow) {
         setIsHubReturning(false);
         return;
       }
@@ -707,10 +708,15 @@ export function DynamicIsland() {
         setIsHubReturning(false);
       }, 420);
     }).then((fn) => {
+      if (cancelled) {
+        fn?.();
+        return;
+      }
       unlistenReturn = fn;
     });
 
     return () => {
+      cancelled = true;
       if (unlistenReturn) unlistenReturn();
       if (hubReturnTimeoutRef.current) window.clearTimeout(hubReturnTimeoutRef.current);
       if (hubLaunchTimeoutRef.current) window.clearTimeout(hubLaunchTimeoutRef.current);

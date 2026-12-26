@@ -56,13 +56,19 @@ export default function App() {
   // Escuta pedidos do backend Rust (Ilha ou System Tray) para expandir o Hub em tela cheia na própria Ilha
   useEffect(() => {
     if (isLegacyHubUrl) return;
+    let cancelled = false;
     let unlisten: (() => void) | null = null;
     void onHubExpand((tab, targetViewport) => {
       openHubOverlay(parseHubTab(tab), targetViewport);
     }).then((fn) => {
+      if (cancelled) {
+        fn?.();
+        return;
+      }
       unlisten = fn;
     });
     return () => {
+      cancelled = true;
       unlisten?.();
     };
   }, [isLegacyHubUrl, openHubOverlay]);
@@ -87,13 +93,13 @@ export default function App() {
               : "bg-[radial-gradient(ellipse_at_top,_#171426_0%,_#09090D_62%)]"
           }`}
         >
-          {/* Ilha Dinâmica permanece montada e estática na work_area para handoff invisível com o morph do Hub */}
+          {/* Ilha Dinâmica permanece montada e estática na work_area para cross-dissolve contínuo com o morph do Hub */}
           <div
             className={`h-full w-full transition-opacity ${
               isHubOpen && !isHubClosing
-                ? "pointer-events-none opacity-0 delay-[180ms] duration-150"
+                ? "pointer-events-none opacity-0 delay-[100ms] duration-[180ms]"
                 : isHubClosing
-                  ? "pointer-events-none opacity-100 delay-[280ms] duration-[200ms]"
+                  ? "pointer-events-none opacity-100 delay-[160ms] duration-[220ms]"
                   : "opacity-100 duration-150"
             }`}
           >

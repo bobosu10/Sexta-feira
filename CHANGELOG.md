@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.25.4] - 2026-12-25
+
+### Corrigido — Fim do Pulso 388×82 em StrictMode e Cross-Dissolve Sem Bloco Preto Vazio
+- **Causa raiz do pulso "pequena → maior → pequena" encontrada no vídeo (`src/components/island/DynamicIsland.tsx`, `src/stores/hubOverlayStore.ts`, `src/App.tsx`):**
+  - Em `React.StrictMode` (`pnpm tauri dev`), o listener assíncrono `onIslandHubReturned` registrava duas instâncias (a primeira vazava porque o cleanup rodava antes do `.then()` resolver): a 1ª consumia `skipNextReturnBanner` e a 2ª disparava `isHubReturning` (`388×82` por 420ms) sobrepondo dois rótulos `"Sexta-Feira"`.
+  - Corrigido o cancelamento seguro (`cancelled = true`) dos listeners assíncronos `onIslandHubReturned` e `onHubExpand`, e substituída a flag consumível por timestamp idempotente `lastOverlayCollapseAtMs` (+ teste de regressão em `DynamicIsland.test.tsx`).
+- **Cross-dissolve contínuo sem retângulo preto vazio (`src/components/hub/HubApp.tsx`, `src/App.tsx`):**
+  - Na abertura, a casca do Hub agora faz fade-in suave (`0 → 1` em `0.18s`) com o conteúdo do Hub já surgindo aos `0.04s` (em vez de um bloco preto sólido vazio antes da interface aparecer).
+  - No recolhimento (`0.46s`–`0.48s`), a `DynamicIsland` reaparece suavemente sob o morph aos `160ms` enquanto o Hub dissolve (`times: [0, 0.56, 1]`), eliminando o vazio preto intermediário.
+
+---
+
 ## [0.25.3] - 2026-12-24
 
 ### Corrigido — Arquitetura Zero-Resize na Área Útil (Fim Definitivo do Glitch DWM e do Pulso ao Recolher)
