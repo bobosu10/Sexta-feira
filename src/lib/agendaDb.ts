@@ -2,7 +2,10 @@ import { getDb } from "./database";
 import {
   AGENDA_CATEGORIES,
   createAgendaId,
+  moveAgendaEventToSlot,
+  parseAttendeeEmails,
   parseRecurrenceDays,
+  serializeAttendeeEmails,
   serializeRecurrenceDays,
   type AgendaCategory,
   type AgendaEvent,
@@ -41,6 +44,7 @@ export interface SaveAgendaEventInput {
   remindBeforeMin: number;
   recurrence: AgendaRecurrence;
   recurrenceDays?: number[];
+  attendeesEmails?: string[];
 }
 
 interface AgendaRow {
@@ -56,6 +60,7 @@ interface AgendaRow {
   remind_before_min: number;
   recurrence: string | null;
   recurrence_days: string | null;
+  attendees_emails?: string | null;
   last_reminded_occurrence: string | null;
   created_at: string;
 }
@@ -87,6 +92,7 @@ function mapAgendaRow(row: AgendaRow): AgendaEvent {
     remindBeforeMin: Number.isFinite(row.remind_before_min) ? Number(row.remind_before_min) : 10,
     recurrence: normalizeRecurrence(row.recurrence),
     recurrenceDays: parseRecurrenceDays(row.recurrence_days),
+    attendeesEmails: parseAttendeeEmails(row.attendees_emails),
     lastRemindedOccurrence: row.last_reminded_occurrence ?? null,
     createdAt: row.created_at,
   };
@@ -95,13 +101,18 @@ function mapAgendaRow(row: AgendaRow): AgendaEvent {
 export async function listAgendaEvents(): Promise<AgendaEvent[]> {
   const db = await getDb();
   if (!db) {
-    return readLocalEvents().sort((a, b) => a.startAt.localeCompare(b.startAt));
+    return readLocalEvents()
+      .map((ev) => ({
+        ...ev,
+        attendeesEmails: parseAttendeeEmails(ev.attendeesEmails),
+      }))
+      .sort((a, b) => a.startAt.localeCompare(b.startAt));
   }
 
   const rows = await db.select<AgendaRow[]>(
     `SELECT id, title, description, category, color, start_at, end_at, is_task,
             completed, remind_before_min, recurrence, recurrence_days,
-            last_reminded_occurrence, created_at
+            attendees_emails, last_reminded_occurrence, created_at
      FROM agenda_events
      ORDER BY start_at ASC`
   );
@@ -126,6 +137,8 @@ export async function saveAgendaEvent(input: SaveAgendaEventInput): Promise<Agen
   const recurrence = input.recurrence ?? "none";
   const recurrenceDays = recurrence === "weekly" ? (input.recurrenceDays ?? []) : [];
   const serializedDays = serializeRecurrenceDays(recurrenceDays);
+  const attendeesEmails = parseAttendeeEmails(input.attendeesEmails);
+  const serializedAttendees = serializeAttendeeEmails(attendeesEmails);
 
   const db = await getDb();
   if (!db) {
@@ -144,6 +157,7 @@ export async function saveAgendaEvent(input: SaveAgendaEventInput): Promise<Agen
       remindBeforeMin: Number.isFinite(input.remindBeforeMin) ? input.remindBeforeMin : 10,
       recurrence,
       recurrenceDays,
+      attendeesEmails,
       lastRemindedOccurrence:
         existing && existing.startAt === startDate.toISOString()
           ? existing.lastRemindedOccurrence
@@ -175,8 +189,9 @@ export async function saveAgendaEvent(input: SaveAgendaEventInput): Promise<Agen
       `UPDATE agenda_events
        SET title = $1, description = $2, category = $3, color = $4, start_at = $5,
            end_at = $6, is_task = $7, completed = $8, remind_before_min = $9,
-           recurrence = $10, recurrence_days = $11, last_reminded_occurrence = $12
-       WHERE id = $13`,
+           recurrence = $10, recurrence_days = $11, attendees_emails = $12,
+           last_reminded_occurrence = $13
+       WHERE id = $14`,
       [
         trimmedTitle,
         (input.description ?? "").trim(),
@@ -189,6 +204,7 @@ export async function saveAgendaEvent(input: SaveAgendaEventInput): Promise<Agen
         input.remindBeforeMin,
         recurrence,
         serializedDays,
+        serializedAttendees,
         lastReminded,
         id,
       ]
@@ -198,8 +214,8 @@ export async function saveAgendaEvent(input: SaveAgendaEventInput): Promise<Agen
       `INSERT INTO agenda_events (
          id, title, description, category, color, start_at, end_at, is_task,
          completed, remind_before_min, recurrence, recurrence_days,
-         last_reminded_occurrence, created_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NULL, $13)`,
+         attendees_emails, last_reminded_occurrence, created_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NULL, $14)`,
       [
         id,
         trimmedTitle,
@@ -213,6 +229,7 @@ export async function saveAgendaEvent(input: SaveAgendaEventInput): Promise<Agen
         input.remindBeforeMin,
         recurrence,
         serializedDays,
+        serializedAttendees,
         createdAt,
       ]
     );
@@ -231,9 +248,33 @@ export async function saveAgendaEvent(input: SaveAgendaEventInput): Promise<Agen
     remindBeforeMin: input.remindBeforeMin,
     recurrence,
     recurrenceDays,
+    attendeesEmails,
     lastRemindedOccurrence: lastReminded,
     createdAt,
   };
+}
+
+export async function rescheduleAgendaEventSlot(
+  event: AgendaEvent,
+  targetDateKey: string,
+  targetTimeHHMM: string
+): Promise<AgendaEvent> {
+  const { startAt, endAt } = moveAgendaEventToSlot(event, targetDateKey, targetTimeHHMM);
+  return saveAgendaEvent({
+    id: event.id,
+    title: event.title,
+    description: event.description,
+    category: event.category,
+    color: event.color,
+    startAt,
+    endAt,
+    isTask: event.isTask,
+    completed: event.completed,
+    remindBeforeMin: event.remindBeforeMin,
+    recurrence: event.recurrence,
+    recurrenceDays: event.recurrenceDays,
+    attendeesEmails: event.attendeesEmails,
+  });
 }
 
 export async function toggleAgendaTaskCompleted(

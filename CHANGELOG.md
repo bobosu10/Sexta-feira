@@ -8,6 +8,20 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.29.0] - 2026-12-27
+
+### Adicionado — Etapa 28: Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis
+- **Transição 3D para o Agenda Studio (`src/components/hub/agenda/AgendaView.tsx`):**
+  - Ao clicar em **Novo item** (ou `+` num dia / editar evento), a página da Agenda executa **rotação 3D suave para a direita** (mesma física do `Customizar Sexta-Feira`), abrindo o novo **Agenda Studio · Estilo Outlook** com botão de retorno em rotação reversa.
+- **Agenda Studio Estilo Outlook (`src/components/hub/agenda/AgendaOutlookStudio.tsx`):**
+  - **Composer completo:** período de tempo (data, hora inicial, hora final + pílulas rápidas `30m / 1h / 1h30 / 2h`), escolha clara entre **Evento único** e **Rotineiro / Recorrente** (diária, dias úteis, semanal com dias ou mensal), categoria + paleta de cores + seletor de cor livre, alerta na Ilha Dinâmica (luz Âmbar) e notas.
+  - **Convites / Notificação por e-mail:** adição e remoção de chips de e-mails de participantes (`attendees_emails`), integrados ao envio real via conta conectada em `emailService.ts` (`sendEmailFromAccount`) ao salvar o evento, com feedback claro quando não há conta conectada.
+  - **Grade semanal interativa com blocos arrastáveis (drag & drop):** blocos luminosos proporcionais à duração inspirados em `ref-19` e `ref-20`, preview fantasma ao vivo enquanto o usuário preenche o evento, clique em célula vazia para agendar na hora e arraste livre de qualquer bloco entre faixas horárias e dias preservando a duração original e salvando imediatamente no SQLite.
+- **Banco de Dados SQLite (Migration v10 em `src-tauri/src/lib.rs`, `src/lib/agendaDb.ts`, `src/lib/agendaUtils.ts`):**
+  - Nova coluna `attendees_emails` em `agenda_events` + utilitários `parseAttendeeEmails`, `moveAgendaEventToSlot`, `buildEventInviteEmailContent` e `rescheduleAgendaEventSlot` cobertos por testes automatizados.
+
+---
+
 ## [0.28.6] - 2026-12-27
 
 ### Documentação — Nova Etapa 30 de Efeitos Sonoros no Roadmap

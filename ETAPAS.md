@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.28.6`  
+> **Versão atual:** `0.29.0`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -195,9 +195,9 @@
   - **À noite (após o pôr do sol):** ilustração oficial `rio-hero-night.jpg` com céu estrelado cintilante, estrela cadente, halo da lua crescente, iluminação pulsante no Cristo Redentor, reflexos no mar e luzes cintilantes da orla + testes automatizados (`pnpm verify`)
 
 ## Etapa 28 — Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis (`v0.29.0`) · *Complexidade: Alta*
-- [ ] Ao clicar em **Novo item** na Agenda, executar transição com **rotação 3D para a direita** (mesma fluidez da entrada em `Customizar Sexta-Feira`) levando à nova página **Agenda Studio / Outlook** inspirada em `ref-19-agenda-blocos-arrastaveis.jpg` e `ref-20-agenda-outlook-mensal.png`
-- [ ] Permitir configurar período de tempo (data, hora inicial/final), lista de **e-mails de participantes para notificar** (integrado ao serviço de envio de E-mail do app), cor/categoria customizável do evento e escolha clara entre **evento único** ou **rotineiro/recorrente**
-- [ ] Implementar grade temporal interativa com **arrastar e soltar (drag & drop)** de blocos de eventos entre diferentes faixas de horário e dias, com persistência imediata no SQLite e sincronização com os alertas da Ilha + testes automatizados (`pnpm verify`)
+- [x] Ao clicar em **Novo item** na Agenda, executar transição com **rotação 3D para a direita** (mesma fluidez da entrada em `Customizar Sexta-Feira`) levando à nova página **Agenda Studio / Outlook** inspirada em `ref-19-agenda-blocos-arrastaveis.jpg` e `ref-20-agenda-outlook-mensal.png`
+- [x] Permitir configurar período de tempo (data, hora inicial/final), lista de **e-mails de participantes para notificar** (integrado ao serviço de envio de E-mail do app), cor/categoria customizável do evento e escolha clara entre **evento único** ou **rotineiro/recorrente**
+- [x] Implementar grade temporal interativa com **arrastar e soltar (drag & drop)** de blocos de eventos entre diferentes faixas de horário e dias, com persistência imediata no SQLite e sincronização com os alertas da Ilha + testes automatizados (`pnpm verify`)
 
 ## Etapa 29 — Nova Aba Dieta & Mercado + Lembrete e Copo d'Água Interativo (5× 400ml) (`v0.30.0`) · *Complexidade: Média–Alta*
 - [ ] Criar nova aba **Dieta & Mercado** na barra lateral do Hub com plano alimentar diário, lista de compras de mercado (com check e categorias) e painel de configuração do **lembrete diário de água** (meta diária, volume por gole/clique, intervalo de alertas na Ilha Dinâmica) persistidos no SQLite

@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.28.6`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git`)
-- **Última entrega concluída:** **Roadmap atualizado (`v0.28.6`)** — adicionada a **Etapa 30 — Sistema Completo de Efeitos Sonoros & Feedback Auditivo (`v0.31.0`)** em `ETAPAS.md` (release final movida para Etapa 31) e sincronizado com o remoto.
-- **Próximo passo exato:** **Etapa 28 — Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis (`v0.29.0`)** — ao clicar em **Novo item** na Agenda, rotacionar em 3D para a direita abrindo a tela inspirada no Outlook (`ref-19` e `ref-20`) com período de tempo, e-mails de participantes para notificar, cor/recorrência e blocos de eventos arrastáveis entre horários.
-- **Pendências:** Nenhuma pendência de push anterior após o envio de `v0.28.6`.
+- **Versão:** `0.29.0`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.28.6`; `v0.29.0` commitada localmente)
+- **Última entrega concluída:** **Etapa 28 (`v0.29.0`) — Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis** — clicar em **Novo item** rotaciona a Agenda em 3D para a direita abrindo o **Agenda Studio** (`AgendaOutlookStudio.tsx`) com período de tempo, duração rápida, e-mails de participantes (Migration v10 `attendees_emails` + envio real via `emailService`), cor livre, modo único/rotineiro e grade temporal semanal com drag & drop de blocos luminosos persistido no SQLite.
+- **Próximo passo exato:** **Etapa 29 — Nova Aba Dieta & Mercado + Lembrete e Copo d'Água Interativo (5× 400ml) (`v0.30.0`)** — criar aba **Dieta & Mercado** na sidebar com plano alimentar, lista de compras e widget interativo de Copo d'Água (`ref-25`) que esvazia em 5 cliques de 400ml + lembrete configurável na Ilha Dinâmica.
+- **Pendências:** Push manual de `v0.29.0` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
@@ -24,9 +24,9 @@
 
 ## Mapa de Arquivos Principais
 - `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` / `.env.example` — Regras, rotina de testes, roadmap (Etapas 0–30), SemVer e referências visuais do Hub em `assets/imagens/referencias/ref-12..25`.
-- `src-tauri/src/` — `lib.rs` (Ilha + `click-through`, Hub async, Tray, GOWA hardened, SQLite v1–v9 com 21 tabelas), `vault.rs` (cofre nativo Windows DPAPI), `autostart.rs`, `email.rs` (OAuth PKCE + IMAP/SMTP TLS anti-SSRF/CRLF), `spotify.rs` (WinRT SMTC + OAuth escaped + `open_external_url` hardened) e 22 testes unitários Rust.
+- `src-tauri/src/` — `lib.rs` (Ilha + `click-through`, Hub async, Tray, GOWA hardened, SQLite v1–v10 com 21 tabelas), `vault.rs` (cofre nativo Windows DPAPI), `autostart.rs`, `email.rs` (OAuth PKCE + IMAP/SMTP TLS anti-SSRF/CRLF), `spotify.rs` (WinRT SMTC + OAuth escaped + `open_external_url` hardened) e 23 testes unitários Rust.
 - `src/lib/` — `database.ts`, `tauriBridge.ts`, `voiceEngine.ts`, `mascotCustomization.ts`, `dailyBriefingService.ts`, `quickNotesDb.ts`, `workoutsDb.ts`, `agendaUtils.ts`/`agendaDb.ts`, `financeUtils.ts`/`financeDb.ts`/`financeBankSync.ts`, `src/lib/security/`, `src/lib/auth/`, `src/lib/spotify/`, `src/lib/whatsapp/`, `src/lib/email/` e `src/lib/ai/`.
 - `src/stores/` & `src/hooks/` — `assistantStore`, `authStore`, `mascotCustomizationStore`, `aiActivityStore`, `workoutTimerStore`, `agendaAlertStore`, `spotifyStore`, `whatsappStore`, `emailStore`, `useWorkoutTimerTick`, `useAgendaAlertWatcher`, `useSpotifyPoller`, `useInterpolatedTrackProgress`.
 - `src/components/auth/` — `AuthScreen.tsx` (+ `.test.tsx`).
 - `src/components/island/DynamicIsland.tsx` (+ `IslandMorningBriefingView.tsx`, `IslandAiHomeView.tsx`, `IslandChatAiSelector.tsx`, `IslandWhatsAppView.tsx`, `IslandEmailView.tsx`, `IslandIntroStage.tsx`, `IslandSpotifyMiniPlayer.tsx`, `.test.tsx`), `src/components/ui/`, `src/components/icons/`, `src/components/spotify/` e `src/components/mascot/`.
-- `src/components/hub/` — `HubApp.tsx`, `HubSidebar.tsx`, `HubViews.tsx`, `InicioBentoDashboard.tsx`, `MascotCustomizerStudio.tsx`, `treinos/`, `agenda/` (`AgendaView.tsx`, `AgendaCalendar.tsx`, `AgendaFormPanel.tsx`, `.test.tsx`), `financeiro/`, `spotify/`, `whatsapp/` e `email/`.
+- `src/components/hub/` — `HubApp.tsx`, `HubSidebar.tsx`, `HubViews.tsx`, `InicioBentoDashboard.tsx`, `MascotCustomizerStudio.tsx`, `treinos/`, `agenda/` (`AgendaView.tsx`, `AgendaCalendar.tsx`, `AgendaFormPanel.tsx`, `AgendaOutlookStudio.tsx`, `.test.tsx`), `financeiro/`, `spotify/`, `whatsapp/` e `email/`.

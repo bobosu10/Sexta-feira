@@ -1050,6 +1050,14 @@ fn build_migrations() -> Vec<Migration> {
         "#,
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 10,
+            description: "adiciona_convidados_email_agenda",
+            sql: r#"
+            ALTER TABLE agenda_events ADD COLUMN attendees_emails TEXT NOT NULL DEFAULT '';
+        "#,
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -1776,7 +1784,7 @@ mod tests {
     #[test]
     fn migrations_include_all_core_tables() {
         let migrations = build_migrations();
-        assert_eq!(migrations.len(), 9);
+        assert_eq!(migrations.len(), 10);
         let sql_v1 = migrations[0].sql;
         for table in [
             "app_settings",
@@ -1847,5 +1855,11 @@ mod tests {
         ] {
             assert!(sql_v9.contains(token), "Estrutura ausente na migracao v9: {token}");
         }
+
+        let sql_v10 = migrations[9].sql;
+        assert!(
+            sql_v10.contains("attendees_emails"),
+            "Estrutura ausente na migracao v10: attendees_emails"
+        );
     }
 }

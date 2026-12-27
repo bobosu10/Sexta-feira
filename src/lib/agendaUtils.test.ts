@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  addMinutesToTimeHHMM,
+  buildEventInviteEmailContent,
   doesEventOccurOnDate,
   expandEventsForRange,
   findDueAgendaAlerts,
+  formatTimeHHMM,
   getBrazilianSpecialDate,
   getMonthGridDates,
   getWeekDates,
+  moveAgendaEventToSlot,
+  parseAttendeeEmails,
   type AgendaEvent,
 } from "./agendaUtils";
 
@@ -116,5 +121,31 @@ describe("agendaUtils — calendário, recorrências e alertas agendados", () =>
     expect(getBrazilianSpecialDate(new Date(2026, 5, 4))?.label).toBe("Corpus Christi");
     expect(getBrazilianSpecialDate(new Date(2026, 4, 10))?.label).toBe("Dia das Mães");
     expect(getBrazilianSpecialDate(new Date(2026, 11, 14))).toBeNull();
+  });
+
+  it("valida/deduplica e-mails de convidados, recalcula slot no drag & drop preservando duração e monta convite", () => {
+    expect(
+      parseAttendeeEmails("Ana@Empresa.com, invalido, joao@dev.io; ana@empresa.com")
+    ).toEqual(["ana@empresa.com", "joao@dev.io"]);
+
+    expect(addMinutesToTimeHHMM("09:30", 90)).toBe("11:00");
+    expect(addMinutesToTimeHHMM("23:30", 60)).toBe("23:59");
+
+    const ev = makeEvent({
+      title: "Sprint Review",
+      description: "Sala 4",
+      startAt: new Date(2026, 11, 11, 10, 0, 0).toISOString(),
+      endAt: new Date(2026, 11, 11, 11, 30, 0).toISOString(),
+      attendeesEmails: ["ana@empresa.com"],
+    });
+
+    const moved = moveAgendaEventToSlot(ev, "2026-12-12", "15:00");
+    expect(formatTimeHHMM(new Date(moved.startAt))).toBe("15:00");
+    expect(formatTimeHHMM(new Date(moved.endAt))).toBe("16:30");
+
+    const invite = buildEventInviteEmailContent(ev);
+    expect(invite.subject).toContain("Sprint Review");
+    expect(invite.body).toContain("10:00 às 11:30");
+    expect(invite.body).toContain("Sala 4");
   });
 });

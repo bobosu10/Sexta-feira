@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  Mail,
   Pencil,
   Repeat,
   Save,
@@ -458,6 +459,15 @@ export function AgendaFormPanel({
                       <span className="inline-flex items-center gap-0.5 text-violet-300">
                         <Repeat className="h-3 w-3" />
                         {RECURRENCE_META[occ.event.recurrence].short}
+                      </span>
+                    )}
+                    {occ.event.attendeesEmails && occ.event.attendeesEmails.length > 0 && (
+                      <span
+                        title={`Convidados: ${occ.event.attendeesEmails.join(", ")}`}
+                        className="inline-flex items-center gap-1 rounded-full bg-sky-500/16 px-2 py-0.5 text-[10px] font-medium text-sky-200"
+                      >
+                        <Mail className="h-2.5 w-2.5" />
+                        {occ.event.attendeesEmails.length}
                       </span>
                     )}
                   </div>

@@ -1,15 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AgendaView } from "./AgendaView";
+import { toDateKey } from "@/lib/agendaUtils";
 import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
 import { useAssistantStore } from "@/stores/assistantStore";
 
 const mockBroadcastAgendaChanged = vi.fn().mockResolvedValue(undefined);
 const mockBroadcastAgendaAlert = vi.fn().mockResolvedValue(undefined);
+const mockListEmailAccounts = vi.fn().mockResolvedValue([]);
+const mockSendEmailFromAccount = vi.fn().mockResolvedValue({ ok: true, message: "Enviado" });
 
 vi.mock("@/lib/database", () => ({
   getDb: vi.fn().mockResolvedValue(null),
+}));
+
+vi.mock("@/lib/email/emailDb", () => ({
+  listEmailAccounts: () => mockListEmailAccounts(),
+}));
+
+vi.mock("@/lib/email/emailService", () => ({
+  isValidEmailAddress: (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()),
+  sendEmailFromAccount: (...args: unknown[]) => mockSendEmailFromAccount(...args),
 }));
 
 vi.mock("@/lib/tauriBridge", () => ({
@@ -24,10 +36,11 @@ vi.mock("@/lib/soundEngine", () => ({
   },
 }));
 
-describe("AgendaView — calendário Mensal/Semanal/Diária, CRUD e alerta na Ilha", () => {
+describe("AgendaView — calendário Mensal/Semanal/Diária, Agenda Studio Outlook 3D, convites e drag-and-drop", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    mockListEmailAccounts.mockResolvedValue([]);
     useAssistantStore.setState({ muted: false });
     useAgendaAlertStore.setState({ activeAlert: null });
   });
@@ -59,7 +72,7 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, CRUD e alerta na Il
     expect(screen.getByTestId("calendar-month-view")).toBeInTheDocument();
   });
 
-  it("cadastra tarefa recorrente com categoria e alerta, conclui, testa alerta na Ilha e exclui", async () => {
+  it("rotaciona para o Agenda Studio Outlook ao clicar em Novo item, cadastra tarefa recorrente, testa alerta e exclui", async () => {
     const user = userEvent.setup();
     const onDataChanged = vi.fn();
     render(<AgendaView onDataChanged={onDataChanged} />);
@@ -68,8 +81,13 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, CRUD e alerta na Il
       expect(screen.getByRole("button", { name: /Novo item/i })).toBeInTheDocument();
     });
 
-    // Abre formulario e preenche uma tarefa recorrente
+    // Rotaciona em 3D para o Agenda Studio Outlook
     await user.click(screen.getByRole("button", { name: /Novo item/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId("agenda-outlook-studio-panel")).toBeInTheDocument();
+      expect(screen.getByTestId("outlook-draggable-grid")).toBeInTheDocument();
+    });
+
     await user.click(screen.getByRole("button", { name: /Tarefa \(com check\)/i }));
 
     const titleInput = screen.getByPlaceholderText(/Reunião de sprint/i);
@@ -105,5 +123,87 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, CRUD e alerta na Il
     await waitFor(() => {
       expect(screen.getByText(/Item removido da agenda/i)).toBeInTheDocument();
     });
-  });
+  }, 15000);
+
+  it("envia convites por e-mail ao salvar evento no Studio e move blocos de horário por drag & drop", async () => {
+    const user = userEvent.setup();
+    mockListEmailAccounts.mockResolvedValue([
+      {
+        id: "acc_1",
+        provider: "gmail",
+        authMode: "oauth",
+        emailAddress: "lucas@gmail.com",
+        displayName: "Lucas",
+        imapHost: "imap.gmail.com",
+        imapPort: 993,
+        smtpHost: "smtp.gmail.com",
+        smtpPort: 587,
+        connectedAt: "2026-12-27T10:00:00.000Z",
+        lastSyncAt: null,
+      },
+    ]);
+
+    render(<AgendaView />);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Novo item/i })).toBeInTheDocument();
+    });
+
+    // Abre Studio e cria compromisso com convidado por e-mail
+    await user.click(screen.getByRole("button", { name: /Novo item/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId("agenda-outlook-studio")).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByPlaceholderText(/Reunião de sprint/i), "Deep work com time");
+    await user.type(screen.getByLabelText(/E-mail do convidado/i), "ana@empresa.com");
+    await user.click(screen.getByTestId("outlook-add-attendee-btn"));
+
+    expect(screen.getByTestId("outlook-attendees-list")).toHaveTextContent("ana@empresa.com");
+
+    await user.click(screen.getByRole("button", { name: /Salvar na agenda & Notificar \(1\)/i }));
+
+    await waitFor(() => {
+      expect(mockSendEmailFromAccount).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: "ana@empresa.com",
+          subject: expect.stringContaining("Deep work com time"),
+        })
+      );
+      expect(screen.getByText(/Convite enviado por e-mail para 1 pessoa/i)).toBeInTheDocument();
+    });
+
+    // Reabre Studio para testar arrastar e soltar (drag & drop) do bloco para as 14:00
+    await user.click(screen.getByRole("button", { name: /Novo item/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId("outlook-draggable-grid")).toBeInTheDocument();
+    });
+
+    const eventBlocks = await screen.findAllByTestId(/^outlook-event-block-/);
+    expect(eventBlocks.length).toBeGreaterThan(0);
+    const blockEl = eventBlocks[0];
+    const eventId = blockEl.getAttribute("data-testid")!.replace("outlook-event-block-", "");
+
+    const todayKey = toDateKey(new Date());
+    const targetSlot = screen.getByTestId(`outlook-slot-${todayKey}-14`);
+
+    const dataTransfer = {
+      getData: vi.fn().mockReturnValue(eventId),
+      setData: vi.fn(),
+      effectAllowed: "move",
+    };
+
+    fireEvent.dragStart(blockEl, { dataTransfer });
+    fireEvent.dragOver(targetSlot, { dataTransfer });
+    fireEvent.drop(targetSlot, { dataTransfer });
+
+    await waitFor(() => {
+      expect(screen.getByText(/"Deep work com time" movido para .* às 14:00/i)).toBeInTheDocument();
+    });
+
+    // Volta para a Agenda em rotação 3D reversa
+    await user.click(screen.getByTestId("outlook-studio-back-button"));
+    await waitFor(() => {
+      expect(screen.getByTestId("agenda-overview-panel")).toBeInTheDocument();
+    });
+  }, 15000);
 });

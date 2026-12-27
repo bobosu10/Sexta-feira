@@ -17,6 +17,7 @@ export interface AgendaEvent {
   remindBeforeMin: number; // -1 = sem alerta, 0 = na hora, >0 = minutos antes
   recurrence: AgendaRecurrence;
   recurrenceDays: number[]; // 0=Dom ... 6=Sab (para semanal)
+  attendeesEmails?: string[];
   lastRemindedOccurrence: string | null;
   createdAt: string;
 }
@@ -88,6 +89,8 @@ export const AGENDA_COLOR_SWATCHES = [
   "#F59E0B",
   "#EC4899",
   "#F43F5E",
+  "#22C55E",
+  "#F97316",
 ];
 
 export const RECURRENCE_META: Record<AgendaRecurrence, { label: string; short: string }> = {
@@ -250,6 +253,105 @@ export function serializeRecurrenceDays(days: number[]): string | null {
   if (!days.length) return null;
   const unique = Array.from(new Set(days.filter((n) => n >= 0 && n <= 6))).sort((a, b) => a - b);
   return unique.length > 0 ? unique.join(",") : null;
+}
+
+const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
+
+export function parseAttendeeEmails(raw: string | string[] | null | undefined): string[] {
+  if (!raw) return [];
+  const tokens = Array.isArray(raw) ? raw : raw.split(/[,;\s]+/);
+  const seen = new Set<string>();
+  const valid: string[] = [];
+  for (const item of tokens) {
+    const clean = item.trim().toLowerCase();
+    if (!clean || !SIMPLE_EMAIL_RE.test(clean) || seen.has(clean)) continue;
+    seen.add(clean);
+    valid.push(clean);
+  }
+  return valid;
+}
+
+export function serializeAttendeeEmails(emails: string[] | null | undefined): string {
+  return parseAttendeeEmails(emails).join(",");
+}
+
+export function addMinutesToTimeHHMM(timeHHMM: string, deltaMinutes: number): string {
+  const [hStr, mStr] = timeHHMM.split(":");
+  const baseTotal = (Number(hStr) || 0) * 60 + (Number(mStr) || 0);
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, baseTotal + deltaMinutes));
+  const hours = Math.floor(clamped / 60);
+  const mins = clamped % 60;
+  return `${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
+}
+
+export function getEventDurationMinutes(
+  event: Pick<AgendaEvent, "startAt" | "endAt">,
+  fallbackMinutes = 60
+): number {
+  const start = new Date(event.startAt);
+  if (Number.isNaN(start.getTime())) return fallbackMinutes;
+  if (!event.endAt) return fallbackMinutes;
+  const end = new Date(event.endAt);
+  if (Number.isNaN(end.getTime())) return fallbackMinutes;
+  const diffMin = Math.round((end.getTime() - start.getTime()) / 60_000);
+  return diffMin >= 15 ? Math.min(diffMin, 12 * 60) : fallbackMinutes;
+}
+
+/**
+ * Recalcula startAt e endAt preservando a duração original do evento ao arrastá-lo para outra faixa de horário/dia.
+ */
+export function moveAgendaEventToSlot(
+  event: Pick<AgendaEvent, "startAt" | "endAt">,
+  targetDateKey: string,
+  targetTimeHHMM: string
+): { startAt: string; endAt: string } {
+  const durationMin = getEventDurationMinutes(event, 60);
+  const newStartIso = combineDateAndTime(targetDateKey, targetTimeHHMM);
+  const newStart = new Date(newStartIso);
+  const newEnd = new Date(newStart.getTime() + durationMin * 60_000);
+  return {
+    startAt: newStart.toISOString(),
+    endAt: newEnd.toISOString(),
+  };
+}
+
+export function buildEventInviteEmailContent(event: AgendaEvent): {
+  subject: string;
+  body: string;
+} {
+  const start = new Date(event.startAt);
+  const end = event.endAt ? new Date(event.endAt) : null;
+  const dateLabel = start.toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+  const startTime = formatTimeHHMM(start);
+  const endTime = end && !Number.isNaN(end.getTime()) ? formatTimeHHMM(end) : null;
+  const timeRange = endTime ? `${startTime} às ${endTime}` : startTime;
+  const recLabel = RECURRENCE_META[event.recurrence]?.label ?? "Evento único";
+
+  const lines = [
+    `Olá! Você recebeu um convite pela agenda da Sexta-Feira:`,
+    ``,
+    `Evento: ${event.title}`,
+    `Data: ${dateLabel}`,
+    `Horário: ${timeRange}`,
+    `Frequência: ${recLabel}`,
+    `Categoria: ${AGENDA_CATEGORIES[event.category]?.label ?? "Pessoal"}`,
+  ];
+
+  if (event.description.trim()) {
+    lines.push(``, `Detalhes:`, event.description.trim());
+  }
+
+  lines.push(``, `— Enviado automaticamente pela Assistente Virtual Sexta-Feira`);
+
+  return {
+    subject: `Convite: ${event.title} (${dateLabel} · ${startTime})`,
+    body: lines.join("\n"),
+  };
 }
 
 export function doesEventOccurOnDate(event: AgendaEvent, targetDate: Date): boolean {
