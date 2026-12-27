@@ -97,6 +97,7 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     height: targetViewport?.height || (typeof window !== "undefined" ? window.innerHeight || 720 : 720),
   }));
   const collapseTimeoutRef = useRef<number | null>(null);
+  const mainScrollRef = useRef<HTMLElement | null>(null);
   const [recoveryCopied, setRecoveryCopied] = useState(false);
   const [showManualAuth, setShowManualAuth] = useState(false);
   const [activeTab, setActiveTab] = useState<HubTabId>(initialTab);
@@ -746,6 +747,14 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
     }
   };
 
+  useEffect(() => {
+    if (mainScrollRef.current && typeof mainScrollRef.current.scrollTo === "function") {
+      mainScrollRef.current.scrollTo({ top: 0, behavior: "auto" });
+    } else if (mainScrollRef.current) {
+      mainScrollRef.current.scrollTop = 0;
+    }
+  }, [activeTab]);
+
   // Morph físico top-center (overflow-hidden) partindo exatamente das dimensões reais da Ilha
   // com cross-dissolve suave (sem retângulo preto vazio no início ou fim) e zero reflow interno
   const overlayShellMotion = {
@@ -908,24 +917,38 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
         onLogout={() => void handleLogout()}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Cabecalho superior contextual: Recolher/Atualizar no topo direito e Calendario Fisico + Relogio logo abaixo */}
-        <header className="flex shrink-0 items-start justify-between bg-[#09090D]/90 px-7 pt-3.5 pb-1.5">
-          <div className="flex items-center gap-3 pt-1.5">
-            <h1 className="text-[15px] font-semibold tracking-[-0.02em] text-[#F4F4F8]">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Cabecalho superior smoke/translucido flutuante sobre o conteudo rolavel em todas as paginas */}
+        <header
+          data-testid="hub-smoke-header"
+          className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-7 pt-3.5 pb-6"
+        >
+          <div
+            aria-hidden="true"
+            className="hub-smoke-blur-veil pointer-events-none absolute inset-x-0 top-0 -bottom-7 -z-10"
+          />
+          <div
+            aria-hidden="true"
+            className="hub-smoke-gradient-veil pointer-events-none absolute inset-x-0 top-0 -bottom-7 -z-10"
+          />
+
+          <div className="pointer-events-auto flex items-center gap-3 pt-1.5">
+            <h1 className="text-[15px] font-semibold tracking-[-0.02em] text-[#F4F4F8] drop-shadow-[0_1px_10px_rgba(0,0,0,0.65)]">
               {currentNav.label}
             </h1>
-            <span className="text-[12.5px] text-[#6E6E85]">/ {currentNav.subtitle}</span>
+            <span className="text-[12.5px] text-[#8B8BA4] drop-shadow-[0_1px_8px_rgba(0,0,0,0.55)]">
+              / {currentNav.subtitle}
+            </span>
           </div>
 
-          <div className="flex flex-col items-end gap-2">
+          <div className="pointer-events-auto flex flex-col items-end gap-2">
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => void refreshData()}
                 title="Atualizar dados do banco local"
                 aria-label="Atualizar dados do banco local"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/[0.06] text-white/65 transition-colors duration-150 hover:bg-white/[0.12] hover:text-white active:scale-95"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/[0.08] text-white/75 backdrop-blur-md transition-colors duration-150 hover:bg-white/[0.15] hover:text-white active:scale-95"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
               </button>
@@ -936,7 +959,7 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
                   data-testid="hub-collapse-to-island-button"
                   title="Recolher para a Ilha Dinâmica (Esc)"
                   aria-label="Recolher para a Ilha"
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-violet-500/18 px-3 text-[12px] font-medium text-violet-200 transition-colors duration-150 hover:bg-violet-500/30 hover:text-white active:scale-95"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-violet-500/22 px-3 text-[12px] font-medium text-violet-100 backdrop-blur-md transition-colors duration-150 hover:bg-violet-500/34 hover:text-white active:scale-95"
                 >
                   <Minimize2 className="h-3.5 w-3.5" />
                   <span>Recolher</span>
@@ -951,8 +974,12 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
           </div>
         </header>
 
-        {/* Area principal com transicao fluida */}
-        <main className="flex-1 overflow-y-auto px-5 pt-3 pb-6 lg:px-6">
+        {/* Area principal com rolagem sem scrollbar visivel fluindo sob o cabecalho smoke */}
+        <main
+          ref={mainScrollRef}
+          data-testid="hub-main-scroll"
+          className="h-full flex-1 overflow-y-auto px-5 pt-[122px] pb-8 lg:px-6"
+        >
           {lastRecoveryKey && (
             <div
               data-testid="recovery-key-banner"

@@ -121,6 +121,8 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
 
     await waitFor(() => {
       expect(screen.getByText(/SQLite local ativo/i)).toBeInTheDocument();
+      expect(screen.getByTestId("hub-smoke-header")).toBeInTheDocument();
+      expect(screen.getByTestId("hub-main-scroll")).toBeInTheDocument();
       expect(screen.getByTestId("header-paper-calendar-clock")).toBeInTheDocument();
       expect(screen.getByTestId("header-stacked-clock")).toBeInTheDocument();
     });

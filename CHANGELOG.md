@@ -8,6 +8,17 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.28.4] - 2026-12-27
+
+### Melhorado — Cabeçalho Smoke/Translúcido Progressivo e Scrollbars Ocultas em Todo o Projeto
+- **Cabeçalho smoke/translúcido em todas as páginas (`src/components/hub/HubApp.tsx`, `src/index.css`):**
+  - Cabeçalho superior convertido em barra flutuante com dupla camada progressiva (`.hub-smoke-blur-veil` com `backdrop-filter: blur(20px)` mascarado verticalmente + `.hub-smoke-gradient-veil` com degradê suave de `#09090D` para transparente), eliminando o corte horizontal seco ao rolar páginas longas e conectando o topo organicamente ao conteúdo.
+  - Adicionado reset automático do scroll ao trocar entre as abas do Hub e leve *frosted glass* nos controles superiores (`Atualizar` e `Recolher`).
+- **Scrollbars ocultas globalmente (`src/index.css`):**
+  - Barras de rolagem nativas do WebView2/Windows ocultadas em toda a aplicação (`scrollbar-width: none`, `-ms-overflow-style: none`, `*::-webkit-scrollbar { display: none }`), mantendo rolagem 100% funcional via roda do mouse, trackpad, toque e teclado.
+
+---
+
 ## [0.28.3] - 2026-12-27
 
 ### Ajustado — Composição Vertical do Hero do Rio (Pet e Botões na Base + Cristo Sem Corte)

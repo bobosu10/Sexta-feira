@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.28.3`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.27.0`; `v0.28.0`..`v0.28.3` commitadas localmente aguardando push manual)
-- **Última entrega concluída:** **Etapa 27 polida (`v0.28.3`) — Hero do Rio `416px` com Pet e Botões na Base e Cristo Sem Corte** — altura do banner animado ampliada para `min-h-[416px]`, enquadramento `object-[center_26%]` exibindo o Cristo Redentor inteiro e mascote Sexta-Feira + botões **Customizar Sexta-Feira** / **Ajustar sistema** posicionados na parte inferior direita do card.
+- **Versão:** `0.28.4`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.27.0`; `v0.28.0`..`v0.28.4` commitadas localmente aguardando push manual)
+- **Última entrega concluída:** **Polimento Visual Global (`v0.28.4`) — Cabeçalho Smoke/Translúcido Progressivo + Scrollbars Ocultas** — cabeçalho flutuante com dupla camada de névoa/blur mascarado (`.hub-smoke-blur-veil` + `.hub-smoke-gradient-veil`) em todas as páginas do Hub para eliminar cortes secos na rolagem, reset suave do scroll ao trocar de aba e ocultação global de barras de rolagem nativas mantendo o scroll 100% funcional.
 - **Próximo passo exato:** **Etapa 28 — Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis (`v0.29.0`)** — ao clicar em **Novo item** na Agenda, rotacionar em 3D para a direita abrindo a tela inspirada no Outlook (`ref-19` e `ref-20`) com período de tempo, e-mails de participantes para notificar, cor/recorrência e blocos de eventos arrastáveis entre horários.
-- **Pendências:** Push manual de `v0.28.0`..`v0.28.3` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Pendências:** Push manual de `v0.28.0`..`v0.28.4` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
