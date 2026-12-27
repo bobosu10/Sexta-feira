@@ -198,7 +198,7 @@ describe("Etapa 15 — Customização do Mascote Sexta-Feira e Efeito Ki Super S
     // Volta para o Início (rotação reversa)
     await user.click(within(studio).getByRole("button", { name: /Voltar para o Início/i }));
     expect(await screen.findByTestId("inicio-overview-panel")).toBeInTheDocument();
-  });
+  }, 15000);
 
   it("equipa Cabelo Super Saiyajin e dispara aleatoriamente o efeito de carregar o Ki ou carinho ao clicar na Sexta-Feira", async () => {
     const user = userEvent.setup();

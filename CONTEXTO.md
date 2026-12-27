@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.28.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.27.0`; `v0.28.0` commitada localmente aguardando push manual)
-- **Última entrega concluída:** **Etapa 27 concluída (`v0.28.0`) — Clima Open-Meteo + Localização Precisa + Arte Animada Rio de Janeiro Dia/Noite no Início** — criados `weatherService.ts` + `weatherStore.ts` (Open-Meteo `is_day`/`sunrise`/`sunset`, geocodificação, detecção de região, atualização via **Configurações** ou pedindo à **Sexta-Feira** com `set_user_location`) e `RioHeroBackdrop.tsx` (ilustração animada do Rio com Pão de Açúcar, Cristo Redentor, palmeiras ao vento, mar cintilante e alternância automática entre Dia vibrante e Noite estrelada com lua) integrado ao banner hero do `InicioBentoDashboard.tsx`.
+- **Versão:** `0.28.1`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.27.0`; `v0.28.0` e `v0.28.1` commitadas localmente aguardando push manual)
+- **Última entrega concluída:** **Etapa 27 refinada (`v0.28.1`) — Artes Oficiais do Rio de Janeiro (Dia e Noite) Animadas no Início** — integradas as ilustrações oficiais `src/assets/rio-hero-day.jpg` (Dia) e `src/assets/rio-hero-night.jpg` (Noite) no `RioHeroBackdrop.tsx` com cross-fade automático via Open-Meteo (`is_day`), respiração cinematográfica (*Ken Burns*) e camadas vivas alinhadas (halo/raios solares, reflexos na água e pássaros de dia; estrelas cintilantes, estrela cadente, halo da lua, aura do Cristo e luzes da orla à noite).
 - **Próximo passo exato:** **Etapa 28 — Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis (`v0.29.0`)** — ao clicar em **Novo item** na Agenda, rotacionar em 3D para a direita abrindo a tela inspirada no Outlook (`ref-19` e `ref-20`) com período de tempo, e-mails de participantes para notificar, cor/recorrência e blocos de eventos arrastáveis entre horários.
-- **Pendências:** Push manual de `v0.28.0` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Pendências:** Push manual de `v0.28.0` e `v0.28.1` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

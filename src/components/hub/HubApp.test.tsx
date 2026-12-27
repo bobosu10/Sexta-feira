@@ -324,6 +324,7 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     });
     await waitFor(() => {
       expect(screen.getByTestId("rio-hero-backdrop")).toHaveAttribute("data-solar-mode", "night");
+      expect(screen.getByTestId("rio-hero-artwork-night")).toBeInTheDocument();
       expect(screen.getByTestId("inicio-weather-pill")).toHaveTextContent(/Rio de Janeiro, RJ · 27°C/i);
     });
   });

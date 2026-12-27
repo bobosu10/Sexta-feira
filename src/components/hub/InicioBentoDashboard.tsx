@@ -381,7 +381,7 @@ export function InicioBentoDashboard({
       {/* HERO BANNER EDITORIAL COM ARTE ANIMADA RIO DE JANEIRO (DIA / NOITE VIA OPEN-METEO) */}
       <section
         data-testid="inicio-hero-banner"
-        className="relative overflow-hidden rounded-3xl bg-[#16161F] p-6 ring-1 ring-white/[0.08] shadow-[0_22px_50px_-24px_rgba(0,0,0,0.75)]"
+        className="relative flex min-h-[244px] flex-col justify-center overflow-hidden rounded-3xl bg-[#16161F] p-6 ring-1 ring-white/[0.08] shadow-[0_22px_50px_-24px_rgba(0,0,0,0.75)]"
       >
         <RioHeroBackdrop isDay={weatherIsDay} />
 

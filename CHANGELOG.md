@@ -8,6 +8,15 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.28.1] - 2026-12-27
+
+### Melhorado — Ilustrações Oficiais do Rio de Janeiro (Dia e Noite) com Camadas Animadas no Banner Inicial
+- **Artes oficiais integradas (`src/assets/rio-hero-day.jpg`, `src/assets/rio-hero-night.jpg`, `src/components/hub/RioHeroBackdrop.tsx`, `src/components/hub/InicioBentoDashboard.tsx`):**
+  - Substituído o SVG genérico pelas ilustrações oficiais em alta definição do Rio de Janeiro (Dia e Noite) fornecidas pelo usuário, com proporção panorâmica (`min-h-[244px]`) e *scrim* editorial assimétrico preservando o Cristo Redentor, Pão de Açúcar e a baía em destaque.
+  - Adicionadas camadas de animação sincronizadas aos elementos exatos da arte: movimento cinematográfico contínuo (*Ken Burns*), *cross-fade* suave Dia ↔ Noite via Open-Meteo (`is_day`), halo e raios solares + reflexos dourados na água + pássaros no modo Dia; estrelas cintilantes, estrela cadente periódica, halo da lua crescente, aura de iluminação do Cristo, brilho na baía e luzes cintilantes da orla no modo Noite.
+
+---
+
 ## [0.28.0] - 2026-12-26
 
 ### Adicionado — Etapa 27: Clima & Localização Precisa (Open-Meteo) + Arte Animada Rio de Janeiro Dia/Noite no Início
