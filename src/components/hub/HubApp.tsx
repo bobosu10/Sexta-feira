@@ -921,18 +921,18 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
         {/* Cabecalho superior smoke/translucido flutuante sobre o conteudo rolavel em todas as paginas */}
         <header
           data-testid="hub-smoke-header"
-          className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-7 pt-3.5 pb-6"
+          className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-4 px-7 pt-3 pb-4"
         >
           <div
             aria-hidden="true"
-            className="hub-smoke-blur-veil pointer-events-none absolute inset-x-0 top-0 -bottom-7 -z-10"
+            className="hub-smoke-blur-veil pointer-events-none absolute inset-x-0 top-0 -bottom-6 -z-10"
           />
           <div
             aria-hidden="true"
-            className="hub-smoke-gradient-veil pointer-events-none absolute inset-x-0 top-0 -bottom-7 -z-10"
+            className="hub-smoke-gradient-veil pointer-events-none absolute inset-x-0 top-0 -bottom-6 -z-10"
           />
 
-          <div className="pointer-events-auto flex items-center gap-3 pt-1.5">
+          <div className="pointer-events-auto flex items-center gap-3">
             <h1 className="text-[15px] font-semibold tracking-[-0.02em] text-[#F4F4F8] drop-shadow-[0_1px_10px_rgba(0,0,0,0.65)]">
               {currentNav.label}
             </h1>
@@ -941,31 +941,33 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
             </span>
           </div>
 
-          <div className="pointer-events-auto flex flex-col items-end gap-2">
-            <div className="flex items-center gap-2.5">
+          {/* Ordem horizontal direita: [Recarregar] [Recolher] [Calendario Fisico + Relogio] */}
+          <div
+            data-testid="hub-header-actions"
+            className="pointer-events-auto flex items-center gap-3"
+          >
+            <button
+              type="button"
+              onClick={() => void refreshData()}
+              title="Atualizar dados do banco local"
+              aria-label="Atualizar dados do banco local"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/[0.08] text-white/75 backdrop-blur-md transition-colors duration-150 hover:bg-white/[0.15] hover:text-white active:scale-95"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            </button>
+            {isIslandOverlay && onCloseToIsland && (
               <button
                 type="button"
-                onClick={() => void refreshData()}
-                title="Atualizar dados do banco local"
-                aria-label="Atualizar dados do banco local"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/[0.08] text-white/75 backdrop-blur-md transition-colors duration-150 hover:bg-white/[0.15] hover:text-white active:scale-95"
+                onClick={handleCollapseToIsland}
+                data-testid="hub-collapse-to-island-button"
+                title="Recolher para a Ilha Dinâmica (Esc)"
+                aria-label="Recolher para a Ilha"
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-violet-500/22 px-3 text-[12px] font-medium text-violet-100 backdrop-blur-md transition-colors duration-150 hover:bg-violet-500/34 hover:text-white active:scale-95"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>Recolher</span>
               </button>
-              {isIslandOverlay && onCloseToIsland && (
-                <button
-                  type="button"
-                  onClick={handleCollapseToIsland}
-                  data-testid="hub-collapse-to-island-button"
-                  title="Recolher para a Ilha Dinâmica (Esc)"
-                  aria-label="Recolher para a Ilha"
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-violet-500/22 px-3 text-[12px] font-medium text-violet-100 backdrop-blur-md transition-colors duration-150 hover:bg-violet-500/34 hover:text-white active:scale-95"
-                >
-                  <Minimize2 className="h-3.5 w-3.5" />
-                  <span>Recolher</span>
-                </button>
-              )}
-            </div>
+            )}
 
             <PaperCalendarClock
               variant="header"
@@ -978,7 +980,7 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
         <main
           ref={mainScrollRef}
           data-testid="hub-main-scroll"
-          className="h-full flex-1 overflow-y-auto px-5 pt-[122px] pb-8 lg:px-6"
+          className="h-full flex-1 overflow-y-auto px-5 pt-[88px] pb-8 lg:px-6"
         >
           {lastRecoveryKey && (
             <div

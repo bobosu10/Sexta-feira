@@ -122,10 +122,18 @@ describe("HubApp — rotina de testes de navegação e configurações", () => {
     await waitFor(() => {
       expect(screen.getByText(/SQLite local ativo/i)).toBeInTheDocument();
       expect(screen.getByTestId("hub-smoke-header")).toBeInTheDocument();
+      expect(screen.getByTestId("hub-header-actions")).toBeInTheDocument();
       expect(screen.getByTestId("hub-main-scroll")).toBeInTheDocument();
+      expect(screen.getByTestId("inicio-paper-mini-calendar")).toBeInTheDocument();
       expect(screen.getByTestId("header-paper-calendar-clock")).toBeInTheDocument();
       expect(screen.getByTestId("header-stacked-clock")).toBeInTheDocument();
     });
+
+    // Ordem horizontal no cabeçalho: Recarregar -> (Recolher quando overlay) -> Calendário físico à direita
+    const actionsEl = screen.getByTestId("hub-header-actions");
+    const refreshBtn = within(actionsEl).getByRole("button", { name: /Atualizar dados do banco local/i });
+    const calBtn = within(actionsEl).getByRole("button", { name: /Abrir Agenda e Calendário/i });
+    expect(refreshBtn.compareDocumentPosition(calBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     // Clicar no calendário físico do cabeçalho abre diretamente a aba Agenda
     await user.click(screen.getByRole("button", { name: /Abrir Agenda e Calendário/i }));

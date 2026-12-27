@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
+import { PaperCalendarSheet } from "@/components/ui/PaperCalendarClock";
 import {
   listAgendaEvents,
   saveAgendaEvent,
@@ -766,92 +767,107 @@ export function InicioBentoDashboard({
           </div>
         </button>
 
-        {/* Card Mini-Calendário Lateral (inspirado em ref-14) */}
-        <section className="flex flex-col justify-between rounded-3xl bg-[#15151E] p-5 lg:col-span-3">
-          <div>
-            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-[#7E7E96]">
-              {MINI_WEEKDAYS.map((d, i) => (
-                <span key={`${d}-${i}`}>{d}</span>
-              ))}
-            </div>
-
-            <div className="mt-2 grid grid-cols-7 gap-1">
-              {miniCalendarDays.dates.slice(0, 35).map((date) => {
-                const key = toDateKey(date);
-                const inMonth = date.getMonth() === miniMonth.getMonth();
-                const isToday = key === todayKey;
-                const hasEv = miniCalendarDays.dayHasEvent.has(key);
-                const holiday = getBrazilianSpecialDate(date);
-
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => onNavigate("agenda")}
-                    title={holiday ? `${date.getDate()} · ${holiday.label}` : undefined}
-                    className={`relative flex h-7 w-full cursor-pointer flex-col items-center justify-center rounded-full text-[11px] font-medium transition-colors ${
-                      isToday
-                        ? "bg-violet-500 font-semibold text-white shadow-sm"
-                        : holiday?.kind === "holiday" && inMonth
-                          ? "bg-amber-500/16 text-amber-200 hover:bg-amber-500/26"
-                          : inMonth
-                            ? "text-[#D4D4E4] hover:bg-white/[0.08]"
-                            : "text-[#545468]"
-                    }`}
+        {/* Card Mini-Calendário Lateral em folha física de papel (mesmo design da Agenda) */}
+        <section className="lg:col-span-3">
+          <PaperCalendarSheet
+            compact
+            testId="inicio-paper-mini-calendar"
+            headerTitle={`${miniMonth
+              .toLocaleDateString("pt-BR", { month: "short" })
+              .replace(".", "")
+              .toUpperCase()} · ${miniMonth.getFullYear()}`}
+            headerRight={
+              <div className="flex items-center gap-0.5">
+                <button
+                  type="button"
+                  aria-label="Mês anterior no mini-calendário"
+                  onClick={() =>
+                    setMiniMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))
+                  }
+                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-black/15 text-white/90 transition-colors hover:bg-black/30 hover:text-white"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Próximo mês no mini-calendário"
+                  onClick={() =>
+                    setMiniMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))
+                  }
+                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-black/15 text-white/90 transition-colors hover:bg-black/30 hover:text-white"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            }
+          >
+            <div>
+              <div className="grid grid-cols-7 gap-1 border-b border-[#E4DFD6] pb-1.5 text-center text-[9.5px] font-bold uppercase tracking-[0.08em]">
+                {MINI_WEEKDAYS.map((d, i) => (
+                  <span
+                    key={`${d}-${i}`}
+                    className={i === 0 || i === 6 ? "text-[#C61D1D]" : "text-[#5E5B6B]"}
                   >
-                    <span className="tabular-nums leading-none">{date.getDate()}</span>
-                    {(hasEv || holiday) && !isToday && (
-                      <span
-                        className={`mt-0.5 h-1 w-1 rounded-full ${
-                          holiday ? "bg-amber-400" : "bg-violet-400"
-                        }`}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                    {d}
+                  </span>
+                ))}
+              </div>
 
-          <div className="mt-3 flex flex-col gap-2">
-            <div className="flex items-center justify-between text-[12px] font-semibold text-[#ECECF6]">
-              <button
-                type="button"
-                aria-label="Mês anterior no mini-calendário"
-                onClick={() =>
-                  setMiniMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))
-                }
-                className="cursor-pointer rounded-full p-1 text-[#8E8EA6] hover:bg-white/[0.07] hover:text-white"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </button>
-              <span className="capitalize">
-                {miniMonth.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
-              </span>
-              <button
-                type="button"
-                aria-label="Próximo mês no mini-calendário"
-                onClick={() =>
-                  setMiniMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))
-                }
-                className="cursor-pointer rounded-full p-1 text-[#8E8EA6] hover:bg-white/[0.07] hover:text-white"
-              >
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
+              <div className="mt-1.5 grid grid-cols-7 gap-1">
+                {miniCalendarDays.dates.slice(0, 35).map((date) => {
+                  const key = toDateKey(date);
+                  const inMonth = date.getMonth() === miniMonth.getMonth();
+                  const isToday = key === todayKey;
+                  const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+                  const hasEv = miniCalendarDays.dayHasEvent.has(key);
+                  const holiday = getBrazilianSpecialDate(date);
+                  const isHoliday = holiday?.kind === "holiday";
+
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => onNavigate("agenda")}
+                      title={holiday ? `${date.getDate()} · ${holiday.label}` : undefined}
+                      style={{ fontFamily: 'Georgia, "Times New Roman", Cambria, serif' }}
+                      className={`relative flex h-7 w-full cursor-pointer flex-col items-center justify-center rounded-lg text-[11.5px] font-bold transition-colors ${
+                        isToday
+                          ? "bg-[#DC2626] text-white shadow-sm"
+                          : isHoliday && inMonth
+                            ? "border border-rose-300/70 bg-[#FDF1EE] text-[#C61D1D] hover:bg-[#FCE6E1]"
+                            : inMonth
+                              ? isWeekend
+                                ? "text-[#C61D1D] hover:bg-[#EAE2D3]/70"
+                                : "text-[#17171F] hover:bg-[#EAE2D3]/70"
+                              : "text-[#ABA497]/75 hover:bg-[#EAE2D3]/40"
+                      }`}
+                    >
+                      <span className="tabular-nums leading-none">{date.getDate()}</span>
+                      {(hasEv || holiday) && !isToday && (
+                        <span
+                          className={`mt-0.5 h-1 w-1 rounded-full ${
+                            holiday ? "bg-[#DC2626]" : "bg-violet-600"
+                          }`}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <button
               type="button"
               onClick={() => onNavigate("agenda")}
-              className="flex w-full cursor-pointer items-center justify-between rounded-2xl bg-[#1D1D29] px-3 py-2 text-[11.5px] text-[#C8C8DC] transition-colors hover:bg-[#242434]"
+              className="mt-2.5 flex w-full cursor-pointer items-center justify-between rounded-xl border border-[#DFD6C7] bg-[#F4EEE2]/90 px-3 py-1.5 text-[11.5px] text-[#4C4959] transition-colors hover:border-[#C7BCAE] hover:bg-[#ECE4D4]"
             >
               <span>
-                <strong className="text-white">Hoje</strong> · {todayOccurrences.length}{" "}
-                {todayOccurrences.length === 1 ? "item" : "itens"}
+                <strong className="font-semibold text-[#17171F]">Hoje</strong> ·{" "}
+                {todayOccurrences.length} {todayOccurrences.length === 1 ? "item" : "itens"}
               </span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-violet-300" />
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#C61D1D]" />
             </button>
-          </div>
+          </PaperCalendarSheet>
         </section>
       </section>
 

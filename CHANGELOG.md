@@ -8,6 +8,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.28.5] - 2026-12-27
+
+### Ajustado — Ordem Horizontal do Cabeçalho e Mini-Calendário Físico de Papel no Início
+- **Posicionamento no cabeçalho do Hub (`src/components/hub/HubApp.tsx`):**
+  - Controles reorganizados em linha horizontal única à direita na ordem exata **`[Recarregar]` · `[Recolher]` · `[Calendário Físico + Relógio]`**, reduzindo a altura do cabeçalho (`pt-[88px]` no `<main>`) e dando mais respiro vertical em todas as páginas.
+- **Mini-calendário da página inicial alinhado ao design da Agenda (`src/components/hub/InicioBentoDashboard.tsx`, `src/components/ui/PaperCalendarClock.tsx`):**
+  - Adicionado suporte ao modo `compact` em `PaperCalendarSheet` (argolas metálicas 3D, pilha de 5 páginas empilhadas, faixa vermelha com navegação `<` / `>` de mês, picote, papel marfim fibroso, tipografia serifada, destaque vermelho para hoje/finais de semana/feriados e dobra no canto inferior direito), unificando o visual do calendário do **Início** com a aba **Agenda**.
+
+---
+
 ## [0.28.4] - 2026-12-27
 
 ### Melhorado — Cabeçalho Smoke/Translúcido Progressivo e Scrollbars Ocultas em Todo o Projeto

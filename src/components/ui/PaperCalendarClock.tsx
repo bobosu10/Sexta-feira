@@ -383,33 +383,50 @@ interface PaperCalendarSheetProps {
   headerTitle: string;
   /** Subtítulo discreto na faixa vermelha superior */
   headerSubtitle?: string;
-  /** Badge opcional alinhada à direita na faixa vermelha */
+  /** Badge ou controles opcionais alinhados à direita na faixa vermelha */
   headerRight?: ReactNode;
   /** Identificador de teste da visão interna */
   testId: string;
+  /** Modo compacto para mini-calendário do Início mantendo argolas, pilha de páginas e dobra */
+  compact?: boolean;
+  /** Classes adicionais no container raiz */
+  className?: string;
   children: ReactNode;
 }
 
 /**
- * Moldura de Calendário Físico em Pilha de Folhas de Papel (ref-16) aplicada à seção Agenda & Calendário:
- * argolas metálicas 3D, faixa vermelha com picote de destaque, textura fibrosa de papel marfim,
- * pilha visível de múltiplas páginas empilhadas na base e lateral direita, e canto dobrado realista.
+ * Moldura de Calendário Físico em Pilha de Folhas de Papel (ref-16) aplicada à seção Agenda & Calendário
+ * e ao mini-calendário da página Início: argolas metálicas 3D, faixa vermelha com picote de destaque,
+ * textura fibrosa de papel marfim, pilha visível de múltiplas páginas empilhadas e canto dobrado realista.
  */
 export function PaperCalendarSheet({
   headerTitle,
   headerSubtitle,
   headerRight,
   testId,
+  compact = false,
+  className = "",
   children,
 }: PaperCalendarSheetProps) {
   return (
     <div
       data-testid="paper-calendar-sheet"
-      className="relative pt-3.5 pr-3 pb-6"
+      className={`relative flex flex-col ${
+        compact ? "h-full pt-2.5 pr-2 pb-4" : "pt-3.5 pr-3 pb-6"
+      } ${className}`}
     >
       {/* Argolas metálicas no topo da pilha */}
-      <div className="pointer-events-none absolute inset-x-4 top-0 right-7 z-40">
-        <SpiralRingsRow count={10} ringWidth={9} ringHeight={26} holeSize={12} />
+      <div
+        className={`pointer-events-none absolute top-0 z-40 ${
+          compact ? "inset-x-3 right-5" : "inset-x-4 right-7"
+        }`}
+      >
+        <SpiralRingsRow
+          count={compact ? 7 : 10}
+          ringWidth={compact ? 7 : 9}
+          ringHeight={compact ? 20 : 26}
+          holeSize={compact ? 9 : 12}
+        />
       </div>
 
       {/* ================= PILHA DE FOLHAS DE PAPEL (5 PÁGINAS VISÍVEIS EMPILHADAS) ================= */}
@@ -417,32 +434,54 @@ export function PaperCalendarSheet({
       <div
         aria-hidden="true"
         data-testid="paper-calendar-stack-layers"
-        className="pointer-events-none absolute inset-x-2 top-8 bottom-0 right-0 rounded-[22px] border border-[#ADA494]/65 bg-[#BEB5A6]"
+        className={`pointer-events-none absolute right-0 bottom-0 border border-[#ADA494]/65 bg-[#BEB5A6] ${
+          compact
+            ? "inset-x-1.5 top-6 rounded-[20px]"
+            : "inset-x-2 top-8 rounded-[22px]"
+        }`}
         style={{
           transform: "rotate(0.45deg)",
-          boxShadow: "0 24px 44px -14px rgba(0, 0, 0, 0.78)",
+          boxShadow: compact
+            ? "0 18px 34px -14px rgba(0, 0, 0, 0.72)"
+            : "0 24px 44px -14px rgba(0, 0, 0, 0.78)",
         }}
       />
       {/* Página 5 */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-1.5 top-7 bottom-[4px] right-[2px] rounded-[22px] border border-[#BBB2A3]/75 bg-[#CFC7B9]"
+        className={`pointer-events-none absolute border border-[#BBB2A3]/75 bg-[#CFC7B9] ${
+          compact
+            ? "inset-x-1 top-5 right-[1.5px] bottom-[3px] rounded-[20px]"
+            : "inset-x-1.5 top-7 right-[2px] bottom-[4px] rounded-[22px]"
+        }`}
         style={{ transform: "rotate(-0.25deg)" }}
       />
       {/* Página 4 */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-1 top-6 bottom-[8px] right-[4px] rounded-[23px] border border-[#C8BFB1]/85 bg-[#DDD5C7]"
+        className={`pointer-events-none absolute border border-[#C8BFB1]/85 bg-[#DDD5C7] ${
+          compact
+            ? "inset-x-[3px] top-4 right-[3px] bottom-[6px] rounded-[20px]"
+            : "inset-x-1 top-6 right-[4px] bottom-[8px] rounded-[23px]"
+        }`}
       />
       {/* Página 3 */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0.5 top-5 bottom-[12px] right-[6px] rounded-[23px] border border-[#D4CCB9]/90 bg-[#E8E1D4]"
+        className={`pointer-events-none absolute border border-[#D4CCB9]/90 bg-[#E8E1D4] ${
+          compact
+            ? "inset-x-0.5 top-3.5 right-[4.5px] bottom-[9px] rounded-[21px]"
+            : "inset-x-0.5 top-5 right-[6px] bottom-[12px] rounded-[23px]"
+        }`}
       />
       {/* Página 2 (logo abaixo da folha atual — com estrias sutis de bloco de papel) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-4 bottom-[16px] right-[8px] rounded-[24px] border border-[#DDD5C7] bg-[#F2ECE0]"
+        className={`pointer-events-none absolute border border-[#DDD5C7] bg-[#F2ECE0] ${
+          compact
+            ? "inset-x-0 top-3 right-[6px] bottom-[12px] rounded-[22px]"
+            : "inset-x-0 top-4 right-[8px] bottom-[16px] rounded-[24px]"
+        }`}
         style={{
           backgroundImage:
             "repeating-linear-gradient(180deg, rgba(160,145,120,0.06) 0px, rgba(160,145,120,0.06) 1px, transparent 1px, transparent 4px)",
@@ -452,7 +491,9 @@ export function PaperCalendarSheet({
       {/* ================= FOLHA PRINCIPAL DO MÊS (PAPEL TEXTURIZADO MARFIM) ================= */}
       <div
         data-testid={testId}
-        className="relative z-10 overflow-hidden rounded-[24px] border border-[#DED6C8] bg-gradient-to-b from-[#FFFDF9] via-[#FAF5EC] to-[#EFE8DA] text-[#17171F]"
+        className={`relative z-10 flex flex-1 flex-col overflow-hidden border border-[#DED6C8] bg-gradient-to-b from-[#FFFDF9] via-[#FAF5EC] to-[#EFE8DA] text-[#17171F] ${
+          compact ? "rounded-[22px]" : "rounded-[24px]"
+        }`}
         style={{
           boxShadow:
             "0 10px 26px -10px rgba(25, 18, 12, 0.45), inset 0 0 42px rgba(175, 155, 125, 0.16)",
@@ -463,7 +504,9 @@ export function PaperCalendarSheet({
 
         {/* Cabeçalho superior vermelho de encadernação */}
         <div
-          className="relative z-10 flex flex-wrap items-end justify-between gap-3 px-6 pt-6 pb-3.5 text-white"
+          className={`relative z-10 flex flex-wrap items-center justify-between gap-2 text-white ${
+            compact ? "px-4 pt-4 pb-2.5" : "items-end gap-3 px-6 pt-6 pb-3.5"
+          }`}
           style={{
             background:
               "linear-gradient(180deg, #EB3131 0%, #D92020 55%, #BC1717 100%)",
@@ -471,9 +514,11 @@ export function PaperCalendarSheet({
               "inset 0 1px 0 rgba(255,255,255,0.32), 0 3px 10px -2px rgba(120,10,10,0.35)",
           }}
         >
-          <div>
+          <div className="min-w-0">
             <h3
-              className="text-[19px] font-bold uppercase tracking-[0.06em] text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)]"
+              className={`truncate font-bold uppercase tracking-[0.06em] text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)] ${
+                compact ? "text-[13px]" : "text-[19px]"
+              }`}
               style={{ fontFamily: 'Georgia, "Times New Roman", Cambria, serif' }}
             >
               {headerTitle}
@@ -484,13 +529,13 @@ export function PaperCalendarSheet({
               </p>
             )}
           </div>
-          {headerRight && <div className="flex items-center gap-2">{headerRight}</div>}
+          {headerRight && <div className="flex shrink-0 items-center gap-1.5">{headerRight}</div>}
         </div>
 
         {/* Vinco + picote de destaque da folha física logo abaixo da faixa vermelha */}
         <div
           aria-hidden="true"
-          className="relative z-10 flex h-2.5 w-full items-center justify-between px-4"
+          className="relative z-10 flex h-2.5 w-full shrink-0 items-center justify-between px-4"
           style={{
             background:
               "linear-gradient(180deg, rgba(110, 75, 50, 0.14) 0%, rgba(110, 75, 50, 0.03) 55%, transparent 100%)",
@@ -506,10 +551,16 @@ export function PaperCalendarSheet({
         </div>
 
         {/* Corpo da folha de papel */}
-        <div className="relative z-10 px-5 pt-3 pb-9">{children}</div>
+        <div
+          className={`relative z-10 flex flex-1 flex-col ${
+            compact ? "justify-between px-3.5 pt-2 pb-6" : "px-5 pt-3 pb-9"
+          }`}
+        >
+          {children}
+        </div>
 
         {/* Canto inferior direito dobrado realista revelando as páginas empilhadas */}
-        <PaperPageCurl size={62} />
+        <PaperPageCurl size={compact ? 38 : 62} />
       </div>
     </div>
   );
