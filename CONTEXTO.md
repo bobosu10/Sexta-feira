@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.29.3`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.28.6`; `v0.29.0`..`v0.29.3` commitadas localmente)
-- **Última entrega concluída:** **Central de E-mail 1-Clique com Google + Correções IMAP (`v0.29.3`)** — adicionado botão principal **Continuar com Google** na aba E-mail (reaproveitando OAuth Google do app sem Senha de App nem portas), corrigido strip automático de espaços em Senhas de App, trocado `UID SEARCH ALL` por `* N EXISTS` + `FETCH` rápido no Rust (`email.rs`) e corrigida exibição de erros string do Tauri v2.
+- **Versão:** `0.29.4`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git`)
+- **Última entrega concluída:** **Correção de UX na Agenda (`v0.29.4`)** — excluir um compromisso dentro do **Agenda Studio** agora fecha apenas o popover flutuante e mantém o usuário na própria grade semanal (sem rotacionar de volta para a visão anterior); sincronizado com o remoto (`v0.29.0`..`v0.29.4`).
 - **Próximo passo exato:** **Etapa 29 — Nova Aba Dieta & Mercado + Lembrete e Copo d'Água Interativo (5× 400ml) (`v0.30.0`)** — criar aba **Dieta & Mercado** na sidebar com plano alimentar, lista de compras e widget interativo de Copo d'Água (`ref-25`) que esvazia em 5 cliques de 400ml + lembrete configurável na Ilha Dinâmica.
-- **Pendências:** Push manual de `v0.29.0`..`v0.29.3` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Pendências:** Nenhuma pendência de push anterior após o envio de `v0.29.4`.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

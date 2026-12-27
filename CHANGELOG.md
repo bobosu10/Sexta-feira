@@ -8,6 +8,14 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.29.4] - 2026-12-27
+
+### Corrigido — Permanecer no Agenda Studio ao Excluir Compromisso
+- **Exclusão sem saída abrupta (`src/components/hub/agenda/AgendaView.tsx`, `AgendaOutlookStudio.tsx`):**
+  - Removido `setShowForm(false)` de `handleDelete` e fechado apenas o popover flutuante ao excluir um bloco dentro do **Agenda Studio**, mantendo o usuário na própria grade semanal (em vez de rotacionar de volta para a tela principal da Agenda).
+
+---
+
 ## [0.29.3] - 2026-12-27
 
 ### Adicionado & Corrigido — Conexão Gmail em 1 Clique com Google + Correção do IMAP com Senha de App

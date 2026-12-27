@@ -226,6 +226,20 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, Agenda Studio Outlo
       expect(screen.getByText(/"Deep work com time" movido para .* às 14:00/i)).toBeInTheDocument();
     });
 
+    // Clicar no bloco e excluir DENTRO do Agenda Studio deve permanecer no Studio (fechando só o popover)
+    const movedBlocks = await screen.findAllByTestId(/^outlook-event-block-/);
+    fireEvent.mouseDown(movedBlocks[0], { button: 0, clientX: 120, clientY: 120 });
+    fireEvent.mouseUp(window);
+    await waitFor(() => {
+      expect(screen.getByTestId("outlook-floating-composer")).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("button", { name: /Excluir Deep work com time/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Item removido da agenda/i)).toBeInTheDocument();
+      expect(screen.getByTestId("agenda-outlook-studio-panel")).toBeInTheDocument();
+      expect(screen.queryByTestId("outlook-floating-composer")).not.toBeInTheDocument();
+    });
+
     // Volta para a Agenda em rotação 3D reversa
     await user.click(screen.getByTestId("outlook-studio-back-button"));
     await waitFor(() => {

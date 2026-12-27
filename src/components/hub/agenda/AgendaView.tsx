@@ -273,7 +273,6 @@ export function AgendaView({ onDataChanged, onOpenEmailTab }: AgendaViewProps) {
     setFeedback(null);
     try {
       await deleteAgendaEvent(eventId);
-      setShowForm(false);
       setEditingEvent(null);
       await notifySync();
       soundEngine.play("close", muted);

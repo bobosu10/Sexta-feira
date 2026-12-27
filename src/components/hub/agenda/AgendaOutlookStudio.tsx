@@ -1447,7 +1447,11 @@ export function AgendaOutlookStudio({
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => void onDelete(editingEvent.id)}
+                          onClick={() => {
+                            void onDelete(editingEvent.id).then(() => {
+                              setPopoverOpen(false);
+                            });
+                          }}
                           aria-label={`Excluir ${editingEvent.title}`}
                           className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-rose-500/25 text-rose-100 ring-1 ring-rose-300/35 transition-colors hover:bg-rose-500/40"
                         >
