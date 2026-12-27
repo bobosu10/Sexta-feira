@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.29.4`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git`)
-- **Última entrega concluída:** **Correção de UX na Agenda (`v0.29.4`)** — excluir um compromisso dentro do **Agenda Studio** agora fecha apenas o popover flutuante e mantém o usuário na própria grade semanal (sem rotacionar de volta para a visão anterior); sincronizado com o remoto (`v0.29.0`..`v0.29.4`).
+- **Versão:** `0.29.5`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.29.4`; `v0.29.5` commitada localmente)
+- **Última entrega concluída:** **Roadmap atualizado (`v0.29.5`)** — adicionadas as etapas **31 (Integração com Discord)**, **32 (Clips & Prints Rápidos)** e **33 (Dropzone Inteligente de Arquivos/Imagens na Ilha)** em `ETAPAS.md` (release final `v1.0.0` movida para Etapa 34).
 - **Próximo passo exato:** **Etapa 29 — Nova Aba Dieta & Mercado + Lembrete e Copo d'Água Interativo (5× 400ml) (`v0.30.0`)** — criar aba **Dieta & Mercado** na sidebar com plano alimentar, lista de compras e widget interativo de Copo d'Água (`ref-25`) que esvazia em 5 cliques de 400ml + lembrete configurável na Ilha Dinâmica.
-- **Pendências:** Nenhuma pendência de push anterior após o envio de `v0.29.4`.
+- **Pendências:** Push manual de `v0.29.5` para `origin` quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)
@@ -23,7 +23,7 @@
 - Windows DPAPI gera ciphertext não determinístico a cada chamada: ao atualizar `auth_sessions`, validar o token descriptografado e atualizar via `WHERE is_active = 1`.
 
 ## Mapa de Arquivos Principais
-- `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` / `.env.example` — Regras, rotina de testes, roadmap (Etapas 0–30), SemVer e referências visuais do Hub em `assets/imagens/referencias/ref-12..25`.
+- `AGENTS.md` / `CONTEXTO.md` / `ETAPAS.md` / `VERSION` / `CHANGELOG.md` / `.env.example` — Regras, rotina de testes, roadmap (Etapas 0–34), SemVer e referências visuais do Hub em `assets/imagens/referencias/ref-12..25`.
 - `src-tauri/src/` — `lib.rs` (Ilha + `click-through`, Hub async, Tray, GOWA hardened, SQLite v1–v10 com 21 tabelas), `vault.rs` (cofre nativo Windows DPAPI), `autostart.rs`, `email.rs` (OAuth PKCE + IMAP/SMTP TLS anti-SSRF/CRLF), `spotify.rs` (WinRT SMTC + OAuth escaped + `open_external_url` hardened) e 23 testes unitários Rust.
 - `src/lib/` — `database.ts`, `tauriBridge.ts`, `voiceEngine.ts`, `mascotCustomization.ts`, `dailyBriefingService.ts`, `quickNotesDb.ts`, `workoutsDb.ts`, `agendaUtils.ts`/`agendaDb.ts`, `financeUtils.ts`/`financeDb.ts`/`financeBankSync.ts`, `src/lib/security/`, `src/lib/auth/`, `src/lib/spotify/`, `src/lib/whatsapp/`, `src/lib/email/` e `src/lib/ai/`.
 - `src/stores/` & `src/hooks/` — `assistantStore`, `authStore`, `mascotCustomizationStore`, `aiActivityStore`, `workoutTimerStore`, `agendaAlertStore`, `spotifyStore`, `whatsappStore`, `emailStore`, `useWorkoutTimerTick`, `useAgendaAlertWatcher`, `useSpotifyPoller`, `useInterpolatedTrackProgress`.

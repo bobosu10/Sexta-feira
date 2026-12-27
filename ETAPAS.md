@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.29.4`  
+> **Versão atual:** `0.29.5`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -208,7 +208,22 @@
 - [ ] Adicionar controle fino nas **Configurações** (volume dos efeitos sonoros, silenciar rapidamente, pré-visualizar sons e escolher perfil sonoro da Sexta-Feira — ex.: Minimalista Soft, Cristal/Glass ou Silencioso) persistido no SQLite
 - [ ] Integrar os efeitos sonoros a todos os módulos (Ilha Dinâmica, Início, Treinos, Agenda/Outlook Studio, Financeiro, Dieta & Mercado, Spotify, WhatsApp e E-mail) respeitando o modo silenciado global + testes automatizados (`pnpm verify`)
 
-## Etapa 31 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`) · *Complexidade: Muito Alta (Empacotamento)*
+## Etapa 31 — Integração com Discord (Mensagens, Canais, Notificações na Ilha e Rich Presence) (`v0.32.0`) · *Complexidade: Alta*
+- [ ] Criar aba dedicada **Discord** no Hub e integração rápida na **Ilha Dinâmica** (atalho com contador de menções/mensagens não lidas, controle rápido de voz/mute/deafen quando em call e alertas discretos)
+- [ ] Conectar via **OAuth 2.0 / Discord RPC local / Bot ou Webhook seguro** (credenciais protegidas no cofre Windows DPAPI) para exibir servidores/canais favoritos, mensagens diretas/menções, enviar mensagens rápidas e ativar **Rich Presence** da Sexta-Feira no perfil do usuário
+- [ ] Integrar a **Inteligência Híbrida** da Sexta-Feira ao Discord (resumir mensagens/canais, enviar avisos rápidos com confirmação e incluir destaques no Briefing do Dia) + testes automatizados (`pnpm verify`)
+
+## Etapa 32 — Clips & Prints Rápidos (Captura de Tela, Recorte e Replay Instantâneo) (`v0.33.0`) · *Complexidade: Alta*
+- [ ] Implementar captura nativa de **Prints** no Windows via backend Rust (tela cheia, janela ativa ou seleção livre de área) acionável pela **Ilha Dinâmica**, atalho global ou comando de voz/chat, copiando automaticamente para a área de transferência e salvando na pasta configurada
+- [ ] Implementar gravação de **Clips** e **Replay Instantâneo** (buffer circular leve dos últimos 15s / 30s / 60s ou gravação sob demanda em MP4 com áudio do sistema/microfone via Windows Graphics Capture / FFmpeg local sem pesar na RAM/CPU)
+- [ ] Criar **Galeria Rápida de Prints & Clips** no Hub e pré-visualização flutuante na Ilha Dinâmica (copiar, abrir pasta, renomear, compartilhar no Discord/WhatsApp/E-mail ou pedir para a Sexta-Feira analisar o print na hora) + testes automatizados (`pnpm verify`)
+
+## Etapa 33 — Dropzone Inteligente na Ilha (Envio de Arquivos & Imagens para Análise e Organização) (`v0.34.0`) · *Complexidade: Alta*
+- [ ] Transformar a **Ilha Dinâmica** em um **Dropzone inteligente (Drag & Drop)** que se expande suavemente ao arrastar qualquer arquivo, imagem, PDF, áudio ou documento do Windows por cima da pílula (além de botão de anexar/colar `Ctrl+V` direto na Ilha)
+- [ ] Integrar análise inteligente pela **Sexta-Feira** (leitura multimodal de imagens/prints, extração de texto de PDFs/documentos, resumo rápido, detecção automática de ação como lançar gasto de nota fiscal no Financeiro ou agendar evento a partir de um convite/print)
+- [ ] Permitir ao usuário **salvar e organizar os arquivos onde quiser** (escolher pasta de destino pelo seletor nativo, atalhos de pastas favoritas configuráveis ou pedir por texto/voz *"salva isso na pasta Faculdade/Provas"*) com validação segura contra *path traversal* e histórico recente + testes automatizados (`pnpm verify`)
+
+## Etapa 34 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`) · *Complexidade: Muito Alta (Empacotamento)*
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações e shaders quando inativo
 - [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, briefing automático ao iniciar, gerenciamento de permissões `Always`, conta/logout, backup/restauração do SQLite e cofre de credenciais)
 - [ ] Embutir o binário `gowa.exe` como sidecar do Tauri (`externalBin`) no instalador Windows para pareamento imediato do WhatsApp via QR Code sem downloads extras

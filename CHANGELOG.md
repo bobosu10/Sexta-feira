@@ -8,6 +8,17 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.29.5] - 2026-12-27
+
+### Documentação — Novas Etapas 31, 32 e 33 no Roadmap (Discord, Clips/Prints e Dropzone na Ilha)
+- Adicionadas 3 novas etapas ao roadmap em `ETAPAS.md`:
+  - **Etapa 31 (`v0.32.0`):** Integração com **Discord** (mensagens, canais, notificações/atalhos na Ilha e Rich Presence).
+  - **Etapa 32 (`v0.33.0`):** **Clips & Prints Rápidos** (captura de tela/recorte, replay instantâneo em MP4 e galeria rápida integrada à Ilha).
+  - **Etapa 33 (`v0.34.0`):** **Dropzone Inteligente na Ilha Dinâmica** (arrastar/enviar arquivos, imagens e PDFs para análise pela Sexta-Feira e salvamento/organização na pasta desejada pelo usuário).
+- Release Final `v1.0.0` renumerada para **Etapa 34**.
+
+---
+
 ## [0.29.4] - 2026-12-27
 
 ### Corrigido — Permanecer no Agenda Studio ao Excluir Compromisso
