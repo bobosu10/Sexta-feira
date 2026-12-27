@@ -315,6 +315,63 @@ export function moveAgendaEventToSlot(
   };
 }
 
+export interface DragSelectionResult {
+  minDayIdx: number;
+  maxDayIdx: number;
+  minHour: number;
+  maxHour: number;
+  startDateKey: string;
+  startTime: string;
+  endTime: string;
+  dayIndices: number[];
+  weekdays: number[];
+  isMultiDay: boolean;
+}
+
+/**
+ * Calcula a área retangular (dias e faixa de horários) envolvida ao clicar, segurar e arrastar na grade.
+ */
+export function computeDragSelectionRange(
+  weekDates: Date[],
+  anchorDayIdx: number,
+  anchorHour: number,
+  currentDayIdx: number,
+  currentHour: number
+): DragSelectionResult {
+  const maxDayBound = Math.max(0, weekDates.length - 1);
+  const minDayIdx = Math.max(0, Math.min(anchorDayIdx, currentDayIdx, maxDayBound));
+  const maxDayIdx = Math.max(0, Math.min(Math.max(anchorDayIdx, currentDayIdx), maxDayBound));
+  const minHour = Math.max(0, Math.min(anchorHour, currentHour, 23));
+  const maxHour = Math.max(0, Math.min(Math.max(anchorHour, currentHour), 23));
+
+  const startDate = weekDates[minDayIdx] ?? new Date();
+  const startTime = `${String(minHour).padStart(2, "0")}:00`;
+  const endHourVal = maxHour + 1;
+  const endTime = endHourVal >= 24 ? "23:59" : `${String(endHourVal).padStart(2, "0")}:00`;
+
+  const dayIndices: number[] = [];
+  const weekdays: number[] = [];
+  for (let i = minDayIdx; i <= maxDayIdx; i += 1) {
+    dayIndices.push(i);
+    if (weekDates[i]) {
+      weekdays.push(weekDates[i].getDay());
+    }
+  }
+
+  return {
+    minDayIdx,
+    maxDayIdx,
+    minHour,
+    maxHour,
+    startDateKey: toDateKey(startDate),
+    startTime,
+    endTime,
+    dayIndices,
+    weekdays: Array.from(new Set(weekdays)).sort((a, b) => a - b),
+    isMultiDay: maxDayIdx > minDayIdx,
+  };
+}
+
 export function buildEventInviteEmailContent(event: AgendaEvent): {
   subject: string;
   body: string;

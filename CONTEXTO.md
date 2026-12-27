@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.29.0`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.28.6`; `v0.29.0` commitada localmente)
-- **Última entrega concluída:** **Etapa 28 (`v0.29.0`) — Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis** — clicar em **Novo item** rotaciona a Agenda em 3D para a direita abrindo o **Agenda Studio** (`AgendaOutlookStudio.tsx`) com período de tempo, duração rápida, e-mails de participantes (Migration v10 `attendees_emails` + envio real via `emailService`), cor livre, modo único/rotineiro e grade temporal semanal com drag & drop de blocos luminosos persistido no SQLite.
+- **Versão:** `0.29.1`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.28.6`; `v0.29.0`..`v0.29.1` commitadas localmente)
+- **Última entrega concluída:** **Etapa 28 refinada (`v0.29.1`) — Agenda Studio Full-Width, Popover Flutuante, Seleção 2D por Arraste e Tema Azul-Violeta** — grade semanal em largura total sem divisão fixa, menu compacto flutuante abrindo ao lado do clique/arraste, seleção 2D de múltiplos horários e dias ao clicar-segurar-arrastar (`computeDragSelectionRange`) e visual nebulosa azul cobalto/violeta elétrico.
 - **Próximo passo exato:** **Etapa 29 — Nova Aba Dieta & Mercado + Lembrete e Copo d'Água Interativo (5× 400ml) (`v0.30.0`)** — criar aba **Dieta & Mercado** na sidebar com plano alimentar, lista de compras e widget interativo de Copo d'Água (`ref-25`) que esvazia em 5 cliques de 400ml + lembrete configurável na Ilha Dinâmica.
-- **Pendências:** Push manual de `v0.29.0` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Pendências:** Push manual de `v0.29.0`..`v0.29.1` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

@@ -8,6 +8,19 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.29.1] - 2026-12-27
+
+### Melhorado — Agenda Studio em Tela Cheia, Popover Flutuante Contextual, Seleção 2D por Arraste e Tema Azul-Violeta
+- **Grade temporal em largura total (`src/components/hub/agenda/AgendaOutlookStudio.tsx`):**
+  - Removida a divisão fixa com o formulário lateral: ao clicar em **Novo item**, a grade semanal ocupa 100% da tela para navegação limpa.
+  - Ao clicar em qualquer horário (ou clicar num bloco existente), um **menu compacto flutuante (`outlook-floating-composer`)** abre posicionado automaticamente ao lado direito ou esquerdo da célula clicada (sem cortar fora da tela).
+- **Seleção 2D por clique, segurar e arrastar (`computeDragSelectionRange` em `src/lib/agendaUtils.ts`):**
+  - Clicar, segurar e arrastar sobre a grade envolve múltiplos horários e múltiplos dias simultaneamente com destaque luminoso e badge ao vivo (`HH:MM–HH:MM · N dias`), preenchendo automaticamente período e dias da rotina no popover compacto ao soltar o mouse.
+- **Tema atmosférico azul cobalto / violeta elétrico:**
+  - Aplicada paleta vibrante azul-violeta (`#2D46EB` → `#4E54F8` → `#6B5CF7`) com nuvens radiais suaves e vidro fosco em toda a barra superior, grade semanal e popover do Agenda Studio, mantendo alto contraste para blocos e textos.
+
+---
+
 ## [0.29.0] - 2026-12-27
 
 ### Adicionado — Etapa 28: Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis

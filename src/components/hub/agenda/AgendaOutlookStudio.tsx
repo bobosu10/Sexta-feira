@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
   Bell,
@@ -10,6 +11,7 @@ import {
   Clock,
   GripVertical,
   Mail,
+  MousePointerClick,
   Palette,
   Plus,
   Repeat,
@@ -28,6 +30,7 @@ import {
   AGENDA_CATEGORY_ORDER,
   AGENDA_COLOR_SWATCHES,
   combineDateAndTime,
+  computeDragSelectionRange,
   expandEventsForRange,
   formatTimeHHMM,
   getEventDurationMinutes,
@@ -43,6 +46,7 @@ import {
   type AgendaEvent,
   type AgendaOccurrence,
   type AgendaRecurrence,
+  type DragSelectionResult,
 } from "@/lib/agendaUtils";
 import { listEmailAccounts, type EmailAccount } from "@/lib/email/emailDb";
 import { isValidEmailAddress } from "@/lib/email/emailService";
@@ -70,6 +74,20 @@ interface AgendaOutlookStudioProps {
     targetDateKey: string,
     targetTimeHHMM: string
   ) => Promise<void>;
+}
+
+interface PopoverAnchor {
+  minDayIdx: number;
+  maxDayIdx: number;
+  minHour: number;
+  maxHour: number;
+}
+
+interface ActiveDragSelection {
+  anchorDayIdx: number;
+  anchorHour: number;
+  currentDayIdx: number;
+  currentHour: number;
 }
 
 const HOUR_ROW_HEIGHT = 56; // px por hora na grade temporal
@@ -115,19 +133,42 @@ export function AgendaOutlookStudio({
   const [sendInvites, setSendInvites] = useState(true);
   const [connectedEmailAccount, setConnectedEmailAccount] = useState<EmailAccount | null>(null);
 
-  // Estado da grade temporal estilo Outlook (ref-19 / ref-20)
+  // Grade temporal full-width + tema azul/violeta elétrico
   const [weekAnchor, setWeekAnchor] = useState(() => startOfLocalDay(selectedDate));
   const [showFullDayHours, setShowFullDayHours] = useState(false);
+
+  // Popover flutuante compacto (aparece ao lado do local clicado ou arrastado)
+  const [popoverOpen, setPopoverOpen] = useState(() => Boolean(editingEvent));
+  const [popoverAnchor, setPopoverAnchor] = useState<PopoverAnchor>(() => ({
+    minDayIdx: selectedDate.getDay(),
+    maxDayIdx: selectedDate.getDay(),
+    minHour: 9,
+    maxHour: 9,
+  }));
+
+  // Seleção 2D por clicar, segurar e arrastar (múltiplos horários e múltiplos dias)
+  const [dragSelection, setDragSelection] = useState<ActiveDragSelection | null>(null);
+  const dragSelectionRef = useRef<ActiveDragSelection | null>(null);
+
+  // Arrastar e soltar blocos de eventos existentes
   const [draggingEventId, setDraggingEventId] = useState<string | null>(null);
   const [dragOverSlotKey, setDragOverSlotKey] = useState<string | null>(null);
+
+  const weekDates = useMemo(() => getWeekDates(weekAnchor), [weekAnchor]);
+  const todayKey = toDateKey(new Date());
+
+  const startHour = showFullDayHours ? 0 : 6;
+  const endHour = showFullDayHours ? 23 : 22;
+  const hours = useMemo(
+    () => Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i),
+    [startHour, endHour]
+  );
 
   useEffect(() => {
     let mounted = true;
     void listEmailAccounts()
       .then((accounts) => {
-        if (mounted) {
-          setConnectedEmailAccount(accounts[0] ?? null);
-        }
+        if (mounted) setConnectedEmailAccount(accounts[0] ?? null);
       })
       .catch(() => {
         if (mounted) setConnectedEmailAccount(null);
@@ -137,21 +178,23 @@ export function AgendaOutlookStudio({
     };
   }, []);
 
+  // Sincroniza quando um evento existente é aberto para edição
   useEffect(() => {
     if (editingEvent) {
       const start = new Date(editingEvent.startAt);
       const end = editingEvent.endAt ? new Date(editingEvent.endAt) : null;
       const startHHMM = formatTimeHHMM(start);
+      const endHHMM =
+        end && !Number.isNaN(end.getTime())
+          ? formatTimeHHMM(end)
+          : addMinutesToTimeHHMM(startHHMM, 60);
+
       setTitle(editingEvent.title);
       setDescription(editingEvent.description);
       setIsTask(editingEvent.isTask);
       setDateStr(toDateKey(start));
       setStartTime(startHHMM);
-      setEndTime(
-        end && !Number.isNaN(end.getTime())
-          ? formatTimeHHMM(end)
-          : addMinutesToTimeHHMM(startHHMM, 60)
-      );
+      setEndTime(endHHMM);
       setCategory(editingEvent.category);
       setColor(editingEvent.color);
       setRecurrence(editingEvent.recurrence);
@@ -163,34 +206,104 @@ export function AgendaOutlookStudio({
       setAttendeeInput("");
       setAttendeeError(null);
       setWeekAnchor(startOfLocalDay(start));
-    } else {
+
+      const evHour = Math.max(0, Math.min(23, start.getHours()));
+      const durHours = Math.max(1, Math.ceil(getEventDurationMinutes(editingEvent, 60) / 60));
+      setPopoverAnchor({
+        minDayIdx: start.getDay(),
+        maxDayIdx: start.getDay(),
+        minHour: evHour,
+        maxHour: Math.min(23, evHour + durHours - 1),
+      });
+      setPopoverOpen(true);
+    }
+  }, [editingEvent]);
+
+  // Fecha o popover com Escape
+  useEffect(() => {
+    if (!popoverOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setPopoverOpen(false);
+        if (editingEvent) onResetToNew(selectedDate);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [popoverOpen, editingEvent, onResetToNew, selectedDate]);
+
+  const applySelectionToComposer = useCallback(
+    (sel: DragSelectionResult) => {
+      if (editingEvent) {
+        onResetToNew(weekDates[sel.minDayIdx]);
+      }
       setTitle("");
       setDescription("");
       setIsTask(false);
-      setDateStr(toDateKey(selectedDate));
-      setStartTime("09:00");
-      setEndTime("10:00");
+      setDateStr(sel.startDateKey);
+      setStartTime(sel.startTime);
+      setEndTime(sel.endTime);
       setCategory("pessoal");
       setColor(AGENDA_CATEGORIES.pessoal.color);
-      setRecurrence("none");
-      setRecurrenceDays([selectedDate.getDay()]);
       setRemindBeforeMin(10);
       setAttendees([]);
       setAttendeeInput("");
       setAttendeeError(null);
-      setWeekAnchor(startOfLocalDay(selectedDate));
-    }
-  }, [editingEvent, selectedDate]);
 
-  const weekDates = useMemo(() => getWeekDates(weekAnchor), [weekAnchor]);
-  const todayKey = toDateKey(new Date());
+      if (sel.isMultiDay) {
+        setRecurrence("weekly");
+        setRecurrenceDays(sel.weekdays);
+      } else {
+        setRecurrence("none");
+        setRecurrenceDays(sel.weekdays);
+      }
 
-  const startHour = showFullDayHours ? 0 : 6;
-  const endHour = showFullDayHours ? 23 : 22;
-  const hours = useMemo(
-    () => Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i),
-    [startHour, endHour]
+      setPopoverAnchor({
+        minDayIdx: sel.minDayIdx,
+        maxDayIdx: sel.maxDayIdx,
+        minHour: sel.minHour,
+        maxHour: sel.maxHour,
+      });
+      setPopoverOpen(true);
+      soundEngine.play("tick", muted);
+    },
+    [editingEvent, muted, onResetToNew, weekDates]
   );
+
+  // Finaliza seleção 2D ao soltar o mouse em qualquer lugar da janela
+  useEffect(() => {
+    if (!dragSelection) return;
+    const handleWindowMouseUp = () => {
+      const current = dragSelectionRef.current;
+      dragSelectionRef.current = null;
+      setDragSelection(null);
+      if (!current) return;
+
+      const resolved = computeDragSelectionRange(
+        weekDates,
+        current.anchorDayIdx,
+        current.anchorHour,
+        current.currentDayIdx,
+        current.currentHour
+      );
+      applySelectionToComposer(resolved);
+    };
+
+    window.addEventListener("mouseup", handleWindowMouseUp);
+    return () => window.removeEventListener("mouseup", handleWindowMouseUp);
+  }, [dragSelection, weekDates, applySelectionToComposer]);
+
+  const liveDragSelection = useMemo(() => {
+    if (!dragSelection) return null;
+    return computeDragSelectionRange(
+      weekDates,
+      dragSelection.anchorDayIdx,
+      dragSelection.anchorHour,
+      dragSelection.currentDayIdx,
+      dragSelection.currentHour
+    );
+  }, [dragSelection, weekDates]);
 
   const weekOccurrencesByDay = useMemo(() => {
     const occs = expandEventsForRange(events, weekDates[0], weekDates[6]);
@@ -262,12 +375,32 @@ export function AgendaOutlookStudio({
     soundEngine.play("tick", muted);
   };
 
-  const handleClickEmptySlot = (dayKey: string, hour: number) => {
-    const startHHMM = `${String(hour).padStart(2, "0")}:00`;
-    setDateStr(dayKey);
-    setStartTime(startHHMM);
-    setEndTime(addMinutesToTimeHHMM(startHHMM, 60));
-    soundEngine.play("tick", muted);
+  const handleSlotMouseDown = (
+    e: React.MouseEvent,
+    dayIdx: number,
+    hour: number
+  ) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const initial: ActiveDragSelection = {
+      anchorDayIdx: dayIdx,
+      anchorHour: hour,
+      currentDayIdx: dayIdx,
+      currentHour: hour,
+    };
+    dragSelectionRef.current = initial;
+    setDragSelection(initial);
+  };
+
+  const handleSlotMouseEnter = (dayIdx: number, hour: number) => {
+    if (!dragSelectionRef.current) return;
+    const next: ActiveDragSelection = {
+      ...dragSelectionRef.current,
+      currentDayIdx: dayIdx,
+      currentHour: hour,
+    };
+    dragSelectionRef.current = next;
+    setDragSelection(next);
   };
 
   const handleDropOnSlot = async (
@@ -291,7 +424,6 @@ export function AgendaOutlookStudio({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Se o usuário digitou um e-mail válido no campo sem apertar Enter, inclui automaticamente
     let finalAttendees = [...attendees];
     const pendingEmail = attendeeInput.trim();
     if (pendingEmail) {
@@ -329,7 +461,33 @@ export function AgendaOutlookStudio({
     });
   };
 
-  // Posição do preview ao vivo na grade temporal
+  // Posição inteligente do popover compacto ao lado da área clicada/arrastada
+  const popoverStyle = useMemo(() => {
+    const placeOnLeft = popoverAnchor.maxDayIdx >= 4;
+    const clampedRow = Math.max(0, popoverAnchor.minHour - startHour);
+    const totalGridHeight = hours.length * HOUR_ROW_HEIGHT;
+    const estimatedPopoverHeight = 460;
+    const topPx = Math.max(
+      12,
+      Math.min(clampedRow * HOUR_ROW_HEIGHT + 8, Math.max(12, totalGridHeight - estimatedPopoverHeight))
+    );
+
+    if (placeOnLeft) {
+      const rightCols = 7 - popoverAnchor.minDayIdx;
+      return {
+        top: topPx,
+        right: `calc((100% - 56px) * ${rightCols / 7} + 12px)`,
+      } as const;
+    }
+
+    const leftCols = popoverAnchor.maxDayIdx + 1;
+    return {
+      top: topPx,
+      left: `calc(56px + (100% - 56px) * ${leftCols / 7} + 12px)`,
+    } as const;
+  }, [popoverAnchor, startHour, hours.length]);
+
+  // Geometria de preview ao vivo na grade enquanto o popover está aberto
   const livePreviewGeometry = useMemo(() => {
     const [hStr, mStr] = (startTime || "09:00").split(":");
     const startTotalMin = (Number(hStr) || 0) * 60 + (Number(mStr) || 0);
@@ -346,55 +504,54 @@ export function AgendaOutlookStudio({
   return (
     <div
       data-testid="agenda-outlook-studio"
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
     >
-      {/* Barra superior do Agenda Studio estilo Outlook */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#131822] via-[#151824] to-[#121D1A] p-5 ring-1 ring-white/[0.08]">
+      {/* Barra superior compacta com tema azul/violeta elétrico (nebulosa) */}
+      <section
+        className="relative overflow-hidden rounded-3xl px-5 py-4 ring-1 ring-white/20 shadow-[0_18px_46px_-18px_rgba(46,64,235,0.62)]"
+        style={{
+          background:
+            "linear-gradient(125deg, #2F47EA 0%, #4E55F8 44%, #6C5DF7 78%, #3A4CE6 100%)",
+        }}
+      >
         <div
-          className="pointer-events-none absolute -top-20 right-16 h-44 w-72 rounded-full blur-3xl"
-          style={{ background: "rgba(16, 185, 129, 0.16)" }}
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 left-1/4 h-44 w-72 rounded-full opacity-55 blur-3xl"
+          style={{ background: "radial-gradient(circle, #8273FF 0%, transparent 70%)" }}
         />
         <div
-          className="pointer-events-none absolute -bottom-24 left-12 h-40 w-64 rounded-full blur-3xl"
-          style={{ background: "rgba(139, 92, 246, 0.14)" }}
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-16 right-1/5 h-44 w-72 rounded-full opacity-50 blur-3xl"
+          style={{ background: "radial-gradient(circle, #3558FF 0%, transparent 70%)" }}
         />
 
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3.5">
             <button
               type="button"
               onClick={onBack}
               data-testid="outlook-studio-back-button"
-              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-white/[0.08] px-4 text-[12.5px] font-medium text-[#F4F4F8] backdrop-blur-md transition-colors hover:bg-white/[0.15] active:scale-95"
+              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[#131A5C]/45 px-4 text-[12.5px] font-medium text-white backdrop-blur-md ring-1 ring-white/22 transition-colors hover:bg-[#131A5C]/65 active:scale-95"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Voltar para a Agenda</span>
             </button>
 
             <div>
-              <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-emerald-300/90">
+              <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.11em] text-indigo-100/90">
                 <Sparkles className="h-3 w-3" />
                 <span>Agenda Studio · Estilo Outlook</span>
               </p>
-              <h2 className="text-[20px] font-semibold tracking-[-0.025em] text-[#F4F4F8]">
-                {editingEvent ? `Editando: ${editingEvent.title}` : "Agendar & Organizar Blocos"}
+              <h2 className="text-[19px] font-semibold tracking-[-0.025em] text-white">
+                {editingEvent
+                  ? `Editando: ${editingEvent.title}`
+                  : "Clique ou arraste na grade para agendar"}
               </h2>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {editingEvent && (
-              <button
-                type="button"
-                onClick={() => onResetToNew(selectedDate)}
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-white/[0.07] px-3 text-[12px] font-medium text-[#D8D8EA] transition-colors hover:bg-white/[0.13] hover:text-white"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Criar outro</span>
-              </button>
-            )}
-
-            <div className="inline-flex items-center rounded-full bg-black/30 p-1 ring-1 ring-white/[0.08]">
+            <div className="inline-flex items-center rounded-full bg-[#121954]/45 p-1 backdrop-blur-md ring-1 ring-white/18">
               <button
                 type="button"
                 aria-label="Semana anterior no Studio"
@@ -402,7 +559,7 @@ export function AgendaOutlookStudio({
                   setWeekAnchor((prev) => addDays(prev, -7));
                   soundEngine.play("tick", muted);
                 }}
-                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#9898AD] transition-colors hover:bg-white/[0.08] hover:text-white"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-indigo-100 transition-colors hover:bg-white/15 hover:text-white"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
@@ -412,7 +569,7 @@ export function AgendaOutlookStudio({
                   setWeekAnchor(startOfLocalDay(new Date()));
                   soundEngine.play("tick", muted);
                 }}
-                className="cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-medium text-[#E4E4F0] transition-colors hover:bg-white/[0.08]"
+                className="cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-semibold text-white transition-colors hover:bg-white/15"
               >
                 Hoje
               </button>
@@ -423,441 +580,15 @@ export function AgendaOutlookStudio({
                   setWeekAnchor((prev) => addDays(prev, 7));
                   soundEngine.play("tick", muted);
                 }}
-                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#9898AD] transition-colors hover:bg-white/[0.08] hover:text-white"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-indigo-100 transition-colors hover:bg-white/15 hover:text-white"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>
 
-            <span className="tabular-nums text-[12.5px] font-medium capitalize text-[#C8C8DC]">
+            <span className="tabular-nums rounded-full bg-[#121954]/35 px-3 py-1.5 text-[12px] font-medium capitalize text-white/95 backdrop-blur-md ring-1 ring-white/15">
               {weekRangeLabel}
             </span>
-          </div>
-        </div>
-      </section>
-
-      {feedback && (
-        <div
-          role="status"
-          className={`rounded-2xl px-4 py-2.5 text-[12.5px] ${
-            feedback.kind === "ok"
-              ? "bg-emerald-500/14 text-emerald-200 ring-1 ring-emerald-400/25"
-              : "bg-rose-500/14 text-rose-200 ring-1 ring-rose-400/25"
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
-
-      {/* Grid principal: Composer completo à esquerda (5) + Grade Temporal Arrastável à direita (7) */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        {/* ================= COMPOSER COMPLETO ESTILO OUTLOOK ================= */}
-        <form
-          onSubmit={(e) => void handleSubmit(e)}
-          data-testid="outlook-event-form"
-          className="flex flex-col gap-4 rounded-3xl bg-[#14151E] p-6 ring-1 ring-white/[0.08] xl:col-span-5"
-        >
-          {/* Tipo: Compromisso vs Tarefa */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#1C1D28] p-1">
-            <button
-              type="button"
-              onClick={() => setIsTask(false)}
-              className={`cursor-pointer rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                !isTask
-                  ? "bg-violet-500/28 text-[#F4F4F8] shadow-sm"
-                  : "text-[#8E8EA6] hover:text-[#E4E4F0]"
-              }`}
-            >
-              Compromisso / Rotina
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsTask(true)}
-              className={`cursor-pointer rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                isTask
-                  ? "bg-emerald-500/25 text-[#F4F4F8] shadow-sm"
-                  : "text-[#8E8EA6] hover:text-[#E4E4F0]"
-              }`}
-            >
-              Tarefa (com check)
-            </button>
-          </div>
-
-          {/* Título */}
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[11.5px] font-medium text-[#9898AD]">Título do evento</span>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ex.: Reunião de sprint, Deep work, Revisar inglês..."
-              className="rounded-2xl bg-[#1D1E2A] px-3.5 py-2.5 text-[13.5px] font-medium text-[#F4F4F8] placeholder-[#68687F] outline-none focus:ring-2 focus:ring-emerald-400/45"
-            />
-          </label>
-
-          {/* Período de tempo + pílulas de duração */}
-          <div className="flex flex-col gap-2 rounded-2xl bg-[#1A1B26] p-3.5 ring-1 ring-white/[0.05]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#B2B2C8]">
-                <CalendarClock className="h-3.5 w-3.5 text-emerald-400" />
-                <span>Período de tempo</span>
-              </span>
-              <div className="flex items-center gap-1">
-                {DURATION_PRESETS.map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => handleApplyDuration(preset.minutes)}
-                    className="cursor-pointer rounded-full bg-white/[0.06] px-2 py-0.5 text-[10.5px] font-medium text-[#C8C8DC] transition-colors hover:bg-emerald-500/22 hover:text-emerald-200"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              <label className="col-span-3 flex flex-col gap-1 sm:col-span-1">
-                <span className="text-[10.5px] text-[#8E8EA6]">Data</span>
-                <input
-                  type="date"
-                  aria-label="Data do compromisso"
-                  value={dateStr}
-                  onChange={(e) => {
-                    setDateStr(e.target.value);
-                    const parsed = new Date(`${e.target.value}T12:00:00`);
-                    if (!Number.isNaN(parsed.getTime())) {
-                      setWeekAnchor(startOfLocalDay(parsed));
-                    }
-                  }}
-                  className="tabular-nums rounded-xl bg-[#222332] px-2.5 py-2 text-[12px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-emerald-400/45"
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[10.5px] text-[#8E8EA6]">Início</span>
-                <input
-                  type="time"
-                  aria-label="Horário de início"
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
-                  className="tabular-nums rounded-xl bg-[#222332] px-2.5 py-2 text-[12px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-emerald-400/45"
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[10.5px] text-[#8E8EA6]">Término</span>
-                <input
-                  type="time"
-                  aria-label="Horário de término"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                  className="tabular-nums rounded-xl bg-[#222332] px-2.5 py-2 text-[12px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-emerald-400/45"
-                />
-              </label>
-            </div>
-          </div>
-
-          {/* Convidados / Pessoas para notificar por e-mail */}
-          <div className="flex flex-col gap-2 rounded-2xl bg-[#1A1B26] p-3.5 ring-1 ring-white/[0.05]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#B2B2C8]">
-                <Mail className="h-3.5 w-3.5 text-sky-400" />
-                <span>Notificar pessoas por e-mail</span>
-              </span>
-              {attendees.length > 0 && (
-                <span className="tabular-nums rounded-full bg-sky-500/18 px-2 py-0.5 text-[10.5px] font-semibold text-sky-200">
-                  {attendees.length} {attendees.length === 1 ? "convidado" : "convidados"}
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <input
-                type="email"
-                value={attendeeInput}
-                onChange={(e) => {
-                  setAttendeeInput(e.target.value);
-                  setAttendeeError(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === ",") {
-                    e.preventDefault();
-                    handleAddAttendee();
-                  }
-                }}
-                placeholder="Ex.: equipe@empresa.com (Enter para adicionar)"
-                aria-label="E-mail do convidado"
-                className="min-w-0 flex-1 rounded-xl bg-[#222332] px-3 py-2 text-[12px] text-[#F4F4F8] placeholder-[#68687F] outline-none focus:ring-2 focus:ring-sky-400/45"
-              />
-              <button
-                type="button"
-                onClick={handleAddAttendee}
-                data-testid="outlook-add-attendee-btn"
-                className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-sky-500/20 px-3 text-[11.5px] font-medium text-sky-200 transition-colors hover:bg-sky-500/32 hover:text-white"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Adicionar</span>
-              </button>
-            </div>
-
-            {attendeeError && (
-              <p className="text-[11px] text-rose-300">{attendeeError}</p>
-            )}
-
-            {attendees.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-0.5" data-testid="outlook-attendees-list">
-                {attendees.map((email) => (
-                  <span
-                    key={email}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/16 px-2.5 py-1 text-[11px] font-medium text-sky-100 ring-1 ring-sky-400/30"
-                  >
-                    <span>{email}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveAttendee(email)}
-                      aria-label={`Remover convidado ${email}`}
-                      className="cursor-pointer rounded-full text-sky-300 transition-colors hover:text-white"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <label className="mt-0.5 flex cursor-pointer items-center gap-2 text-[11.5px] text-[#A2A2BA]">
-              <input
-                type="checkbox"
-                checked={sendInvites}
-                onChange={(e) => setSendInvites(e.target.checked)}
-                className="h-3.5 w-3.5 accent-sky-400"
-              />
-              <span>
-                Enviar notificação por e-mail ao salvar{" "}
-                {connectedEmailAccount ? (
-                  <strong className="text-sky-200">({connectedEmailAccount.emailAddress})</strong>
-                ) : (
-                  <span className="text-[#787892]">(conecte uma conta na aba E-mail para envio automático)</span>
-                )}
-              </span>
-            </label>
-          </div>
-
-          {/* Evento único vs Rotineiro / Recorrente */}
-          <div className="flex flex-col gap-2.5 rounded-2xl bg-[#1A1B26] p-3.5 ring-1 ring-white/[0.05]">
-            <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#B2B2C8]">
-              <Repeat className="h-3.5 w-3.5 text-violet-400" />
-              <span>Frequência (Único ou Rotineiro)</span>
-            </span>
-
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#222332] p-1">
-              <button
-                type="button"
-                onClick={() => setRecurrence("none")}
-                data-testid="outlook-mode-single"
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                  !isRoutine
-                    ? "bg-white/[0.12] text-white shadow-sm"
-                    : "text-[#8E8EA6] hover:text-[#E4E4F0]"
-                }`}
-              >
-                Evento único
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (recurrence === "none") setRecurrence("daily");
-                }}
-                data-testid="outlook-mode-routine"
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                  isRoutine
-                    ? "bg-violet-500/28 text-violet-100 shadow-sm"
-                    : "text-[#8E8EA6] hover:text-[#E4E4F0]"
-                }`}
-              >
-                Rotineiro / Recorrente
-              </button>
-            </div>
-
-            <select
-              aria-label="Recorrência"
-              value={recurrence}
-              onChange={(e) => setRecurrence(e.target.value as AgendaRecurrence)}
-              className="rounded-xl bg-[#222332] px-3 py-2 text-[12px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-violet-400/45"
-            >
-              {RECURRENCE_ORDER.map((recKey) => (
-                <option key={recKey} value={recKey}>
-                  {RECURRENCE_META[recKey].label}
-                </option>
-              ))}
-            </select>
-
-            {recurrence === "weekly" && (
-              <div className="flex flex-wrap gap-1.5">
-                {WEEKDAY_LABELS.map((dayLabel, idx) => {
-                  const selected = recurrenceDays.includes(idx);
-                  return (
-                    <button
-                      key={dayLabel}
-                      type="button"
-                      onClick={() => toggleWeekday(idx)}
-                      className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        selected
-                          ? "bg-violet-500/32 text-violet-100"
-                          : "bg-[#222332] text-[#808098] hover:text-[#E4E4F0]"
-                      }`}
-                    >
-                      {dayLabel}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Categoria, Cor customizável & Alerta */}
-          <div className="flex flex-col gap-2.5 rounded-2xl bg-[#1A1B26] p-3.5 ring-1 ring-white/[0.05]">
-            <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#B2B2C8]">
-              <Palette className="h-3.5 w-3.5 text-amber-400" />
-              <span>Categoria & Cor do bloco</span>
-            </span>
-
-            <div className="flex flex-wrap gap-1.5">
-              {AGENDA_CATEGORY_ORDER.map((catKey) => {
-                const meta = AGENDA_CATEGORIES[catKey];
-                const active = category === catKey;
-                return (
-                  <button
-                    key={catKey}
-                    type="button"
-                    onClick={() => handleCategoryChange(catKey)}
-                    className={`cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-medium transition-all ${
-                      active
-                        ? meta.badgeClass
-                        : "bg-[#222332] text-[#8E8EA6] hover:bg-[#2A2B3D] hover:text-[#E4E4F0]"
-                    }`}
-                  >
-                    {meta.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
-              {AGENDA_COLOR_SWATCHES.map((swatch) => (
-                <button
-                  key={swatch}
-                  type="button"
-                  onClick={() => setColor(swatch)}
-                  aria-label={`Cor ${swatch}`}
-                  className={`h-5 w-5 cursor-pointer rounded-full transition-transform ${
-                    color.toLowerCase() === swatch.toLowerCase()
-                      ? "scale-115 ring-2 ring-white/85 ring-offset-2 ring-offset-[#1A1B26]"
-                      : "opacity-75 hover:opacity-100"
-                  }`}
-                  style={{ backgroundColor: swatch }}
-                />
-              ))}
-              <label
-                title="Escolher qualquer cor personalizada"
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#222332] px-2.5 py-1 text-[10.5px] font-medium text-[#B8B8CE] hover:bg-[#2B2C3E]"
-              >
-                <input
-                  type="color"
-                  aria-label="Cor personalizada do evento"
-                  value={color}
-                  onChange={(e) => setColor(e.target.value)}
-                  className="h-3.5 w-3.5 cursor-pointer border-0 bg-transparent p-0"
-                />
-                <span>Outra</span>
-              </label>
-            </div>
-          </div>
-
-          {/* Alerta na Ilha + Notas */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5">
-              <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#9898AD]">
-                <Bell className="h-3.5 w-3.5 text-amber-400" />
-                <span>Alerta na Ilha</span>
-              </span>
-              <select
-                aria-label="Antecedência do alerta"
-                value={remindBeforeMin}
-                onChange={(e) => setRemindBeforeMin(Number(e.target.value))}
-                className="rounded-2xl bg-[#1D1E2A] px-3 py-2.5 text-[12px] text-[#F4F4F8] outline-none focus:ring-2 focus:ring-amber-400/45"
-              >
-                {REMIND_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[11.5px] font-medium text-[#9898AD]">Notas / Local</span>
-              <input
-                type="text"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Link da reunião, sala ou observações..."
-                className="rounded-2xl bg-[#1D1E2A] px-3 py-2.5 text-[12px] text-[#F4F4F8] placeholder-[#68687F] outline-none focus:ring-2 focus:ring-violet-400/45"
-              />
-            </label>
-          </div>
-
-          {/* Ações finais */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <LiquidGlassButton
-              type="submit"
-              variant="amber"
-              disabled={busy || !title.trim()}
-              className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full px-4 text-[13px] font-semibold"
-            >
-              {sendInvites && attendees.length > 0 ? (
-                <Send className="h-3.5 w-3.5" />
-              ) : (
-                <Save className="h-3.5 w-3.5" />
-              )}
-              <span>
-                {busy
-                  ? "Salvando..."
-                  : sendInvites && attendees.length > 0
-                    ? `Salvar na agenda & Notificar (${attendees.length})`
-                    : "Salvar na agenda"}
-              </span>
-            </LiquidGlassButton>
-
-            {editingEvent && (
-              <LiquidGlassButton
-                type="button"
-                variant="danger"
-                disabled={busy}
-                onClick={() => void onDelete(editingEvent.id)}
-                aria-label={`Excluir ${editingEvent.title}`}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Excluir</span>
-              </LiquidGlassButton>
-            )}
-          </div>
-        </form>
-
-        {/* ================= GRADE TEMPORAL SEMANAL ESTILO OUTLOOK + REF-19 (BLOCOS ARRASTÁVEIS) ================= */}
-        <section
-          data-testid="outlook-draggable-grid"
-          className="flex flex-col overflow-hidden rounded-3xl bg-gradient-to-b from-[#0E1512] via-[#101319] to-[#0D1412] ring-1 ring-emerald-400/18 xl:col-span-7"
-        >
-          {/* Cabeçalho da grade + instrução de arraste */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] bg-white/[0.02] px-4 py-3">
-            <div className="flex items-center gap-2 text-[12px] text-emerald-200/90">
-              <GripVertical className="h-4 w-4 text-emerald-400" />
-              <span>
-                <strong>Arraste qualquer bloco</strong> para outra faixa de horário ou dia · Clique
-                num espaço livre para agendar
-              </span>
-            </div>
 
             <button
               type="button"
@@ -865,237 +596,698 @@ export function AgendaOutlookStudio({
                 setShowFullDayHours((v) => !v);
                 soundEngine.play("tick", muted);
               }}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-[#C8C8DC] transition-colors hover:bg-white/[0.12] hover:text-white"
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full bg-[#121954]/45 px-3 text-[11.5px] font-medium text-indigo-50 backdrop-blur-md ring-1 ring-white/18 transition-colors hover:bg-[#121954]/65"
             >
               {showFullDayHours ? (
                 <>
-                  <ChevronUp className="h-3 w-3" />
+                  <ChevronUp className="h-3.5 w-3.5" />
                   <span>06h–22h</span>
                 </>
               ) : (
                 <>
-                  <ChevronDown className="h-3 w-3" />
-                  <span>Todos os horários</span>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                  <span>24 horas</span>
                 </>
               )}
             </button>
           </div>
+        </div>
+      </section>
 
-          {/* Cabeçalho das 7 colunas (Dom–Sáb) */}
-          <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-white/[0.07] bg-black/25">
-            <div className="flex items-center justify-center py-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7A8482]">
-              <Clock className="h-3.5 w-3.5" />
-            </div>
-            {weekDates.map((d) => {
-              const key = toDateKey(d);
-              const isToday = key === todayKey;
-              const isFormDay = key === dateStr;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setDateStr(key)}
-                  className={`flex cursor-pointer flex-col items-center justify-center border-l border-white/[0.05] py-2 transition-colors ${
-                    isFormDay
-                      ? "bg-emerald-500/12"
-                      : "hover:bg-white/[0.03]"
+      {feedback && (
+        <div
+          role="status"
+          className={`rounded-2xl px-4 py-2.5 text-[12.5px] backdrop-blur-md ${
+            feedback.kind === "ok"
+              ? "bg-[#3C4EE8]/35 text-white ring-1 ring-indigo-300/45"
+              : "bg-rose-500/20 text-rose-100 ring-1 ring-rose-400/35"
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+
+      {/* ================= GRADE TEMPORAL FULL-WIDTH COM TEMA NEBULOSA AZUL/VIOLETA ================= */}
+      <section
+        data-testid="outlook-draggable-grid"
+        data-theme="cobalt-violet-nebula"
+        className="relative flex w-full flex-col overflow-hidden rounded-3xl ring-1 ring-white/22 shadow-[0_26px_65px_-22px_rgba(48,66,245,0.65)]"
+        style={{
+          background:
+            "linear-gradient(145deg, #2D46EB 0%, #4E54F8 36%, #6B5CF7 68%, #3B52F2 100%)",
+        }}
+      >
+        {/* Textura atmosférica de nuvens azul-violeta inspirada na paleta enviada */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -left-16 h-80 w-96 rounded-full opacity-55 blur-3xl"
+          style={{ background: "radial-gradient(circle, #3B5BFF 0%, transparent 72%)" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/3 left-1/2 h-96 w-[28rem] -translate-x-1/2 rounded-full opacity-55 blur-3xl"
+          style={{ background: "radial-gradient(circle, #7968FF 0%, transparent 70%)" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 right-0 h-80 w-96 rounded-full opacity-50 blur-3xl"
+          style={{ background: "radial-gradient(circle, #434CEB 0%, transparent 72%)" }}
+        />
+
+        {/* Dica discreta no topo da grade */}
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 bg-[#11174E]/35 px-4 py-2.5 backdrop-blur-md">
+          <div className="flex items-center gap-2 text-[12px] text-indigo-50/95">
+            <MousePointerClick className="h-3.5 w-3.5 text-white" />
+            <span>
+              <strong>Clique</strong> num horário para criar ·{" "}
+              <strong>Segure e arraste</strong> para envolver vários horários ou dias ·{" "}
+              <strong>Arraste blocos</strong> para mover
+            </span>
+          </div>
+          {liveDragSelection && (
+            <span
+              data-testid="outlook-drag-selection-badge"
+              className="tabular-nums rounded-full bg-white/22 px-3 py-0.5 text-[11px] font-semibold text-white ring-1 ring-white/40 backdrop-blur-md"
+            >
+              {liveDragSelection.startTime}–{liveDragSelection.endTime} ·{" "}
+              {liveDragSelection.dayIndices.length}{" "}
+              {liveDragSelection.dayIndices.length === 1 ? "dia" : "dias"}
+            </span>
+          )}
+        </div>
+
+        {/* Cabeçalho das 7 colunas (Dom–Sáb) */}
+        <div className="relative z-10 grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-white/18 bg-[#121956]/42 backdrop-blur-md">
+          <div className="flex items-center justify-center py-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-indigo-100/80">
+            <Clock className="h-3.5 w-3.5" />
+          </div>
+          {weekDates.map((d, idx) => {
+            const key = toDateKey(d);
+            const isToday = key === todayKey;
+            const inDragCols =
+              liveDragSelection !== null &&
+              idx >= liveDragSelection.minDayIdx &&
+              idx <= liveDragSelection.maxDayIdx;
+
+            return (
+              <div
+                key={key}
+                className={`flex flex-col items-center justify-center border-l border-white/12 py-2.5 transition-colors ${
+                  inDragCols ? "bg-white/18" : ""
+                }`}
+              >
+                <span
+                  className={`text-[10.5px] font-semibold uppercase tracking-[0.09em] ${
+                    isToday || inDragCols ? "text-white" : "text-indigo-100/80"
                   }`}
                 >
-                  <span
-                    className={`text-[10px] font-semibold uppercase tracking-[0.08em] ${
-                      isToday ? "text-emerald-300" : "text-[#848A99]"
-                    }`}
-                  >
-                    {WEEKDAY_LABELS[d.getDay()]}
-                  </span>
-                  <span
-                    className={`tabular-nums mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-[12.5px] font-bold ${
-                      isToday
-                        ? "bg-emerald-500 text-[#07150F] shadow-[0_0_12px_rgba(16,185,129,0.55)]"
-                        : isFormDay
-                          ? "bg-white/15 text-white"
-                          : "text-[#D4D4E4]"
-                    }`}
-                  >
-                    {d.getDate()}
-                  </span>
-                </button>
+                  {WEEKDAY_LABELS[d.getDay()]}
+                </span>
+                <span
+                  className={`tabular-nums mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-bold ${
+                    isToday
+                      ? "bg-white text-[#3446D8] shadow-[0_4px_14px_rgba(255,255,255,0.45)]"
+                      : "text-white/95"
+                  }`}
+                >
+                  {d.getDate()}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Corpo rolável full-width com seleção 2D + blocos arrastáveis + popover flutuante ao lado */}
+        <div
+          className={`relative z-10 max-h-[640px] overflow-y-auto bg-[#12184E]/28 backdrop-blur-[2px] ${
+            dragSelection ? "select-none" : ""
+          }`}
+        >
+          <div className="relative grid grid-cols-[56px_repeat(7,minmax(0,1fr))]">
+            {/* Coluna de horários */}
+            <div className="bg-[#10164A]/32">
+              {hours.map((hour) => (
+                <div
+                  key={hour}
+                  style={{ height: HOUR_ROW_HEIGHT }}
+                  className="tabular-nums flex items-start justify-end border-b border-white/10 pr-2 pt-1.5 text-[10.5px] font-semibold text-indigo-100/85"
+                >
+                  {String(hour).padStart(2, "0")}:00
+                </div>
+              ))}
+            </div>
+
+            {/* 7 colunas de dias */}
+            {weekDates.map((dayDate, dayIdx) => {
+              const dayKey = toDateKey(dayDate);
+              const dayOccs = weekOccurrencesByDay.get(dayKey) ?? [];
+
+              const showPreviewInColumn =
+                popoverOpen &&
+                !liveDragSelection &&
+                (recurrence === "weekly"
+                  ? recurrenceDays.includes(dayDate.getDay())
+                  : dayKey === dateStr);
+
+              return (
+                <div
+                  key={dayKey}
+                  className="relative border-l border-white/12"
+                >
+                  {/* Células clicáveis / arrastáveis para seleção 2D + Drop Zones */}
+                  {hours.map((hour) => {
+                    const hourStr = String(hour).padStart(2, "0");
+                    const slotKey = `${dayKey}-${hourStr}`;
+                    const isDragOver = dragOverSlotKey === slotKey;
+
+                    const isInsideDragSelect =
+                      liveDragSelection !== null &&
+                      dayIdx >= liveDragSelection.minDayIdx &&
+                      dayIdx <= liveDragSelection.maxDayIdx &&
+                      hour >= liveDragSelection.minHour &&
+                      hour <= liveDragSelection.maxHour;
+
+                    return (
+                      <div
+                        key={slotKey}
+                        data-testid={`outlook-slot-${slotKey}`}
+                        data-selected={isInsideDragSelect ? "true" : "false"}
+                        onMouseDown={(e) => handleSlotMouseDown(e, dayIdx, hour)}
+                        onMouseEnter={() => handleSlotMouseEnter(dayIdx, hour)}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          if (dragOverSlotKey !== slotKey) {
+                            setDragOverSlotKey(slotKey);
+                          }
+                        }}
+                        onDragLeave={() => {
+                          if (dragOverSlotKey === slotKey) {
+                            setDragOverSlotKey(null);
+                          }
+                        }}
+                        onDrop={(e) => void handleDropOnSlot(e, dayKey, hour)}
+                        style={{ height: HOUR_ROW_HEIGHT }}
+                        className={`cursor-crosshair border-b border-white/10 transition-colors ${
+                          isDragOver
+                            ? "bg-white/30 ring-2 ring-inset ring-white/85"
+                            : isInsideDragSelect
+                              ? "bg-white/24 ring-1 ring-inset ring-white/55"
+                              : "hover:bg-white/[0.08]"
+                        }`}
+                      />
+                    );
+                  })}
+
+                  {/* Preview fantasma ao vivo nos dias/horários escolhidos no popover */}
+                  {showPreviewInColumn &&
+                    livePreviewGeometry.topPx >= 0 &&
+                    livePreviewGeometry.topPx < hours.length * HOUR_ROW_HEIGHT && (
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          top: livePreviewGeometry.topPx + 2,
+                          height: livePreviewGeometry.heightPx,
+                          borderColor: "rgba(255, 255, 255, 0.85)",
+                          backgroundColor: `${color}55`,
+                          boxShadow: `0 8px 24px -8px ${color}CC`,
+                        }}
+                        className="pointer-events-none absolute inset-x-1.5 z-10 overflow-hidden rounded-xl border border-dashed px-2 py-1 backdrop-blur-sm"
+                      >
+                        <p className="truncate text-[11px] font-semibold text-white">
+                          {title.trim() || "Novo compromisso"}
+                        </p>
+                        <p className="tabular-nums text-[9.5px] text-white/90">
+                          {startTime}
+                          {endTime ? `–${endTime}` : ""}
+                        </p>
+                      </div>
+                    )}
+
+                  {/* Blocos reais de eventos arrastáveis */}
+                  {dayOccs.map((occ) => {
+                    const ev = occ.event;
+                    const evStartMin = occ.startDate.getHours() * 60 + occ.startDate.getMinutes();
+                    const durationMin = getEventDurationMinutes(ev, 60);
+                    const topPx = ((evStartMin - startHour * 60) / 60) * HOUR_ROW_HEIGHT;
+                    const heightPx = Math.max(36, (durationMin / 60) * HOUR_ROW_HEIGHT - 4);
+
+                    if (topPx + heightPx < 0 || topPx > hours.length * HOUR_ROW_HEIGHT) {
+                      return null;
+                    }
+
+                    const isSelected = editingEvent?.id === ev.id && popoverOpen;
+                    const isDragging = draggingEventId === ev.id;
+                    const attendeesCount = ev.attendeesEmails?.length ?? 0;
+
+                    return (
+                      <div
+                        key={occ.occurrenceKey}
+                        draggable
+                        data-testid={`outlook-event-block-${ev.id}`}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onDragStart={(e) => {
+                          e.dataTransfer?.setData("text/plain", ev.id);
+                          if (e.dataTransfer) {
+                            e.dataTransfer.effectAllowed = "move";
+                          }
+                          setDraggingEventId(ev.id);
+                          setPopoverOpen(false);
+                          soundEngine.play("tick", muted);
+                        }}
+                        onDragEnd={() => {
+                          setDraggingEventId(null);
+                          setDragOverSlotKey(null);
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectEditEvent(ev);
+                        }}
+                        title={`${ev.title} (${formatTimeHHMM(occ.startDate)}) — Arraste para mover ou clique para editar`}
+                        style={{
+                          top: Math.max(2, topPx + 2),
+                          height: heightPx,
+                          backgroundColor: `${ev.color}D4`,
+                          borderColor: isSelected ? "#FFFFFF" : "rgba(255,255,255,0.45)",
+                          boxShadow: isDragging
+                            ? `0 10px 28px rgba(15, 23, 66, 0.7)`
+                            : `0 6px 18px -6px rgba(14, 18, 60, 0.55)`,
+                        }}
+                        className={`group absolute inset-x-1.5 z-20 flex cursor-grab flex-col justify-between overflow-hidden rounded-xl border px-2.5 py-1 text-left backdrop-blur-md transition-all active:cursor-grabbing ${
+                          isDragging ? "scale-[1.02] opacity-80" : "hover:brightness-110"
+                        } ${ev.completed ? "opacity-60" : ""}`}
+                      >
+                        <div className="flex items-start justify-between gap-1">
+                          <p className="truncate text-[11.5px] font-semibold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+                            {ev.title}
+                          </p>
+                          <GripVertical className="h-3 w-3 shrink-0 text-white/75 opacity-70 group-hover:opacity-100" />
+                        </div>
+
+                        <div className="flex items-center justify-between gap-1 text-[9.5px] text-white/95">
+                          <span className="tabular-nums truncate font-medium">
+                            {formatTimeHHMM(occ.startDate)}
+                            {occ.endDate ? `–${formatTimeHHMM(occ.endDate)}` : ""}
+                          </span>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {ev.recurrence !== "none" && (
+                              <Repeat className="h-2.5 w-2.5 text-white" />
+                            )}
+                            {attendeesCount > 0 && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-black/25 px-1.5 text-[8.5px] font-semibold">
+                                <Mail className="h-2.5 w-2.5" />
+                                {attendeesCount}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               );
             })}
-          </div>
 
-          {/* Corpo rolável com faixas horárias + blocos arrastáveis */}
-          <div className="max-h-[580px] overflow-y-auto">
-            <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))]">
-              {/* Coluna de rótulos de hora */}
-              <div className="bg-black/15">
-                {hours.map((hour) => (
-                  <div
-                    key={hour}
-                    style={{ height: HOUR_ROW_HEIGHT }}
-                    className="tabular-nums flex items-start justify-end border-b border-white/[0.04] pr-2 pt-1 text-[10.5px] font-medium text-[#7C8583]"
+            {/* ================= POPOVER COMPACTO FLUTUANTE AO LADO DO CLIQUE / ARRASTE ================= */}
+            <AnimatePresence>
+              {popoverOpen && (
+                <motion.div
+                  key="outlook-floating-popover"
+                  data-testid="outlook-floating-composer"
+                  initial={{ opacity: 0, scale: 0.94, y: -6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.94, y: -4 }}
+                  transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+                  style={popoverStyle}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className="absolute z-40 w-[348px] max-w-[calc(100%-24px)] rounded-2xl bg-[#13194F]/94 p-4 text-white backdrop-blur-2xl ring-1 ring-white/25 shadow-[0_24px_64px_-12px_rgba(10,14,56,0.88)]"
+                >
+                  <form
+                    onSubmit={(e) => void handleSubmit(e)}
+                    data-testid="outlook-event-form"
+                    className="flex flex-col gap-3"
                   >
-                    {String(hour).padStart(2, "0")}:00
-                  </div>
-                ))}
-              </div>
-
-              {/* 7 colunas de dias */}
-              {weekDates.map((dayDate) => {
-                const dayKey = toDateKey(dayDate);
-                const dayOccs = weekOccurrencesByDay.get(dayKey) ?? [];
-                const isFormDay = dayKey === dateStr;
-
-                return (
-                  <div
-                    key={dayKey}
-                    className={`relative border-l border-white/[0.05] ${
-                      isFormDay ? "bg-emerald-500/[0.03]" : ""
-                    }`}
-                  >
-                    {/* Células de destino (Drop Zones + Clique para agendar) */}
-                    {hours.map((hour) => {
-                      const hourStr = String(hour).padStart(2, "0");
-                      const slotKey = `${dayKey}-${hourStr}`;
-                      const isDragOver = dragOverSlotKey === slotKey;
-
-                      return (
-                        <div
-                          key={slotKey}
-                          data-testid={`outlook-slot-${slotKey}`}
-                          onClick={() => handleClickEmptySlot(dayKey, hour)}
-                          onDragOver={(e) => {
-                            e.preventDefault();
-                            if (dragOverSlotKey !== slotKey) {
-                              setDragOverSlotKey(slotKey);
-                            }
-                          }}
-                          onDragLeave={() => {
-                            if (dragOverSlotKey === slotKey) {
-                              setDragOverSlotKey(null);
-                            }
-                          }}
-                          onDrop={(e) => void handleDropOnSlot(e, dayKey, hour)}
-                          style={{ height: HOUR_ROW_HEIGHT }}
-                          className={`cursor-pointer border-b border-white/[0.05] transition-colors ${
-                            isDragOver
-                              ? "bg-emerald-400/20 ring-2 ring-inset ring-emerald-400/75"
-                              : "hover:bg-white/[0.03]"
+                    {/* Cabeçalho compacto do popover */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="grid flex-1 grid-cols-2 gap-1 rounded-full bg-white/10 p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setIsTask(false)}
+                          className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                            !isTask
+                              ? "bg-white text-[#2F40C9] shadow-sm"
+                              : "text-indigo-100/80 hover:text-white"
                           }`}
-                        />
-                      );
-                    })}
-
-                    {/* Preview fantasma ao vivo do item que está sendo criado/editado */}
-                    {isFormDay &&
-                      livePreviewGeometry.topPx >= 0 &&
-                      livePreviewGeometry.topPx < hours.length * HOUR_ROW_HEIGHT && (
-                        <div
-                          aria-hidden="true"
-                          style={{
-                            top: livePreviewGeometry.topPx + 2,
-                            height: livePreviewGeometry.heightPx,
-                            borderColor: `${color}CC`,
-                            backgroundColor: `${color}1C`,
-                            boxShadow: `0 0 20px -6px ${color}88`,
-                          }}
-                          className="pointer-events-none absolute inset-x-1 z-10 overflow-hidden rounded-xl border border-dashed px-2 py-1"
                         >
-                          <p className="truncate text-[10.5px] font-semibold text-white">
-                            {title.trim() || "Novo bloco"}
-                          </p>
-                          <p className="tabular-nums text-[9.5px] text-white/80">
-                            {startTime}
-                            {endTime ? `–${endTime}` : ""}
-                          </p>
+                          Compromisso / Rotina
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsTask(true)}
+                          className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                            isTask
+                              ? "bg-emerald-400 text-[#072318] shadow-sm"
+                              : "text-indigo-100/80 hover:text-white"
+                          }`}
+                        >
+                          Tarefa (com check)
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPopoverOpen(false);
+                          if (editingEvent) onResetToNew(selectedDate);
+                        }}
+                        aria-label="Fechar menu de customização"
+                        className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-indigo-100 transition-colors hover:bg-white/20 hover:text-white"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Título */}
+                    <input
+                      type="text"
+                      autoFocus
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder="Ex.: Reunião de sprint, Deep work, Revisar inglês..."
+                      className="rounded-xl bg-white/10 px-3 py-2 text-[13px] font-medium text-white placeholder-indigo-200/60 outline-none ring-1 ring-white/15 focus:ring-2 focus:ring-white/60"
+                    />
+
+                    {/* Período de tempo compacto */}
+                    <div className="flex flex-col gap-1.5 rounded-xl bg-white/[0.07] p-2.5 ring-1 ring-white/10">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="flex items-center gap-1 text-[10.5px] font-semibold text-indigo-100">
+                          <CalendarClock className="h-3 w-3" />
+                          <span>Período</span>
+                        </span>
+                        <div className="flex items-center gap-1">
+                          {DURATION_PRESETS.map((preset) => (
+                            <button
+                              key={preset.label}
+                              type="button"
+                              onClick={() => handleApplyDuration(preset.minutes)}
+                              className="cursor-pointer rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-indigo-50 transition-colors hover:bg-white/25"
+                            >
+                              {preset.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <input
+                          type="date"
+                          aria-label="Data do compromisso"
+                          value={dateStr}
+                          onChange={(e) => setDateStr(e.target.value)}
+                          className="tabular-nums rounded-lg bg-[#0E1342]/70 px-2 py-1.5 text-[11px] text-white outline-none ring-1 ring-white/15"
+                        />
+                        <input
+                          type="time"
+                          aria-label="Horário de início"
+                          value={startTime}
+                          onChange={(e) => setStartTime(e.target.value)}
+                          className="tabular-nums rounded-lg bg-[#0E1342]/70 px-2 py-1.5 text-[11px] text-white outline-none ring-1 ring-white/15"
+                        />
+                        <input
+                          type="time"
+                          aria-label="Horário de término"
+                          value={endTime}
+                          onChange={(e) => setEndTime(e.target.value)}
+                          className="tabular-nums rounded-lg bg-[#0E1342]/70 px-2 py-1.5 text-[11px] text-white outline-none ring-1 ring-white/15"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Frequência: Único vs Rotineiro */}
+                    <div className="flex flex-col gap-1.5 rounded-xl bg-white/[0.07] p-2.5 ring-1 ring-white/10">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1 text-[10.5px] font-semibold text-indigo-100">
+                          <Repeat className="h-3 w-3" />
+                          <span>Frequência</span>
+                        </span>
+                        <div className="inline-flex rounded-full bg-white/10 p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => setRecurrence("none")}
+                            data-testid="outlook-mode-single"
+                            className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                              !isRoutine ? "bg-white text-[#2F40C9]" : "text-indigo-100/80"
+                            }`}
+                          >
+                            Único
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (recurrence === "none") setRecurrence("daily");
+                            }}
+                            data-testid="outlook-mode-routine"
+                            className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                              isRoutine ? "bg-white text-[#2F40C9]" : "text-indigo-100/80"
+                            }`}
+                          >
+                            Rotineiro
+                          </button>
+                        </div>
+                      </div>
+
+                      <select
+                        aria-label="Recorrência"
+                        value={recurrence}
+                        onChange={(e) => setRecurrence(e.target.value as AgendaRecurrence)}
+                        className="rounded-lg bg-[#0E1342]/75 px-2.5 py-1.5 text-[11.5px] text-white outline-none ring-1 ring-white/15"
+                      >
+                        {RECURRENCE_ORDER.map((recKey) => (
+                          <option key={recKey} value={recKey} className="bg-[#13194F] text-white">
+                            {RECURRENCE_META[recKey].label}
+                          </option>
+                        ))}
+                      </select>
+
+                      {recurrence === "weekly" && (
+                        <div className="flex flex-wrap gap-1 pt-0.5" data-testid="outlook-weekday-chips">
+                          {WEEKDAY_LABELS.map((dayLabel, idx) => {
+                            const selected = recurrenceDays.includes(idx);
+                            return (
+                              <button
+                                key={dayLabel}
+                                type="button"
+                                onClick={() => toggleWeekday(idx)}
+                                className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                                  selected
+                                    ? "bg-white text-[#2F40C9]"
+                                    : "bg-white/10 text-indigo-100/80 hover:bg-white/20"
+                                }`}
+                              >
+                                {dayLabel}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Convidados por e-mail */}
+                    <div className="flex flex-col gap-1.5 rounded-xl bg-white/[0.07] p-2.5 ring-1 ring-white/10">
+                      <span className="flex items-center gap-1 text-[10.5px] font-semibold text-indigo-100">
+                        <Mail className="h-3 w-3" />
+                        <span>Notificar por e-mail</span>
+                      </span>
+
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="email"
+                          value={attendeeInput}
+                          onChange={(e) => {
+                            setAttendeeInput(e.target.value);
+                            setAttendeeError(null);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === ",") {
+                              e.preventDefault();
+                              handleAddAttendee();
+                            }
+                          }}
+                          placeholder="pessoa@email.com"
+                          aria-label="E-mail do convidado"
+                          className="min-w-0 flex-1 rounded-lg bg-[#0E1342]/70 px-2.5 py-1.5 text-[11px] text-white placeholder-indigo-200/55 outline-none ring-1 ring-white/15"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddAttendee}
+                          data-testid="outlook-add-attendee-btn"
+                          className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white/18 px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-white/28"
+                        >
+                          <Plus className="h-3 w-3" />
+                          <span>Add</span>
+                        </button>
+                      </div>
+
+                      {attendeeError && (
+                        <p className="text-[10.5px] text-rose-200">{attendeeError}</p>
+                      )}
+
+                      {attendees.length > 0 && (
+                        <div className="flex flex-wrap gap-1" data-testid="outlook-attendees-list">
+                          {attendees.map((email) => (
+                            <span
+                              key={email}
+                              className="inline-flex items-center gap-1 rounded-full bg-white/18 px-2 py-0.5 text-[10px] font-medium text-white"
+                            >
+                              <span>{email}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveAttendee(email)}
+                                aria-label={`Remover convidado ${email}`}
+                                className="cursor-pointer text-indigo-100 hover:text-white"
+                              >
+                                <X className="h-2.5 w-2.5" />
+                              </button>
+                            </span>
+                          ))}
                         </div>
                       )}
 
-                    {/* Blocos reais de eventos arrastáveis (estilo ref-19 com borda luminosa) */}
-                    {dayOccs.map((occ) => {
-                      const ev = occ.event;
-                      const evStartMin = occ.startDate.getHours() * 60 + occ.startDate.getMinutes();
-                      const durationMin = getEventDurationMinutes(ev, 60);
-                      const topPx = ((evStartMin - startHour * 60) / 60) * HOUR_ROW_HEIGHT;
-                      const heightPx = Math.max(36, (durationMin / 60) * HOUR_ROW_HEIGHT - 4);
+                      <label className="flex cursor-pointer items-center gap-1.5 text-[10.5px] text-indigo-100/90">
+                        <input
+                          type="checkbox"
+                          checked={sendInvites}
+                          onChange={(e) => setSendInvites(e.target.checked)}
+                          className="h-3 w-3 accent-white"
+                        />
+                        <span className="truncate">
+                          Enviar convite ao salvar
+                          {connectedEmailAccount ? ` (${connectedEmailAccount.emailAddress})` : ""}
+                        </span>
+                      </label>
+                    </div>
 
-                      if (topPx + heightPx < 0 || topPx > hours.length * HOUR_ROW_HEIGHT) {
-                        return null;
-                      }
+                    {/* Categoria, Cor & Alerta */}
+                    <div className="flex flex-col gap-1.5 rounded-xl bg-white/[0.07] p-2.5 ring-1 ring-white/10">
+                      <div className="flex flex-wrap gap-1">
+                        {AGENDA_CATEGORY_ORDER.map((catKey) => {
+                          const meta = AGENDA_CATEGORIES[catKey];
+                          const active = category === catKey;
+                          return (
+                            <button
+                              key={catKey}
+                              type="button"
+                              onClick={() => handleCategoryChange(catKey)}
+                              className={`cursor-pointer rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                                active
+                                  ? "bg-white text-[#2F40C9] font-semibold"
+                                  : "bg-white/10 text-indigo-100/85 hover:bg-white/20"
+                              }`}
+                            >
+                              {meta.label}
+                            </button>
+                          );
+                        })}
+                      </div>
 
-                      const isSelected = editingEvent?.id === ev.id;
-                      const isDragging = draggingEventId === ev.id;
-                      const attendeesCount = ev.attendeesEmails?.length ?? 0;
-
-                      return (
-                        <div
-                          key={occ.occurrenceKey}
-                          draggable
-                          data-testid={`outlook-event-block-${ev.id}`}
-                          onDragStart={(e) => {
-                            e.dataTransfer?.setData("text/plain", ev.id);
-                            if (e.dataTransfer) {
-                              e.dataTransfer.effectAllowed = "move";
-                            }
-                            setDraggingEventId(ev.id);
-                            soundEngine.play("tick", muted);
-                          }}
-                          onDragEnd={() => {
-                            setDraggingEventId(null);
-                            setDragOverSlotKey(null);
-                          }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onSelectEditEvent(ev);
-                          }}
-                          title={`${ev.title} (${formatTimeHHMM(occ.startDate)}) — Arraste para mover ou clique para editar`}
-                          style={{
-                            top: Math.max(2, topPx + 2),
-                            height: heightPx,
-                            backgroundColor: `${ev.color}28`,
-                            borderColor: isSelected ? "#FFFFFF" : `${ev.color}B8`,
-                            boxShadow: isDragging
-                              ? `0 0 28px 0 ${ev.color}CC`
-                              : `0 0 18px -6px ${ev.color}80`,
-                          }}
-                          className={`group absolute inset-x-1 z-20 flex cursor-grab flex-col justify-between overflow-hidden rounded-xl border px-2 py-1 text-left backdrop-blur-sm transition-all active:cursor-grabbing ${
-                            isDragging ? "scale-[1.02] opacity-80" : "hover:brightness-115"
-                          } ${ev.completed ? "opacity-55" : ""}`}
-                        >
-                          <div className="flex items-start justify-between gap-1">
-                            <p className="truncate text-[11px] font-semibold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
-                              {ev.title}
-                            </p>
-                            <GripVertical className="h-3 w-3 shrink-0 text-white/60 opacity-70 group-hover:opacity-100" />
-                          </div>
-
-                          <div className="flex items-center justify-between gap-1 text-[9.5px] text-white/85">
-                            <span className="tabular-nums truncate">
-                              {formatTimeHHMM(occ.startDate)}
-                              {occ.endDate ? `–${formatTimeHHMM(occ.endDate)}` : ""}
-                            </span>
-                            <div className="flex shrink-0 items-center gap-1">
-                              {ev.recurrence !== "none" && (
-                                <Repeat className="h-2.5 w-2.5 text-white/90" />
-                              )}
-                              {attendeesCount > 0 && (
-                                <span className="inline-flex items-center gap-0.5 rounded-full bg-black/30 px-1 text-[8.5px] font-semibold">
-                                  <Mail className="h-2.5 w-2.5" />
-                                  {attendeesCount}
-                                </span>
-                              )}
-                            </div>
-                          </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <Palette className="h-3 w-3 text-indigo-200" />
+                          {AGENDA_COLOR_SWATCHES.map((swatch) => (
+                            <button
+                              key={swatch}
+                              type="button"
+                              onClick={() => setColor(swatch)}
+                              aria-label={`Cor ${swatch}`}
+                              className={`h-4 w-4 cursor-pointer rounded-full transition-transform ${
+                                color.toLowerCase() === swatch.toLowerCase()
+                                  ? "scale-120 ring-2 ring-white ring-offset-1 ring-offset-[#13194F]"
+                                  : "opacity-80 hover:opacity-100"
+                              }`}
+                              style={{ backgroundColor: swatch }}
+                            />
+                          ))}
+                          <input
+                            type="color"
+                            aria-label="Cor personalizada do evento"
+                            value={color}
+                            onChange={(e) => setColor(e.target.value)}
+                            className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+                          />
                         </div>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-            </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                        <div className="flex items-center gap-1">
+                          <Bell className="h-3 w-3 shrink-0 text-amber-300" />
+                          <select
+                            aria-label="Antecedência do alerta"
+                            value={remindBeforeMin}
+                            onChange={(e) => setRemindBeforeMin(Number(e.target.value))}
+                            className="w-full rounded-lg bg-[#0E1342]/75 px-2 py-1 text-[10.5px] text-white outline-none ring-1 ring-white/15"
+                          >
+                            {REMIND_OPTIONS.map((opt) => (
+                              <option
+                                key={opt.value}
+                                value={opt.value}
+                                className="bg-[#13194F] text-white"
+                              >
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <input
+                          type="text"
+                          value={description}
+                          onChange={(e) => setDescription(e.target.value)}
+                          placeholder="Notas / local..."
+                          className="rounded-lg bg-[#0E1342]/70 px-2 py-1 text-[10.5px] text-white placeholder-indigo-200/55 outline-none ring-1 ring-white/15"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Botões finais */}
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <LiquidGlassButton
+                        type="submit"
+                        variant="bright"
+                        disabled={busy || !title.trim()}
+                        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-semibold text-[#2332B8]"
+                      >
+                        {sendInvites && attendees.length > 0 ? (
+                          <Send className="h-3.5 w-3.5" />
+                        ) : (
+                          <Save className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {busy
+                            ? "Salvando..."
+                            : sendInvites && attendees.length > 0
+                              ? `Salvar na agenda & Notificar (${attendees.length})`
+                              : "Salvar na agenda"}
+                        </span>
+                      </LiquidGlassButton>
+
+                      {editingEvent && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void onDelete(editingEvent.id)}
+                          aria-label={`Excluir ${editingEvent.title}`}
+                          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-rose-500/25 text-rose-100 ring-1 ring-rose-300/35 transition-colors hover:bg-rose-500/40"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

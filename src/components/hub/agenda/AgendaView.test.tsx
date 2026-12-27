@@ -72,7 +72,7 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, Agenda Studio Outlo
     expect(screen.getByTestId("calendar-month-view")).toBeInTheDocument();
   });
 
-  it("rotaciona para o Agenda Studio Outlook ao clicar em Novo item, cadastra tarefa recorrente, testa alerta e exclui", async () => {
+  it("rotaciona para o Agenda Studio full-width, abre popover compacto ao clicar num horário, cadastra tarefa recorrente, testa alerta e exclui", async () => {
     const user = userEvent.setup();
     const onDataChanged = vi.fn();
     render(<AgendaView onDataChanged={onDataChanged} />);
@@ -81,11 +81,25 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, Agenda Studio Outlo
       expect(screen.getByRole("button", { name: /Novo item/i })).toBeInTheDocument();
     });
 
-    // Rotaciona em 3D para o Agenda Studio Outlook
+    // Rotaciona em 3D para o Agenda Studio em tela full (sem dividir com menu aberto)
     await user.click(screen.getByRole("button", { name: /Novo item/i }));
     await waitFor(() => {
       expect(screen.getByTestId("agenda-outlook-studio-panel")).toBeInTheDocument();
-      expect(screen.getByTestId("outlook-draggable-grid")).toBeInTheDocument();
+      expect(screen.getByTestId("outlook-draggable-grid")).toHaveAttribute(
+        "data-theme",
+        "cobalt-violet-nebula"
+      );
+    });
+    expect(screen.queryByTestId("outlook-floating-composer")).not.toBeInTheDocument();
+
+    // Clicar num horário da grade abre o menu compacto flutuante ao lado do clique
+    const todayKey = toDateKey(new Date());
+    const slot9h = screen.getByTestId(`outlook-slot-${todayKey}-09`);
+    fireEvent.mouseDown(slot9h, { button: 0 });
+    fireEvent.mouseUp(window);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("outlook-floating-composer")).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole("button", { name: /Tarefa \(com check\)/i }));
@@ -125,7 +139,7 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, Agenda Studio Outlo
     });
   }, 15000);
 
-  it("envia convites por e-mail ao salvar evento no Studio e move blocos de horário por drag & drop", async () => {
+  it("seleciona múltiplos horários e dias ao clicar, segurar e arrastar, envia convites por e-mail e move blocos por drag & drop", async () => {
     const user = userEvent.setup();
     mockListEmailAccounts.mockResolvedValue([
       {
@@ -148,11 +162,27 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, Agenda Studio Outlo
       expect(screen.getByRole("button", { name: /Novo item/i })).toBeInTheDocument();
     });
 
-    // Abre Studio e cria compromisso com convidado por e-mail
+    // Abre Studio full-width e seleciona múltiplos horários/dias por clique-segura-arrasta
     await user.click(screen.getByRole("button", { name: /Novo item/i }));
     await waitFor(() => {
       expect(screen.getByTestId("agenda-outlook-studio")).toBeInTheDocument();
     });
+
+    const today = new Date();
+    const todayKey = toDateKey(today);
+    const startSlot = screen.getByTestId(`outlook-slot-${todayKey}-09`);
+    const endSlot = screen.getByTestId(`outlook-slot-${todayKey}-11`);
+
+    fireEvent.mouseDown(startSlot, { button: 0 });
+    fireEvent.mouseEnter(endSlot);
+    expect(screen.getByTestId("outlook-drag-selection-badge")).toHaveTextContent("09:00–12:00");
+    fireEvent.mouseUp(window);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("outlook-floating-composer")).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText(/Horário de início/i)).toHaveValue("09:00");
+    expect(screen.getByLabelText(/Horário de término/i)).toHaveValue("12:00");
 
     await user.type(screen.getByPlaceholderText(/Reunião de sprint/i), "Deep work com time");
     await user.type(screen.getByLabelText(/E-mail do convidado/i), "ana@empresa.com");
@@ -183,7 +213,6 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, Agenda Studio Outlo
     const blockEl = eventBlocks[0];
     const eventId = blockEl.getAttribute("data-testid")!.replace("outlook-event-block-", "");
 
-    const todayKey = toDateKey(new Date());
     const targetSlot = screen.getByTestId(`outlook-slot-${todayKey}-14`);
 
     const dataTransfer = {
