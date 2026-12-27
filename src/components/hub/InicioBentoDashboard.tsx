@@ -381,12 +381,12 @@ export function InicioBentoDashboard({
       {/* HERO BANNER EDITORIAL COM ARTE ANIMADA RIO DE JANEIRO (DIA / NOITE VIA OPEN-METEO) */}
       <section
         data-testid="inicio-hero-banner"
-        className="relative flex min-h-[328px] flex-col justify-between overflow-hidden rounded-3xl bg-[#16161F] px-8 py-8 ring-1 ring-white/[0.08] shadow-[0_22px_50px_-24px_rgba(0,0,0,0.75)]"
+        className="relative flex min-h-[416px] flex-col justify-between overflow-hidden rounded-3xl bg-[#16161F] px-8 py-7 ring-1 ring-white/[0.08] shadow-[0_22px_50px_-24px_rgba(0,0,0,0.75)]"
       >
         <RioHeroBackdrop isDay={weatherIsDay} />
 
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
+        {/* Topo esquerdo: Saudação, Clima/Sol, Resumo e Pílulas de Ação Rápida */}
+        <div className="relative z-10 flex max-w-2xl flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-[10.5px] font-semibold uppercase tracking-[0.11em] text-amber-200/95 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
                 Sexta-Feira · Início · {formattedDateUpper}
@@ -484,9 +484,10 @@ export function InicioBentoDashboard({
             </div>
           </div>
 
-          {/* Direita: Mascote Sexta-Feira 2.5D + Customizar & Ajustes */}
-          <div className="flex flex-col items-end gap-3">
-            <div className="flex items-center gap-4">
+        {/* Parte baixa do card: Mascote Sexta-Feira 2.5D + Botões Customizar e Ajustar sistema */}
+        <div className="relative z-10 mt-auto flex flex-wrap items-end justify-end gap-4 pt-6">
+          <div className="flex flex-col items-end gap-2.5">
+            <div className="flex items-center gap-3 pr-1">
               <MascotRenderer state="idle" size={82} interactive trackPointer />
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">

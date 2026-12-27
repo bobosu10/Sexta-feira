@@ -8,6 +8,15 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.28.3] - 2026-12-27
+
+### Ajustado — Composição Vertical do Hero do Rio (Pet e Botões na Base + Cristo Sem Corte)
+- **Card Hero do Início (`src/components/hub/InicioBentoDashboard.tsx`, `src/components/hub/RioHeroBackdrop.tsx`):**
+  - Altura ampliada para `min-h-[416px]` e enquadramento da arte ajustado (`object-[center_26%]`) para exibir o Cristo Redentor completo (sem corte no topo) junto ao Pão de Açúcar e à baía.
+  - Mascote **Sexta-Feira** e os dois botões (**Customizar Sexta-Feira** e **Ajustar sistema**) movidos para a **parte baixa direita** do card, deixando o céu e o horizonte limpos.
+
+---
+
 ## [0.28.2] - 2026-12-27
 
 ### Ajustado — Card Hero Mais Alto e Conteúdo Expandido em Todas as Páginas do Hub

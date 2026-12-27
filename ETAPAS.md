@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.28.2`  
+> **Versão atual:** `0.28.3`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -187,7 +187,7 @@
 - [x] Exibir automaticamente a foto de perfil da conta de e-mail/Google (`avatar_url`, com fallback inteligente por e-mail/iniciais) no rodapé da barra lateral (`ref-18-avatar-perfil-sidebar.png`) e demais pontos de perfil do Hub
 - [x] Adicionar seção **Foto de Perfil** na aba **Configurações** permitindo escolher/alterar uma imagem local personalizada (com recorte/redimensionamento leve em Data URL salvo no SQLite local) ou restaurar a foto do e-mail/iniciais — funcionando mesmo para quem já possui foto vinda do login por e-mail + testes automatizados (`pnpm verify`)
 
-## Etapa 27 — Clima & Localização Precisa (Open-Meteo) + Arte Animada Rio de Janeiro Dia/Noite no Início (`v0.28.0` → `v0.28.2`) · *Complexidade: Alta*
+## Etapa 27 — Clima & Localização Precisa (Open-Meteo) + Arte Animada Rio de Janeiro Dia/Noite no Início (`v0.28.0` → `v0.28.3`) · *Complexidade: Alta*
 - [x] Integrar API confiável e gratuita de clima/localização (**Open-Meteo** + geocodificação + detecção de localização aproximada com fallback offline) retornando temperatura, condição climática e horários reais de **nascer e pôr do sol (`is_day`, `sunrise`, `sunset`)** da região do usuário
 - [x] Permitir definir ou atualizar a **localização exata** tanto na aba **Configurações** quanto pedindo diretamente para a **Sexta-Feira** (chat/voz no Modo Sem IA e IA na Nuvem) com persistência no SQLite
 - [x] Transformar o banner hero do **Menu Inicial** (`ref-21-hero-inicio-arte-noturna.png`) mantendo todas as informações e ações existentes (`Sexta-Feira · Início`, saudação, resumo dinâmico, `+ Tarefa`, `+ Gasto`, `+ Compromisso`, `+ Nota`, `Customizar Sexta-Feira`, `Ajustar sistema` + badge ao vivo do clima/cidade) sobre uma **arte animada minimalista do Rio de Janeiro** inspirada em `ref-22-rio-arte-orla-pordosol.jpg`, `ref-23-rio-arte-pao-de-acucar.jpg` e `ref-24-rio-arte-cristo-palmeiras.jpg`:

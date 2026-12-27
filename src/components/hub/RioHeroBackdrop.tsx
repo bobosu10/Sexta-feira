@@ -82,7 +82,7 @@ export function RioHeroBackdrop({ isDay }: RioHeroBackdropProps) {
               repeat: Infinity,
               ease: "easeInOut",
             }}
-            className="h-full w-full object-cover object-[center_42%]"
+            className="h-full w-full object-cover object-[center_26%]"
           />
         </motion.div>
       </AnimatePresence>
