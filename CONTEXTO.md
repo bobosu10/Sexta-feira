@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.28.1`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.27.0`; `v0.28.0` e `v0.28.1` commitadas localmente aguardando push manual)
-- **Última entrega concluída:** **Etapa 27 refinada (`v0.28.1`) — Artes Oficiais do Rio de Janeiro (Dia e Noite) Animadas no Início** — integradas as ilustrações oficiais `src/assets/rio-hero-day.jpg` (Dia) e `src/assets/rio-hero-night.jpg` (Noite) no `RioHeroBackdrop.tsx` com cross-fade automático via Open-Meteo (`is_day`), respiração cinematográfica (*Ken Burns*) e camadas vivas alinhadas (halo/raios solares, reflexos na água e pássaros de dia; estrelas cintilantes, estrela cadente, halo da lua, aura do Cristo e luzes da orla à noite).
+- **Versão:** `0.28.2`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.27.0`; `v0.28.0`..`v0.28.2` commitadas localmente aguardando push manual)
+- **Última entrega concluída:** **Etapa 27 polida (`v0.28.2`) — Card Hero Mais Alto e Largura Ampliada em Todas as Páginas do Hub** — altura do banner animado do Rio elevada para `min-h-[328px]` e largura útil de todas as abas expandida para `max-w-[1440px]` (`max-w-[1200px]` em Configurações) reduzindo espaços vazios nas laterais em tela cheia.
 - **Próximo passo exato:** **Etapa 28 — Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis (`v0.29.0`)** — ao clicar em **Novo item** na Agenda, rotacionar em 3D para a direita abrindo a tela inspirada no Outlook (`ref-19` e `ref-20`) com período de tempo, e-mails de participantes para notificar, cor/recorrência e blocos de eventos arrastáveis entre horários.
-- **Pendências:** Push manual de `v0.28.0` e `v0.28.1` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Pendências:** Push manual de `v0.28.0`..`v0.28.2` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

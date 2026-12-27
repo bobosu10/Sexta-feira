@@ -185,7 +185,7 @@ export function WhatsAppView() {
   };
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6 pb-8">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 pb-8">
       {/* Cartão principal de Integração WhatsApp / GOWA (inspirado na Imagem 1) */}
       <section
         data-testid="whatsapp-gowa-settings-card"

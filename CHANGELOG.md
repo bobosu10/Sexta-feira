@@ -8,6 +8,14 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.28.2] - 2026-12-27
+
+### Ajustado — Card Hero Mais Alto e Conteúdo Expandido em Todas as Páginas do Hub
+- **Card Hero do Início (`src/components/hub/InicioBentoDashboard.tsx`):** altura aumentada (`min-h-[328px]`, `px-8 py-8`) dando mais presença vertical e espaço panorâmico para as artes animadas do Rio de Janeiro (Dia e Noite).
+- **Largura de conteúdo ampliada em todas as páginas do Hub (`HubApp.tsx`, `HubViews.tsx`, `AgendaView.tsx`, `TreinosView.tsx`, `FinanceiroView.tsx`, `SpotifyView.tsx`, `WhatsAppView.tsx`, `EmailView.tsx`, `MascotCustomizerStudio.tsx`):** containers expandidos de `max-w-4xl`/`5xl`/`6xl` para `max-w-[1440px]` (`max-w-[1200px]` em Configurações) com margens laterais mais enxutas, aproveitando melhor telas amplas em tela cheia.
+
+---
+
 ## [0.28.1] - 2026-12-27
 
 ### Melhorado — Ilustrações Oficiais do Rio de Janeiro (Dia e Noite) com Camadas Animadas no Banner Inicial

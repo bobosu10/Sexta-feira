@@ -106,7 +106,7 @@ export function TreinosView({ onDataChanged }: TreinosViewProps) {
   const timerActive = timer.status !== "idle";
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6">
       {/* Banner Hero com a Sexta-Feira usando bandana de exercício */}
       <section className="relative overflow-hidden rounded-3xl bg-[#16161F] p-6">
         <div

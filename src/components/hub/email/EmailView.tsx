@@ -280,7 +280,7 @@ export function EmailView() {
   const isSetupVisible = !activeAccount || showConnectPanel;
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5 pb-8" data-testid="email-hub-view">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 pb-8" data-testid="email-hub-view">
       {/* Banner Hero da aba E-mail */}
       <section
         className="relative overflow-hidden rounded-3xl bg-[#111119] p-6"

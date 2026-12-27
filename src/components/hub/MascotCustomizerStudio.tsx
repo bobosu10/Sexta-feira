@@ -179,7 +179,7 @@ export function MascotCustomizerStudio({ onBack }: MascotCustomizerStudioProps) 
   return (
     <div
       data-testid="mascot-customizer-studio"
-      className="mx-auto flex w-full max-w-5xl flex-col gap-5"
+      className="mx-auto flex w-full max-w-[1440px] flex-col gap-5"
     >
       {/* Cabeçalho do Estúdio */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-[#15151E] px-5 py-4">

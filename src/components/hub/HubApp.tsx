@@ -952,11 +952,11 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
         </header>
 
         {/* Area principal com transicao fluida */}
-        <main className="flex-1 overflow-y-auto px-7 pt-3 pb-6">
+        <main className="flex-1 overflow-y-auto px-5 pt-3 pb-6 lg:px-6">
           {lastRecoveryKey && (
             <div
               data-testid="recovery-key-banner"
-              className="mx-auto mb-5 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl bg-violet-500/14 px-4 py-3 text-[12.5px] text-violet-100"
+              className="mx-auto mb-5 flex max-w-[1440px] flex-wrap items-center justify-between gap-3 rounded-2xl bg-violet-500/14 px-4 py-3 text-[12.5px] text-violet-100"
             >
               <div className="flex items-center gap-2.5">
                 <KeyRound className="h-4 w-4 shrink-0 text-violet-300" />

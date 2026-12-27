@@ -347,7 +347,7 @@ export function SpotifyView() {
     : { hex: "#8B5CF6", rimHex: "#C4B5FD", rgb: "139, 92, 246" };
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6">
       {/* Cabecalho com a Sexta-Feira de headset */}
       <section className="relative overflow-hidden rounded-3xl bg-[#16161F] p-5">
         <div

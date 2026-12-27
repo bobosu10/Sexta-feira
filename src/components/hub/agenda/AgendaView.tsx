@@ -243,7 +243,7 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
   }, [viewMode, anchorDate, selectedDate]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6">
       {/* Banner Hero da Agenda com Calendário Físico de Papel + Relógio Digital Empilhado */}
       <section className="relative overflow-hidden rounded-3xl bg-[#16161F] p-6">
         <div

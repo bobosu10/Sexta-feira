@@ -140,7 +140,7 @@ export function FinanceiroView({ onDataChanged }: FinanceiroViewProps) {
   }, [investments, transactions, syncedBankBalance]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5">
       {/* Banner Hero soft do Financeiro */}
       <section className="relative overflow-hidden rounded-3xl bg-[#16161F] p-6">
         <div

@@ -75,7 +75,7 @@ export function InicioView({
   const [showCustomizer, setShowCustomizer] = useState(false);
 
   return (
-    <div style={{ perspective: 1400 }} className="mx-auto w-full max-w-6xl">
+    <div style={{ perspective: 1400 }} className="mx-auto w-full max-w-[1440px]">
       <AnimatePresence mode="wait" initial={false}>
         {showCustomizer ? (
           <motion.div
@@ -232,7 +232,7 @@ export function ConfiguracoesView({
     });
   };
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
       <div className="border-b border-white/[0.07] pb-4">
         <h2 className="text-xl font-semibold tracking-[-0.025em] text-[#F4F4F8]">
           Configurações do Sistema
