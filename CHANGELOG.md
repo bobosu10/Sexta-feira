@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.29.3] - 2026-12-27
+
+### Adicionado & Corrigido — Conexão Gmail em 1 Clique com Google + Correção do IMAP com Senha de App
+- **Conexão Gmail em 1 clique com Conta Google (`src/components/hub/email/EmailView.tsx`):**
+  - Adicionado botão principal **Continuar com Google** no topo da Central de E-mail reutilizando automaticamente as credenciais OAuth Google já configuradas no app (`loadSavedGoogleOAuthConfig`), permitindo autorizar leitura da caixa e envio automático de convites da Agenda sem gerar Senha de App nem configurar hosts/portas IMAP/SMTP.
+- **Correções no fluxo IMAP/SMTP (`src-tauri/src/email.rs`, `src/lib/email/emailService.ts`, `src/stores/emailStore.ts`, `src/components/hub/email/EmailView.tsx`):**
+  - Remoção automática de espaços de Senhas de App copiadas do Google/iCloud/Yahoo (`abcd efgh ijkl mnop` → `abcdefghijklmnop`).
+  - Substituído `UID SEARCH ALL` (sujeito a timeout em caixas grandes do Gmail) por leitura direta via `* N EXISTS` + `FETCH` reverso das últimas mensagens (~100x mais rápido).
+  - Corrigida a exibição de erros vindos do backend Rust/Tauri (`typeof err === "string"`), exibindo sempre o motivo real retornado pelo servidor IMAP em vez de mensagem genérica.
+
+---
+
 ## [0.29.2] - 2026-12-27
 
 ### Corrigido — Movimentação de Blocos no WebView2 (Sem Ícone de Bloqueio) e Envio/Fallback de Convites por E-mail

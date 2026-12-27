@@ -472,6 +472,10 @@ try {
   $null = $reader.ReadLine() # banner
   $loginLines = Send-Imap 'A1' ("LOGIN " + (Escape-ImapStr $user) + " " + (Escape-ImapStr $pass))
   if (-not ($loginLines | Where-Object { $_ -like 'A1 OK*' })) {
+    $errLine = ($loginLines | Where-Object { $_ -like 'A1 NO*' -or $_ -like 'A1 BAD*' } | Select-Object -First 1)
+    if ($errLine) {
+      throw "Autenticação IMAP recusada ($errLine). Verifique o e-mail, se a Senha de App foi digitada corretamente e se o acesso IMAP está ativado."
+    }
     throw 'Autenticação IMAP recusada. Verifique seu e-mail e se está usando uma Senha de App válida.'
   }
 
@@ -480,30 +484,31 @@ try {
     throw 'Não foi possível abrir a caixa de entrada (INBOX).'
   }
 
-  $searchLines = Send-Imap 'A3' 'UID SEARCH ALL'
-  $uidLine = $searchLines | Where-Object { $_ -like '* SEARCH*' } | Select-Object -First 1
-  $uids = @()
-  if ($uidLine) {
-    $parts = ($uidLine -replace '^\*\s+SEARCH\s*', '').Trim() -split '\s+'
-    $uids = @($parts | Where-Object { $_ -match '^\d+$' })
+  # Usa "* N EXISTS" diretamente do SELECT INBOX (evita UID SEARCH ALL lento/timeout em caixas grandes do Gmail)
+  $exists = 0
+  foreach ($ln in $selLines) {
+    if ($ln -match '^\*\s+(\d+)\s+EXISTS\b') {
+      $exists = [int]$Matches[1]
+    }
   }
 
-  if ($uids.Count -eq 0) {
+  if ($exists -le 0) {
     Write-Output '[]'
     return
   }
 
-  $startIdx = [Math]::Max(0, $uids.Count - $limit)
-  $selectedUids = $uids[$startIdx..($uids.Count - 1)]
-  [Array]::Reverse($selectedUids)
-
+  $startSeq = [Math]::Max(1, $exists - $limit + 1)
   $results = New-Object System.Collections.Generic.List[object]
-  $seq = 4
-  foreach ($uid in $selectedUids) {
+  $seq = 3
+  for ($msgNum = $exists; $msgNum -ge $startSeq; $msgNum--) {
     $tag = "A$seq"
     $seq++
-    $fetchLines = Send-Imap $tag "UID FETCH $uid (FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])"
+    $fetchLines = Send-Imap $tag "FETCH $msgNum (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])"
     $joined = ($fetchLines -join "`n")
+    $uid = [string]$msgNum
+    if ($joined -match 'UID\s+(\d+)') {
+      $uid = $Matches[1]
+    }
     $isRead = $joined -match '\\Seen'
     $isFlagged = $joined -match '\\Flagged'
 

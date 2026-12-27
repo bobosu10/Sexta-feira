@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.29.2`  
+> **Versão atual:** `0.29.3`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -194,7 +194,7 @@
   - **De dia (após o nascer do sol):** ilustração oficial `rio-hero-day.jpg` com movimento cinematográfico, brilho/raios do sol, reflexos dourados na baía e pássaros planando
   - **À noite (após o pôr do sol):** ilustração oficial `rio-hero-night.jpg` com céu estrelado cintilante, estrela cadente, halo da lua crescente, iluminação pulsante no Cristo Redentor, reflexos no mar e luzes cintilantes da orla + testes automatizados (`pnpm verify`)
 
-## Etapa 28 — Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis (`v0.29.0` → `v0.29.2`) · *Complexidade: Alta*
+## Etapa 28 — Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis (`v0.29.0` → `v0.29.3`) · *Complexidade: Alta*
 - [x] Ao clicar em **Novo item** na Agenda, executar transição com **rotação 3D para a direita** (mesma fluidez da entrada em `Customizar Sexta-Feira`) levando à nova página **Agenda Studio / Outlook** inspirada em `ref-19-agenda-blocos-arrastaveis.jpg` e `ref-20-agenda-outlook-mensal.png`
 - [x] Permitir configurar período de tempo (data, hora inicial/final), lista de **e-mails de participantes para notificar** (integrado ao serviço de envio de E-mail do app), cor/categoria customizável do evento e escolha clara entre **evento único** ou **rotineiro/recorrente**
 - [x] Implementar grade temporal interativa com **arrastar e soltar (drag & drop)** de blocos de eventos entre diferentes faixas de horário e dias, com persistência imediata no SQLite e sincronização com os alertas da Ilha + testes automatizados (`pnpm verify`)

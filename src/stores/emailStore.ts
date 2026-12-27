@@ -27,6 +27,12 @@ interface EmailStoreState {
   clearError: () => void;
 }
 
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err === "string" && err.trim()) return err.trim();
+  if (err instanceof Error && err.message.trim()) return err.message.trim();
+  return fallback;
+}
+
 export const useEmailStore = create<EmailStoreState>((set, get) => ({
   accounts: [],
   messages: [],
@@ -46,7 +52,7 @@ export const useEmailStore = create<EmailStoreState>((set, get) => ({
       set({
         loading: false,
         hydrated: true,
-        error: err instanceof Error ? err.message : "Erro ao carregar caixa de e-mail.",
+        error: extractErrorMessage(err, "Erro ao carregar caixa de e-mail."),
       });
     }
   },
@@ -63,7 +69,7 @@ export const useEmailStore = create<EmailStoreState>((set, get) => ({
     } catch (err) {
       set({
         syncing: false,
-        error: err instanceof Error ? err.message : "Falha ao sincronizar e-mails.",
+        error: extractErrorMessage(err, "Falha ao sincronizar e-mails."),
       });
       throw err;
     }

@@ -362,7 +362,12 @@ export async function connectEmailImap(params: {
   if (!isValidEmailAddress(emailAddress)) {
     throw new Error("Informe um endereço de e-mail válido.");
   }
-  const appPassword = params.appPassword.trim();
+  // Remove espaços inseridos pelo Google/Yahoo/iCloud ao copiar Senhas de App (ex.: "abcd efgh ijkl mnop")
+  const rawPassword = params.appPassword.trim();
+  const appPassword =
+    params.provider === "gmail" || params.provider === "yahoo" || params.provider === "icloud"
+      ? rawPassword.replace(/\s+/g, "")
+      : rawPassword;
   if (!appPassword) {
     throw new Error("Informe a Senha de App da sua conta de e-mail.");
   }

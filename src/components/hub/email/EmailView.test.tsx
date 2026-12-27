@@ -85,10 +85,16 @@ describe("EmailView — conexão, caixa filtrada, leitura e envio rápido", () =
     });
 
     await user.type(screen.getByLabelText(/Endereço de e-mail da conta/i), "lucas@gmail.com");
-    await user.type(screen.getByLabelText(/Senha de App do e-mail/i), "senhadeapp1234");
+    // Testa também a remoção automática de espaços da Senha de App copiada do Google
+    await user.type(screen.getByLabelText(/Senha de App do e-mail/i), "abcd efgh ijkl mnop");
     await user.click(screen.getByRole("button", { name: /Conectar via IMAP\/SMTP/i }));
 
     await waitFor(() => {
+      expect(mockFetchImap).toHaveBeenCalledWith(
+        expect.objectContaining({
+          password: "abcdefghijklmnop",
+        })
+      );
       expect(screen.getAllByText(/Entrevista marcada para amanhã/i).length).toBeGreaterThan(0);
     });
 
@@ -114,6 +120,27 @@ describe("EmailView — conexão, caixa filtrada, leitura e envio rápido", () =
     await user.click(screen.getByRole("button", { name: /Marcar como lido/i }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Não lidos \(0\)/i })).toBeInTheDocument();
+    });
+  });
+
+  it("exibe o botão 1-clique Continuar com Google e mostra erros reais retornados em string pelo backend Rust", async () => {
+    mockFetchImap.mockRejectedValueOnce(
+      "Autenticação IMAP recusada (A1 NO [AUTHENTICATIONFAILED] Invalid credentials)."
+    );
+
+    const user = userEvent.setup();
+    render(<EmailView />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("email-google-oneclick-btn")).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText(/Endereço de e-mail da conta/i), "lucas@gmail.com");
+    await user.type(screen.getByLabelText(/Senha de App do e-mail/i), "xxxx xxxx xxxx xxxx");
+    await user.click(screen.getByRole("button", { name: /Conectar via IMAP\/SMTP/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/AUTHENTICATIONFAILED/i)).toBeInTheDocument();
     });
   });
 });

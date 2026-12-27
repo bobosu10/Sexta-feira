@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { MascotRenderer } from "@/components/mascot/MascotRenderer";
 import { LiquidGlassButton } from "@/components/ui/LiquidGlassButton";
+import { loadSavedGoogleOAuthConfig } from "@/lib/auth/authService";
 import {
   connectEmailImap,
   connectEmailOAuthPkce,
@@ -44,6 +45,35 @@ const EMAIL_MASCOT_ACCENT = {
 type InboxFilter = "all" | "unread" | "important";
 
 const PROVIDER_ORDER: EmailProviderId[] = ["gmail", "outlook", "icloud", "yahoo", "imap"];
+
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err === "string" && err.trim()) return err.trim();
+  if (err instanceof Error && err.message.trim()) return err.message.trim();
+  return fallback;
+}
+
+function GoogleColorBadgeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
+      <path
+        fill="#EA4335"
+        d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"
+      />
+      <path
+        fill="#34A853"
+        d="M3.6 7.4l3.2 2.3C7.7 7.6 9.7 6 12 6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 8.3 2.5 5.1 4.6 3.6 7.4z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M12 21.5c2.5 0 4.7-.8 6.3-2.3l-2.9-2.4c-.8.6-1.9 1-3.4 1-2.6 0-4.9-1.8-5.7-4.2l-3.2 2.5c1.5 3.1 4.8 5.4 8.9 5.4z"
+      />
+      <path
+        fill="#4285F4"
+        d="M21.1 12.2c0-.6-.1-1.1-.2-1.6H12v3.9h5.4c-.3 1.3-1 2.4-2.1 3.2l2.9 2.4c1.7-1.6 2.9-4 2.9-7.9z"
+      />
+    </svg>
+  );
+}
 
 export function EmailView() {
   const muted = useAssistantStore((s) => s.muted);
@@ -81,6 +111,7 @@ export function EmailView() {
   const [smtpPortInput, setSmtpPortInput] = useState(String(EMAIL_PROVIDER_PRESETS.gmail.smtpPort));
   const [oauthClientId, setOauthClientId] = useState("");
   const [oauthClientSecret, setOauthClientSecret] = useState("");
+  const [googleOneClickReady, setGoogleOneClickReady] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -97,6 +128,25 @@ export function EmailView() {
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  useEffect(() => {
+    let mounted = true;
+    void loadSavedGoogleOAuthConfig()
+      .then((cfg) => {
+        if (!mounted) return;
+        if (cfg.clientId) {
+          setOauthClientId(cfg.clientId);
+          setOauthClientSecret(cfg.clientSecret);
+          setGoogleOneClickReady(true);
+        }
+      })
+      .catch(() => {
+        // segue com configuração manual opcional
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const preset = EMAIL_PROVIDER_PRESETS[provider];
 
@@ -174,7 +224,43 @@ export function EmailView() {
       );
       soundEngine.play("success", muted);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Não foi possível conectar via IMAP.");
+      setActionError(extractErrorMessage(err, "Não foi possível conectar via IMAP."));
+    } finally {
+      setConnecting(false);
+    }
+  };
+
+  const handleConnectGoogleOneClick = async () => {
+    setConnecting(true);
+    setActionError(null);
+    setFeedback(null);
+    try {
+      const savedCfg = await loadSavedGoogleOAuthConfig();
+      const clientId = (oauthClientId || savedCfg.clientId).trim();
+      const clientSecret = (oauthClientSecret || savedCfg.clientSecret).trim();
+
+      if (!clientId) {
+        setProvider("gmail");
+        setAuthMode("oauth");
+        setActionError(
+          "Credencial OAuth Google não encontrada neste build. Informe o Client ID na aba OAuth 2.0 abaixo ou configure VITE_GOOGLE_CLIENT_ID no .env.local."
+        );
+        return;
+      }
+
+      const result = await connectEmailOAuthPkce({
+        provider: "gmail",
+        clientId,
+        clientSecret: clientSecret || undefined,
+      });
+      await hydrate();
+      setShowConnectPanel(false);
+      setFeedback(
+        `Gmail ${result.account.emailAddress} conectado com Google! ${result.syncedCount} mensagens sincronizadas e envio automático ativado.`
+      );
+      soundEngine.play("success", muted);
+    } catch (err) {
+      setActionError(extractErrorMessage(err, "Falha ao conectar Gmail com Google."));
     } finally {
       setConnecting(false);
     }
@@ -198,7 +284,7 @@ export function EmailView() {
       );
       soundEngine.play("success", muted);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Falha na autenticação OAuth 2.0.");
+      setActionError(extractErrorMessage(err, "Falha na autenticação OAuth 2.0."));
     } finally {
       setConnecting(false);
     }
@@ -213,7 +299,7 @@ export function EmailView() {
       setFeedback(`Caixa sincronizada (${count} mensagens em cache local).`);
       soundEngine.play("tick", muted);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Erro ao sincronizar e-mails.");
+      setActionError(extractErrorMessage(err, "Erro ao sincronizar e-mails."));
     }
   };
 
@@ -235,7 +321,7 @@ export function EmailView() {
       setFeedback(res.message);
       soundEngine.play("success", muted);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Falha ao enviar e-mail.");
+      setActionError(extractErrorMessage(err, "Falha ao enviar e-mail."));
     } finally {
       setSendingEmail(false);
     }
@@ -262,7 +348,7 @@ export function EmailView() {
       setFeedback(res.message);
       soundEngine.play("success", muted);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Falha ao enviar resposta.");
+      setActionError(extractErrorMessage(err, "Falha ao enviar resposta."));
     } finally {
       setSendingReply(false);
     }
@@ -473,6 +559,64 @@ export function EmailView() {
                 <span>Desconectar {activeAccount.emailAddress}</span>
               </button>
             )}
+          </div>
+
+          {/* Atalho 1-Clique: Conectar Gmail com Conta Google (sem Senha de App nem portas) */}
+          <div
+            data-testid="email-google-oneclick-card"
+            className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#1A2038] via-[#181C30] to-[#152232] p-4 ring-1 ring-sky-400/25"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-emerald-500/16 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-200">
+                  Recomendado · 1 clique
+                </span>
+                {googleOneClickReady && (
+                  <span className="text-[11px] text-sky-200/85">
+                    Pronto para conectar sem Senha de App nem portas IMAP
+                  </span>
+                )}
+              </div>
+              <h4 className="mt-1.5 text-[14.5px] font-semibold text-white">
+                Conectar Gmail com sua Conta Google
+              </h4>
+              <p className="mt-0.5 text-[12px] text-[#A2A8C2]">
+                Autorize direto no navegador como no login Google — libera leitura da caixa e envio
+                automático de convites da Agenda.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={connecting}
+                onClick={() => void handleConnectGoogleOneClick()}
+                data-testid="email-google-oneclick-btn"
+                className="inline-flex h-10 cursor-pointer items-center gap-2.5 rounded-full bg-white px-5 text-[13px] font-semibold text-[#181822] shadow-[0_10px_24px_-10px_rgba(255,255,255,0.55)] transition-all hover:bg-[#F1F5FF] active:scale-95 disabled:opacity-60"
+              >
+                {connecting ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" />
+                ) : (
+                  <GoogleColorBadgeIcon />
+                )}
+                <span>{connecting ? "Aguardando Google..." : "Continuar com Google"}</span>
+              </button>
+              {connecting && (
+                <button
+                  type="button"
+                  onClick={() => void cancelEmailOAuth()}
+                  className="h-9 cursor-pointer rounded-full bg-white/[0.08] px-3 text-[12px] text-white/80 hover:bg-white/[0.15]"
+                >
+                  Cancelar
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-5 flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.08em] text-[#6E6E88]">
+            <span className="h-px flex-1 bg-white/[0.08]" />
+            <span>Ou conecte outro provedor / Senha de App (Outlook, iCloud, Yahoo, IMAP)</span>
+            <span className="h-px flex-1 bg-white/[0.08]" />
           </div>
 
           {/* Seletor de provedor */}
