@@ -18,6 +18,7 @@ import {
 import {
   addDays,
   buildEventInviteEmailContent,
+  buildGmailInviteComposeUrl,
   expandEventsForRange,
   getWeekDates,
   startOfLocalDay,
@@ -28,7 +29,11 @@ import {
 import { listEmailAccounts } from "@/lib/email/emailDb";
 import { sendEmailFromAccount } from "@/lib/email/emailService";
 import { soundEngine } from "@/lib/soundEngine";
-import { broadcastAgendaAlert, broadcastAgendaChanged } from "@/lib/tauriBridge";
+import {
+  broadcastAgendaAlert,
+  broadcastAgendaChanged,
+  openExternalUrl,
+} from "@/lib/tauriBridge";
 import { useAgendaAlertStore } from "@/stores/agendaAlertStore";
 import { useAssistantStore } from "@/stores/assistantStore";
 import { AgendaCalendar } from "./AgendaCalendar";
@@ -40,9 +45,10 @@ import {
 
 interface AgendaViewProps {
   onDataChanged?: () => Promise<void> | void;
+  onOpenEmailTab?: () => void;
 }
 
-export function AgendaView({ onDataChanged }: AgendaViewProps) {
+export function AgendaView({ onDataChanged, onOpenEmailTab }: AgendaViewProps) {
   const muted = useAssistantStore((s) => s.muted);
   const setActiveAlert = useAgendaAlertStore((s) => s.setActiveAlert);
 
@@ -56,7 +62,12 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
   const [showForm, setShowForm] = useState(false);
   const [editingEvent, setEditingEvent] = useState<AgendaEvent | null>(null);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    kind: "ok" | "error";
+    text: string;
+    gmailComposeUrl?: string;
+    suggestEmailSetup?: boolean;
+  } | null>(null);
 
   const loadEvents = useCallback(async () => {
     try {
@@ -148,17 +159,26 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
     try {
       const saved = await saveAgendaEvent(input);
       let inviteNote = "";
+      let gmailComposeUrl: string | undefined;
+      let suggestEmailSetup = false;
 
       if (sendInvites && saved.attendeesEmails && saved.attendeesEmails.length > 0) {
         const accounts = await listEmailAccounts().catch(() => []);
         const sender = accounts[0] ?? null;
 
         if (!sender) {
-          inviteNote = ` Convidados salvos (${saved.attendeesEmails.length}), mas nenhuma conta de e-mail está conectada na aba E-mail para envio automático.`;
+          gmailComposeUrl = buildGmailInviteComposeUrl(saved);
+          suggestEmailSetup = true;
+          try {
+            await openExternalUrl(gmailComposeUrl);
+            inviteNote = ` Nenhuma conta conectada na aba E-mail para envio automático — abri o convite pronto no Gmail Web para ${saved.attendeesEmails.join(", ")}.`;
+          } catch {
+            inviteNote = ` Nenhuma conta conectada na aba E-mail para envio automático. Clique abaixo para abrir o convite pronto no Gmail Web ou conectar sua conta.`;
+          }
         } else {
           const { subject, body } = buildEventInviteEmailContent(saved);
           let sentCount = 0;
-          const failed: string[] = [];
+          const failed: Array<{ email: string; reason: string }> = [];
 
           for (const recipient of saved.attendeesEmails) {
             try {
@@ -169,19 +189,27 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
                 body,
               });
               sentCount += 1;
-            } catch {
-              failed.push(recipient);
+            } catch (sendErr) {
+              failed.push({
+                email: recipient,
+                reason: sendErr instanceof Error ? sendErr.message : "erro desconhecido",
+              });
             }
           }
 
           if (sentCount > 0 && failed.length === 0) {
             inviteNote = ` Convite enviado por e-mail para ${sentCount} ${
               sentCount === 1 ? "pessoa" : "pessoas"
-            }.`;
+            } via ${sender.emailAddress}.`;
           } else if (sentCount > 0) {
-            inviteNote = ` ${sentCount} convite(s) enviado(s); falha ao notificar ${failed.join(", ")}.`;
+            gmailComposeUrl = buildGmailInviteComposeUrl(saved);
+            inviteNote = ` ${sentCount} convite(s) enviado(s); falha para ${failed
+              .map((f) => `${f.email} (${f.reason})`)
+              .join(", ")}.`;
           } else {
-            inviteNote = ` Não foi possível enviar o e-mail de convite (${failed.join(", ")}).`;
+            gmailComposeUrl = buildGmailInviteComposeUrl(saved);
+            suggestEmailSetup = true;
+            inviteNote = ` Não foi possível enviar o convite automaticamente (${failed[0]?.reason ?? "erro SMTP/OAuth"}). Você pode abrir o convite pronto no Gmail Web abaixo.`;
           }
         }
       }
@@ -193,6 +221,8 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
       setFeedback({
         kind: "ok",
         text: `"${saved.title}" salvo na agenda e sincronizado com os alertas da Ilha.${inviteNote}`,
+        gmailComposeUrl,
+        suggestEmailSetup,
       });
     } catch (err) {
       setFeedback({
@@ -362,6 +392,7 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
               onSave={handleSaveFromStudio}
               onDelete={handleDelete}
               onMoveEventSlot={handleMoveEventSlot}
+              onOpenEmailTab={onOpenEmailTab}
             />
           </motion.div>
         ) : (
@@ -505,13 +536,35 @@ export function AgendaView({ onDataChanged }: AgendaViewProps) {
             {feedback && (
               <div
                 role="status"
-                className={`rounded-2xl px-4 py-2.5 text-[12.5px] ${
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-[12.5px] ${
                   feedback.kind === "ok"
                     ? "bg-amber-500/12 text-amber-200"
                     : "bg-rose-500/12 text-rose-200"
                 }`}
               >
-                {feedback.text}
+                <span>{feedback.text}</span>
+                {(feedback.gmailComposeUrl || (feedback.suggestEmailSetup && onOpenEmailTab)) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {feedback.gmailComposeUrl && (
+                      <button
+                        type="button"
+                        onClick={() => void openExternalUrl(feedback.gmailComposeUrl!)}
+                        className="cursor-pointer rounded-full bg-white/15 px-3 py-1 text-[11.5px] font-semibold text-white transition-colors hover:bg-white/25"
+                      >
+                        Abrir convite no Gmail Web
+                      </button>
+                    )}
+                    {feedback.suggestEmailSetup && onOpenEmailTab && (
+                      <button
+                        type="button"
+                        onClick={onOpenEmailTab}
+                        className="cursor-pointer rounded-full bg-sky-500/25 px-3 py-1 text-[11.5px] font-semibold text-sky-100 transition-colors hover:bg-sky-500/35"
+                      >
+                        Conectar na aba E-mail
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

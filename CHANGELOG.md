@@ -8,6 +8,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.29.2] - 2026-12-27
+
+### Corrigido — Movimentação de Blocos no WebView2 (Sem Ícone de Bloqueio) e Envio/Fallback de Convites por E-mail
+- **Movimentação fluida de blocos via ponteiro (`src/components/hub/agenda/AgendaOutlookStudio.tsx`):**
+  - Substituído o HTML5 `draggable` (interceptado pelo Tauri v2 / WebView2 exibindo cursor `🚫`) por arraste nativo por ponteiro (`mousedown` → `mousemove` → `mouseup`) com *hit-test* direto nos horários (`data-slot-day`/`data-slot-hour`) e silhueta luminosa em tempo real na duração exata do compromisso — clique rápido abre edição, segurar e arrastar move imediatamente para qualquer dia/horário.
+  - Removida a sobreposição fantasma atrás do bloco quando o compromisso está sendo editado no mesmo horário.
+- **Convites por e-mail confiáveis e sem falha silenciosa (`src/components/hub/agenda/AgendaView.tsx`, `AgendaOutlookStudio.tsx`, `src/lib/agendaUtils.ts`, `HubApp.tsx`):**
+  - Quando não há conta conectada na aba **E-mail**, o popover exibe aviso claro com atalho **Conectar** e, ao salvar com convidados, abre automaticamente o convite já preenchido no **Gmail Web** (`buildGmailInviteComposeUrl`) + barra de ação rápida para reabrir ou conectar a conta para envio automático em segundo plano.
+  - Quando há conta conectada na aba **E-mail**, envia automaticamente via Gmail API / Outlook Graph / SMTP e exibe o motivo exato em caso de erro.
+
+---
+
 ## [0.29.1] - 2026-12-27
 
 ### Melhorado — Agenda Studio em Tela Cheia, Popover Flutuante Contextual, Seleção 2D por Arraste e Tema Azul-Violeta

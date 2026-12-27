@@ -74,6 +74,7 @@ interface AgendaOutlookStudioProps {
     targetDateKey: string,
     targetTimeHHMM: string
   ) => Promise<void>;
+  onOpenEmailTab?: () => void;
 }
 
 interface PopoverAnchor {
@@ -88,6 +89,17 @@ interface ActiveDragSelection {
   anchorHour: number;
   currentDayIdx: number;
   currentHour: number;
+}
+
+interface ActiveMovingBlock {
+  event: AgendaEvent;
+  originDayIdx: number;
+  originHour: number;
+  targetDayIdx: number;
+  targetHour: number;
+  startX: number;
+  startY: number;
+  isDragging: boolean;
 }
 
 const HOUR_ROW_HEIGHT = 56; // px por hora na grade temporal
@@ -111,6 +123,7 @@ export function AgendaOutlookStudio({
   onSave,
   onDelete,
   onMoveEventSlot,
+  onOpenEmailTab,
 }: AgendaOutlookStudioProps) {
   const muted = useAssistantStore((s) => s.muted);
 
@@ -150,9 +163,9 @@ export function AgendaOutlookStudio({
   const [dragSelection, setDragSelection] = useState<ActiveDragSelection | null>(null);
   const dragSelectionRef = useRef<ActiveDragSelection | null>(null);
 
-  // Arrastar e soltar blocos de eventos existentes
-  const [draggingEventId, setDraggingEventId] = useState<string | null>(null);
-  const [dragOverSlotKey, setDragOverSlotKey] = useState<string | null>(null);
+  // Movimentação de blocos via ponteiro (evita o ícone de bloqueio 🚫 do HTML5 DnD no Tauri/WebView2)
+  const [movingBlock, setMovingBlock] = useState<ActiveMovingBlock | null>(null);
+  const movingBlockRef = useRef<ActiveMovingBlock | null>(null);
 
   const weekDates = useMemo(() => getWeekDates(weekAnchor), [weekAnchor]);
   const todayKey = toDateKey(new Date());
@@ -294,6 +307,83 @@ export function AgendaOutlookStudio({
     return () => window.removeEventListener("mouseup", handleWindowMouseUp);
   }, [dragSelection, weekDates, applySelectionToComposer]);
 
+  // Movimentação fluida de blocos existentes via mouse (sem HTML5 draggable -> zero 🚫 no WebView2)
+  useEffect(() => {
+    if (!movingBlock) return;
+
+    const handleWindowMouseMove = (e: MouseEvent) => {
+      const cur = movingBlockRef.current;
+      if (!cur) return;
+
+      const movedEnough =
+        cur.isDragging || Math.hypot(e.clientX - cur.startX, e.clientY - cur.startY) >= 6;
+
+      if (!movedEnough) return;
+
+      if (!cur.isDragging) {
+        document.body.style.cursor = "grabbing";
+        setPopoverOpen(false);
+        soundEngine.play("tick", muted);
+      }
+
+      let nextDayIdx = cur.targetDayIdx;
+      let nextHour = cur.targetHour;
+
+      if (typeof document.elementFromPoint === "function") {
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const slotEl = el?.closest?.("[data-slot-day][data-slot-hour]") as HTMLElement | null;
+        if (slotEl) {
+          const parsedDay = Number(slotEl.dataset.slotDay);
+          const parsedHour = Number(slotEl.dataset.slotHour);
+          if (Number.isInteger(parsedDay) && Number.isInteger(parsedHour)) {
+            nextDayIdx = parsedDay;
+            nextHour = parsedHour;
+          }
+        }
+      }
+
+      const next: ActiveMovingBlock = {
+        ...cur,
+        isDragging: true,
+        targetDayIdx: nextDayIdx,
+        targetHour: nextHour,
+      };
+      movingBlockRef.current = next;
+      setMovingBlock(next);
+    };
+
+    const handleWindowMouseUp = () => {
+      document.body.style.cursor = "";
+      const cur = movingBlockRef.current;
+      movingBlockRef.current = null;
+      setMovingBlock(null);
+      if (!cur) return;
+
+      if (!cur.isDragging) {
+        // Foi apenas um clique no bloco -> abre o popover de edição ao lado
+        onSelectEditEvent(cur.event);
+        return;
+      }
+
+      if (cur.targetDayIdx !== cur.originDayIdx || cur.targetHour !== cur.originHour) {
+        const targetDate = weekDates[cur.targetDayIdx];
+        if (targetDate) {
+          const targetDateKey = toDateKey(targetDate);
+          const targetTimeHHMM = `${String(cur.targetHour).padStart(2, "0")}:00`;
+          void onMoveEventSlot(cur.event, targetDateKey, targetTimeHHMM);
+        }
+      }
+    };
+
+    window.addEventListener("mousemove", handleWindowMouseMove);
+    window.addEventListener("mouseup", handleWindowMouseUp);
+    return () => {
+      document.body.style.cursor = "";
+      window.removeEventListener("mousemove", handleWindowMouseMove);
+      window.removeEventListener("mouseup", handleWindowMouseUp);
+    };
+  }, [movingBlock, muted, onMoveEventSlot, onSelectEditEvent, weekDates]);
+
   const liveDragSelection = useMemo(() => {
     if (!dragSelection) return null;
     return computeDragSelectionRange(
@@ -380,7 +470,7 @@ export function AgendaOutlookStudio({
     dayIdx: number,
     hour: number
   ) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || movingBlockRef.current) return;
     e.preventDefault();
     const initial: ActiveDragSelection = {
       anchorDayIdx: dayIdx,
@@ -393,6 +483,30 @@ export function AgendaOutlookStudio({
   };
 
   const handleSlotMouseEnter = (dayIdx: number, hour: number) => {
+    if (movingBlockRef.current) {
+      const cur = movingBlockRef.current;
+      if (
+        cur.isDragging ||
+        dayIdx !== cur.originDayIdx ||
+        hour !== cur.originHour
+      ) {
+        if (!cur.isDragging) {
+          document.body.style.cursor = "grabbing";
+          setPopoverOpen(false);
+          soundEngine.play("tick", muted);
+        }
+        const next: ActiveMovingBlock = {
+          ...cur,
+          isDragging: true,
+          targetDayIdx: dayIdx,
+          targetHour: hour,
+        };
+        movingBlockRef.current = next;
+        setMovingBlock(next);
+      }
+      return;
+    }
+
     if (!dragSelectionRef.current) return;
     const next: ActiveDragSelection = {
       ...dragSelectionRef.current,
@@ -403,22 +517,27 @@ export function AgendaOutlookStudio({
     setDragSelection(next);
   };
 
-  const handleDropOnSlot = async (
-    e: React.DragEvent,
-    targetDateKey: string,
-    targetHour: number
+  const handleBlockMouseDown = (
+    e: React.MouseEvent,
+    ev: AgendaEvent,
+    dayIdx: number,
+    hour: number
   ) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
     e.preventDefault();
-    const droppedId = e.dataTransfer?.getData("text/plain") || draggingEventId;
-    setDragOverSlotKey(null);
-    setDraggingEventId(null);
-
-    if (!droppedId) return;
-    const targetEvent = events.find((ev) => ev.id === droppedId);
-    if (!targetEvent) return;
-
-    const targetTimeHHMM = `${String(targetHour).padStart(2, "0")}:00`;
-    await onMoveEventSlot(targetEvent, targetDateKey, targetTimeHHMM);
+    const initial: ActiveMovingBlock = {
+      event: ev,
+      originDayIdx: dayIdx,
+      originHour: hour,
+      targetDayIdx: dayIdx,
+      targetHour: hour,
+      startX: e.clientX,
+      startY: e.clientY,
+      isDragging: false,
+    };
+    movingBlockRef.current = initial;
+    setMovingBlock(initial);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -674,6 +793,16 @@ export function AgendaOutlookStudio({
               {liveDragSelection.dayIndices.length === 1 ? "dia" : "dias"}
             </span>
           )}
+          {movingBlock?.isDragging && (
+            <span
+              data-testid="outlook-moving-block-badge"
+              className="tabular-nums rounded-full bg-white/24 px-3 py-0.5 text-[11px] font-semibold text-white ring-1 ring-white/45 backdrop-blur-md"
+            >
+              Movendo “{movingBlock.event.title}” →{" "}
+              {WEEKDAY_LABELS[weekDates[movingBlock.targetDayIdx]?.getDay() ?? 0]} ·{" "}
+              {String(movingBlock.targetHour).padStart(2, "0")}:00
+            </span>
+          )}
         </div>
 
         {/* Cabeçalho das 7 colunas (Dom–Sáb) */}
@@ -720,7 +849,7 @@ export function AgendaOutlookStudio({
         {/* Corpo rolável full-width com seleção 2D + blocos arrastáveis + popover flutuante ao lado */}
         <div
           className={`relative z-10 max-h-[640px] overflow-y-auto bg-[#12184E]/28 backdrop-blur-[2px] ${
-            dragSelection ? "select-none" : ""
+            dragSelection || movingBlock?.isDragging ? "select-none" : ""
           }`}
         >
           <div className="relative grid grid-cols-[56px_repeat(7,minmax(0,1fr))]">
@@ -742,23 +871,38 @@ export function AgendaOutlookStudio({
               const dayKey = toDateKey(dayDate);
               const dayOccs = weekOccurrencesByDay.get(dayKey) ?? [];
 
+              const isEditingSameSpot =
+                editingEvent !== null &&
+                toDateKey(new Date(editingEvent.startAt)) === dateStr &&
+                formatTimeHHMM(new Date(editingEvent.startAt)) === startTime;
+
               const showPreviewInColumn =
                 popoverOpen &&
                 !liveDragSelection &&
+                !movingBlock?.isDragging &&
+                !isEditingSameSpot &&
                 (recurrence === "weekly"
                   ? recurrenceDays.includes(dayDate.getDay())
                   : dayKey === dateStr);
+
+              const movingGhostInThisColumn =
+                movingBlock?.isDragging && movingBlock.targetDayIdx === dayIdx
+                  ? movingBlock
+                  : null;
 
               return (
                 <div
                   key={dayKey}
                   className="relative border-l border-white/12"
                 >
-                  {/* Células clicáveis / arrastáveis para seleção 2D + Drop Zones */}
+                  {/* Células clicáveis / arrastáveis para seleção 2D e destino de blocos movidos */}
                   {hours.map((hour) => {
                     const hourStr = String(hour).padStart(2, "0");
                     const slotKey = `${dayKey}-${hourStr}`;
-                    const isDragOver = dragOverSlotKey === slotKey;
+                    const isMoveTarget =
+                      movingBlock?.isDragging === true &&
+                      movingBlock.targetDayIdx === dayIdx &&
+                      movingBlock.targetHour === hour;
 
                     const isInsideDragSelect =
                       liveDragSelection !== null &&
@@ -771,25 +915,17 @@ export function AgendaOutlookStudio({
                       <div
                         key={slotKey}
                         data-testid={`outlook-slot-${slotKey}`}
+                        data-slot-day={dayIdx}
+                        data-slot-hour={hour}
                         data-selected={isInsideDragSelect ? "true" : "false"}
                         onMouseDown={(e) => handleSlotMouseDown(e, dayIdx, hour)}
                         onMouseEnter={() => handleSlotMouseEnter(dayIdx, hour)}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          if (dragOverSlotKey !== slotKey) {
-                            setDragOverSlotKey(slotKey);
-                          }
-                        }}
-                        onDragLeave={() => {
-                          if (dragOverSlotKey === slotKey) {
-                            setDragOverSlotKey(null);
-                          }
-                        }}
-                        onDrop={(e) => void handleDropOnSlot(e, dayKey, hour)}
                         style={{ height: HOUR_ROW_HEIGHT }}
-                        className={`cursor-crosshair border-b border-white/10 transition-colors ${
-                          isDragOver
-                            ? "bg-white/30 ring-2 ring-inset ring-white/85"
+                        className={`border-b border-white/10 transition-colors ${
+                          movingBlock?.isDragging ? "cursor-grabbing" : "cursor-crosshair"
+                        } ${
+                          isMoveTarget
+                            ? "bg-white/28 ring-2 ring-inset ring-white/85"
                             : isInsideDragSelect
                               ? "bg-white/24 ring-1 ring-inset ring-white/55"
                               : "hover:bg-white/[0.08]"
@@ -797,6 +933,40 @@ export function AgendaOutlookStudio({
                       />
                     );
                   })}
+
+                  {/* Silhueta ao vivo do bloco sendo arrastado para este horário */}
+                  {movingGhostInThisColumn &&
+                    (() => {
+                      const durMin = getEventDurationMinutes(movingGhostInThisColumn.event, 60);
+                      const targetTop =
+                        ((movingGhostInThisColumn.targetHour * 60 - startHour * 60) / 60) *
+                        HOUR_ROW_HEIGHT;
+                      const targetHeight = Math.max(36, (durMin / 60) * HOUR_ROW_HEIGHT - 4);
+                      const startLabel = `${String(movingGhostInThisColumn.targetHour).padStart(2, "0")}:00`;
+                      const endLabel = addMinutesToTimeHHMM(startLabel, durMin);
+
+                      return (
+                        <div
+                          aria-hidden="true"
+                          data-testid="outlook-moving-block-ghost"
+                          style={{
+                            top: Math.max(2, targetTop + 2),
+                            height: targetHeight,
+                            backgroundColor: `${movingGhostInThisColumn.event.color}99`,
+                            borderColor: "#FFFFFF",
+                            boxShadow: "0 12px 28px rgba(10, 14, 56, 0.72)",
+                          }}
+                          className="pointer-events-none absolute inset-x-1.5 z-30 flex flex-col justify-between overflow-hidden rounded-xl border-2 border-dashed px-2.5 py-1 backdrop-blur-md"
+                        >
+                          <p className="truncate text-[11.5px] font-bold text-white">
+                            {movingGhostInThisColumn.event.title}
+                          </p>
+                          <span className="tabular-nums text-[9.5px] font-semibold text-white">
+                            Soltar: {startLabel}–{endLabel}
+                          </span>
+                        </div>
+                      );
+                    })()}
 
                   {/* Preview fantasma ao vivo nos dias/horários escolhidos no popover */}
                   {showPreviewInColumn &&
@@ -823,10 +993,11 @@ export function AgendaOutlookStudio({
                       </div>
                     )}
 
-                  {/* Blocos reais de eventos arrastáveis */}
+                  {/* Blocos reais de eventos arrastáveis via ponteiro (zero 🚫 no WebView2) */}
                   {dayOccs.map((occ) => {
                     const ev = occ.event;
-                    const evStartMin = occ.startDate.getHours() * 60 + occ.startDate.getMinutes();
+                    const evHour = occ.startDate.getHours();
+                    const evStartMin = evHour * 60 + occ.startDate.getMinutes();
                     const durationMin = getEventDurationMinutes(ev, 60);
                     const topPx = ((evStartMin - startHour * 60) / 60) * HOUR_ROW_HEIGHT;
                     const heightPx = Math.max(36, (durationMin / 60) * HOUR_ROW_HEIGHT - 4);
@@ -836,44 +1007,31 @@ export function AgendaOutlookStudio({
                     }
 
                     const isSelected = editingEvent?.id === ev.id && popoverOpen;
-                    const isDragging = draggingEventId === ev.id;
+                    const isDraggingThis =
+                      movingBlock?.isDragging === true && movingBlock.event.id === ev.id;
                     const attendeesCount = ev.attendeesEmails?.length ?? 0;
 
                     return (
                       <div
                         key={occ.occurrenceKey}
-                        draggable
                         data-testid={`outlook-event-block-${ev.id}`}
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onDragStart={(e) => {
-                          e.dataTransfer?.setData("text/plain", ev.id);
-                          if (e.dataTransfer) {
-                            e.dataTransfer.effectAllowed = "move";
-                          }
-                          setDraggingEventId(ev.id);
-                          setPopoverOpen(false);
-                          soundEngine.play("tick", muted);
-                        }}
-                        onDragEnd={() => {
-                          setDraggingEventId(null);
-                          setDragOverSlotKey(null);
-                        }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectEditEvent(ev);
-                        }}
+                        onMouseDown={(e) => handleBlockMouseDown(e, ev, dayIdx, evHour)}
                         title={`${ev.title} (${formatTimeHHMM(occ.startDate)}) — Arraste para mover ou clique para editar`}
                         style={{
                           top: Math.max(2, topPx + 2),
                           height: heightPx,
                           backgroundColor: `${ev.color}D4`,
                           borderColor: isSelected ? "#FFFFFF" : "rgba(255,255,255,0.45)",
-                          boxShadow: isDragging
+                          boxShadow: isDraggingThis
                             ? `0 10px 28px rgba(15, 23, 66, 0.7)`
                             : `0 6px 18px -6px rgba(14, 18, 60, 0.55)`,
                         }}
-                        className={`group absolute inset-x-1.5 z-20 flex cursor-grab flex-col justify-between overflow-hidden rounded-xl border px-2.5 py-1 text-left backdrop-blur-md transition-all active:cursor-grabbing ${
-                          isDragging ? "scale-[1.02] opacity-80" : "hover:brightness-110"
+                        className={`group absolute inset-x-1.5 z-20 flex select-none flex-col justify-between overflow-hidden rounded-xl border px-2.5 py-1 text-left backdrop-blur-md transition-all ${
+                          isDraggingThis
+                            ? "pointer-events-none scale-[0.98] opacity-35"
+                            : movingBlock?.isDragging
+                              ? "pointer-events-none"
+                              : "cursor-grab hover:brightness-110 active:cursor-grabbing"
                         } ${ev.completed ? "opacity-60" : ""}`}
                       >
                         <div className="flex items-start justify-between gap-1">
@@ -1160,10 +1318,26 @@ export function AgendaOutlookStudio({
                           className="h-3 w-3 accent-white"
                         />
                         <span className="truncate">
-                          Enviar convite ao salvar
-                          {connectedEmailAccount ? ` (${connectedEmailAccount.emailAddress})` : ""}
+                          {connectedEmailAccount
+                            ? `Enviar automático via ${connectedEmailAccount.emailAddress}`
+                            : "Abrir convite pronto no Gmail Web ao salvar"}
                         </span>
                       </label>
+
+                      {!connectedEmailAccount && (
+                        <div className="flex items-center justify-between gap-2 rounded-lg bg-amber-400/14 px-2 py-1 text-[10px] text-amber-100 ring-1 ring-amber-300/25">
+                          <span>Para envio em 2º plano, conecte seu e-mail.</span>
+                          {onOpenEmailTab && (
+                            <button
+                              type="button"
+                              onClick={onOpenEmailTab}
+                              className="shrink-0 cursor-pointer font-semibold underline hover:text-white"
+                            >
+                              Conectar
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Categoria, Cor & Alerta */}

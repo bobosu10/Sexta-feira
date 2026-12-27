@@ -1039,7 +1039,12 @@ export function HubApp({ initialTab, isIslandOverlay = false, onCloseToIsland }:
                 />
               )}
               {activeTab === "treinos" && <TreinosView onDataChanged={refreshData} />}
-              {activeTab === "agenda" && <AgendaView onDataChanged={refreshData} />}
+              {activeTab === "agenda" && (
+                <AgendaView
+                  onDataChanged={refreshData}
+                  onOpenEmailTab={() => handleSelectTab("email")}
+                />
+              )}
               {activeTab === "financeiro" && <FinanceiroView onDataChanged={refreshData} />}
               {activeTab === "spotify" && <SpotifyView />}
               {activeTab === "whatsapp" && <WhatsAppView />}

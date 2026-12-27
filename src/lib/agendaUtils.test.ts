@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addMinutesToTimeHHMM,
   buildEventInviteEmailContent,
+  buildGmailInviteComposeUrl,
   computeDragSelectionRange,
   doesEventOccurOnDate,
   expandEventsForRange,
@@ -148,6 +149,10 @@ describe("agendaUtils — calendário, recorrências e alertas agendados", () =>
     expect(invite.subject).toContain("Sprint Review");
     expect(invite.body).toContain("10:00 às 11:30");
     expect(invite.body).toContain("Sala 4");
+
+    const gmailUrl = buildGmailInviteComposeUrl(ev);
+    expect(gmailUrl).toContain("https://mail.google.com/mail/?");
+    expect(gmailUrl).toContain("to=ana%40empresa.com");
 
     const week = getWeekDates(new Date(2026, 11, 11));
     // Arraste reverso cobrindo Qui (4) até Ter (2) das 12h até 09h -> Ter..Qui 09:00–13:00

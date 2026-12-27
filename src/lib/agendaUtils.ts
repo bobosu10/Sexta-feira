@@ -411,6 +411,23 @@ export function buildEventInviteEmailContent(event: AgendaEvent): {
   };
 }
 
+/**
+ * Gera URL segura do Gmail Web (HTTPS) com destinatários, assunto e corpo do convite já preenchidos,
+ * usada como fallback imediato quando o usuário ainda não conectou uma conta na aba E-mail.
+ */
+export function buildGmailInviteComposeUrl(event: AgendaEvent): string {
+  const recipients = parseAttendeeEmails(event.attendeesEmails).join(",");
+  const { subject, body } = buildEventInviteEmailContent(event);
+  const params = new URLSearchParams({
+    view: "cm",
+    fs: "1",
+    to: recipients,
+    su: subject,
+    body,
+  });
+  return `https://mail.google.com/mail/?${params.toString()}`;
+}
+
 export function doesEventOccurOnDate(event: AgendaEvent, targetDate: Date): boolean {
   const baseStart = new Date(event.startAt);
   if (Number.isNaN(baseStart.getTime())) return false;

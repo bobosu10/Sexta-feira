@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.29.1`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.28.6`; `v0.29.0`..`v0.29.1` commitadas localmente)
-- **Última entrega concluída:** **Etapa 28 refinada (`v0.29.1`) — Agenda Studio Full-Width, Popover Flutuante, Seleção 2D por Arraste e Tema Azul-Violeta** — grade semanal em largura total sem divisão fixa, menu compacto flutuante abrindo ao lado do clique/arraste, seleção 2D de múltiplos horários e dias ao clicar-segurar-arrastar (`computeDragSelectionRange`) e visual nebulosa azul cobalto/violeta elétrico.
+- **Versão:** `0.29.2`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.28.6`; `v0.29.0`..`v0.29.2` commitadas localmente)
+- **Última entrega concluída:** **Etapa 28 corrigida (`v0.29.2`) — Drag de Blocos por Ponteiro (Sem 🚫 no WebView2) + Convite de E-mail com Fallback Gmail Web** — substituído HTML5 `draggable` por arraste nativo por ponteiro com silhueta de destino ao vivo, corrigida a transparência ao editar bloco no mesmo slot e adicionada abertura automática do convite preenchido no Gmail Web + atalho para conectar a aba E-mail quando não há conta conectada.
 - **Próximo passo exato:** **Etapa 29 — Nova Aba Dieta & Mercado + Lembrete e Copo d'Água Interativo (5× 400ml) (`v0.30.0`)** — criar aba **Dieta & Mercado** na sidebar com plano alimentar, lista de compras e widget interativo de Copo d'Água (`ref-25`) que esvazia em 5 cliques de 400ml + lembrete configurável na Ilha Dinâmica.
-- **Pendências:** Push manual de `v0.29.0`..`v0.29.1` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Pendências:** Push manual de `v0.29.0`..`v0.29.2` para `origin` (`git push origin main --follow-tags`) quando desejado.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

@@ -8,6 +8,7 @@ import { useAssistantStore } from "@/stores/assistantStore";
 
 const mockBroadcastAgendaChanged = vi.fn().mockResolvedValue(undefined);
 const mockBroadcastAgendaAlert = vi.fn().mockResolvedValue(undefined);
+const mockOpenExternalUrl = vi.fn().mockResolvedValue(undefined);
 const mockListEmailAccounts = vi.fn().mockResolvedValue([]);
 const mockSendEmailFromAccount = vi.fn().mockResolvedValue({ ok: true, message: "Enviado" });
 
@@ -28,6 +29,7 @@ vi.mock("@/lib/tauriBridge", () => ({
   isTauriRuntime: () => false,
   broadcastAgendaChanged: () => mockBroadcastAgendaChanged(),
   broadcastAgendaAlert: (...args: unknown[]) => mockBroadcastAgendaAlert(...args),
+  openExternalUrl: (...args: unknown[]) => mockOpenExternalUrl(...args),
 }));
 
 vi.mock("@/lib/soundEngine", () => ({
@@ -211,19 +213,14 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, Agenda Studio Outlo
     const eventBlocks = await screen.findAllByTestId(/^outlook-event-block-/);
     expect(eventBlocks.length).toBeGreaterThan(0);
     const blockEl = eventBlocks[0];
-    const eventId = blockEl.getAttribute("data-testid")!.replace("outlook-event-block-", "");
-
     const targetSlot = screen.getByTestId(`outlook-slot-${todayKey}-14`);
 
-    const dataTransfer = {
-      getData: vi.fn().mockReturnValue(eventId),
-      setData: vi.fn(),
-      effectAllowed: "move",
-    };
-
-    fireEvent.dragStart(blockEl, { dataTransfer });
-    fireEvent.dragOver(targetSlot, { dataTransfer });
-    fireEvent.drop(targetSlot, { dataTransfer });
+    // Movimentação via ponteiro (sem HTML5 draggable -> sem ícone de bloqueio no WebView2)
+    fireEvent.mouseDown(blockEl, { button: 0, clientX: 120, clientY: 120 });
+    fireEvent.mouseMove(window, { clientX: 120, clientY: 180 });
+    fireEvent.mouseEnter(targetSlot);
+    expect(screen.getByTestId("outlook-moving-block-ghost")).toBeInTheDocument();
+    fireEvent.mouseUp(window);
 
     await waitFor(() => {
       expect(screen.getByText(/"Deep work com time" movido para .* às 14:00/i)).toBeInTheDocument();
@@ -233,6 +230,35 @@ describe("AgendaView — calendário Mensal/Semanal/Diária, Agenda Studio Outlo
     await user.click(screen.getByTestId("outlook-studio-back-button"));
     await waitFor(() => {
       expect(screen.getByTestId("agenda-overview-panel")).toBeInTheDocument();
+    });
+  }, 15000);
+
+  it("abre convite pronto no Gmail Web quando não há conta conectada na aba E-mail", async () => {
+    const user = userEvent.setup();
+    mockListEmailAccounts.mockResolvedValue([]);
+
+    render(<AgendaView />);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Novo item/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /Novo item/i }));
+    const todayKey = toDateKey(new Date());
+    const slot10h = await screen.findByTestId(`outlook-slot-${todayKey}-10`);
+    fireEvent.mouseDown(slot10h, { button: 0 });
+    fireEvent.mouseUp(window);
+
+    await user.type(screen.getByPlaceholderText(/Reunião de sprint/i), "Café com amigo");
+    await user.type(screen.getByLabelText(/E-mail do convidado/i), "amigo@gmail.com");
+    await user.click(screen.getByTestId("outlook-add-attendee-btn"));
+
+    await user.click(screen.getByRole("button", { name: /Salvar na agenda & Notificar \(1\)/i }));
+
+    await waitFor(() => {
+      expect(mockOpenExternalUrl).toHaveBeenCalledWith(
+        expect.stringContaining("https://mail.google.com/mail/?")
+      );
+      expect(screen.getByText(/abri o convite pronto no Gmail Web/i)).toBeInTheDocument();
     });
   }, 15000);
 });
