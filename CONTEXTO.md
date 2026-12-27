@@ -3,11 +3,11 @@
 > **Arquivo de passagem de bastão entre chats.** Mantenha sempre curto (~70 linhas) e atualizado ao concluir cada etapa.
 
 ## Estado Atual
-- **Versão:** `0.28.5`
-- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git` — sincronizado até `v0.27.0`; `v0.28.0`..`v0.28.5` commitadas localmente aguardando push manual)
-- **Última entrega concluída:** **Polimento Visual Global (`v0.28.5`) — Cabeçalho Horizontal `[Recarregar] [Recolher] [Calendário]` + Mini-Calendário Físico de Papel no Início** — controles do cabeçalho smoke alinhados horizontalmente com o calendário físico + relógio à direita (`pt-[88px]`) e mini-calendário do Início migrado para `PaperCalendarSheet` (`compact`) com o mesmo design de pilha de papel da Agenda.
+- **Versão:** `0.28.6`
+- **Branch:** `main` (remoto `origin`: `https://github.com/bobosu10/Sexta-feira.git`)
+- **Última entrega concluída:** **Roadmap atualizado (`v0.28.6`)** — adicionada a **Etapa 30 — Sistema Completo de Efeitos Sonoros & Feedback Auditivo (`v0.31.0`)** em `ETAPAS.md` (release final movida para Etapa 31) e sincronizado com o remoto.
 - **Próximo passo exato:** **Etapa 28 — Agenda Estilo Outlook com Rotação 3D, Convites por E-mail e Blocos Arrastáveis (`v0.29.0`)** — ao clicar em **Novo item** na Agenda, rotacionar em 3D para a direita abrindo a tela inspirada no Outlook (`ref-19` e `ref-20`) com período de tempo, e-mails de participantes para notificar, cor/recorrência e blocos de eventos arrastáveis entre horários.
-- **Pendências:** Push manual de `v0.28.0`..`v0.28.5` para `origin` (`git push origin main --follow-tags`) quando desejado.
+- **Pendências:** Nenhuma pendência de push anterior após o envio de `v0.28.6`.
 
 ## Comandos Essenciais
 - Rodar no Windows (dev): `pnpm tauri dev` (Chamar Sexta-Feira à frente: `Ctrl + Shift + Espaço`)

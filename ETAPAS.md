@@ -1,6 +1,6 @@
 # Etapas do Projeto — Assistente Virtual Sexta-Feira
 
-> **Versão atual:** `0.28.5`  
+> **Versão atual:** `0.28.6`  
 > **Legenda:** `[x]` Concluído · `[ ]` Pendente  
 > Este arquivo acompanha todas as etapas principais do projeto. A cada marco concluído, marcamos os itens correspondentes, atualizamos `VERSION`, `CONTEXTO.md` e `CHANGELOG.md` e registramos a tag SemVer (`vX.Y.Z`).
 
@@ -203,7 +203,12 @@
 - [ ] Criar nova aba **Dieta & Mercado** na barra lateral do Hub com plano alimentar diário, lista de compras de mercado (com check e categorias) e painel de configuração do **lembrete diário de água** (meta diária, volume por gole/clique, intervalo de alertas na Ilha Dinâmica) persistidos no SQLite
 - [ ] Criar o **widget interativo de Copo d'Água** inspirado em `ref-25-copo-agua-interativo.png` (copo translúcido com água animada, gelo, rodela de limão e marcações de volume) que **esvazia gradualmente a cada clique** registrando a hidratação — padrão de **5 cliques para esvaziar (400ml por vez = 2,0L)**, com som suave, celebração ao atingir a meta, botão de reencher e atalho visível também no **Início** + testes automatizados (`pnpm verify`)
 
-## Etapa 30 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`) · *Complexidade: Muito Alta (Empacotamento)*
+## Etapa 30 — Sistema Completo de Efeitos Sonoros & Feedback Auditivo (`v0.31.0`) · *Complexidade: Média*
+- [ ] Ampliar o `soundEngine` e a pasta `assets/efeitos-sonoros/` com trilha de micro-efeitos sonoros sutis, prazerosos e de baixíssima latência para todas as ações do app (adicionar item/tarefa/gasto, excluir/lixeira, concluir tarefa, arrastar/soltar blocos na Agenda, beber água no copo, salvar configurações, abrir/recolher Hub, trocar abas e alertas)
+- [ ] Adicionar controle fino nas **Configurações** (volume dos efeitos sonoros, silenciar rapidamente, pré-visualizar sons e escolher perfil sonoro da Sexta-Feira — ex.: Minimalista Soft, Cristal/Glass ou Silencioso) persistido no SQLite
+- [ ] Integrar os efeitos sonoros a todos os módulos (Ilha Dinâmica, Início, Treinos, Agenda/Outlook Studio, Financeiro, Dieta & Mercado, Spotify, WhatsApp e E-mail) respeitando o modo silenciado global + testes automatizados (`pnpm verify`)
+
+## Etapa 31 — Otimização 24/7, Configurações Completas e Release Final (`v1.0.0`) · *Complexidade: Muito Alta (Empacotamento)*
 - [ ] Auditoria de consumo de RAM/CPU em idle e suspensão inteligente de animações e shaders quando inativo
 - [ ] Implementar tela de Configurações completa (cores de luz, sons, atalhos, briefing automático ao iniciar, gerenciamento de permissões `Always`, conta/logout, backup/restauração do SQLite e cofre de credenciais)
 - [ ] Embutir o binário `gowa.exe` como sidecar do Tauri (`externalBin`) no instalador Windows para pareamento imediato do WhatsApp via QR Code sem downloads extras

@@ -8,6 +8,13 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo se
 
 ---
 
+## [0.28.6] - 2026-12-27
+
+### Documentação — Nova Etapa 30 de Efeitos Sonoros no Roadmap
+- Adicionada a **Etapa 30 — Sistema Completo de Efeitos Sonoros & Feedback Auditivo (`v0.31.0`)** em `ETAPAS.md` (sons dedicados para adicionar, excluir, concluir, arrastar/soltar, beber água, transições e perfil de volume nas Configurações), deslocando o empacotamento final `v1.0.0` para a **Etapa 31**.
+
+---
+
 ## [0.28.5] - 2026-12-27
 
 ### Ajustado — Ordem Horizontal do Cabeçalho e Mini-Calendário Físico de Papel no Início
